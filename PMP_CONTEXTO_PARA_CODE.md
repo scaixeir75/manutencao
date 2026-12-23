@@ -1,6 +1,6 @@
 # PMP — Contexto de continuidade para Code / Claude Code / Codex
 
-Atualizado em 2026-11-03. Ler integralmente antes de intervir.
+Atualizado em 2026-12-23 (secção 11). Ler integralmente antes de intervir.
 Este documento transmite contexto e restrições; não autoriza trabalho novo,
 chamadas externas, alterações de dados, commit, push ou deploy por si só.
 O pedido atual do titular define o bloco a executar.
@@ -284,6 +284,33 @@ A auditoria está encerrada.
 
 Se o pedido for apenas «ler contexto», ler, resumir estado/guardas/pendências
 reais e aguardar o bloco concreto. Não criar trabalho novo para ocupar a sessão.
+
+## 11. Plano Semanal por ano — PLAN-2027-001 (2026-12-23, Claude)
+
+- `index.html` passou a ter `SCHEDULE_2026`/`MONTHS_2026` (plano anterior,
+  inalterado) e `SCHEDULE_2027`/`MONTHS_2027` (folha «Plano Manutenção
+  Preventivo 2027» da emeis). `PLAN_YEAR` é o ano ISO da semana atual;
+  `SCHEDULE` e `MONTHS` apontam para o plano desse ano. A troca é automática
+  na semana 1 de 2027 (segunda, 04/01/2027); a semana ISO 53 de 2026 continua
+  no plano 2026 (o `isoWeek` existente limita a 52).
+- Fonte: `Docs/Planos/Plano_Manutencao_Preventivo_2027.jpg`, só local e não
+  versionada: a folha indica «Não Divulgar» e o repositório é público. Não a
+  adicionar ao Git. Leitura célula a
+  célula da fotografia, sem células duvidosas, confirmada visualmente sobre a
+  grelha. Fichas 34, 35, 42 e 44 continuam fora do Plano Semanal (como antes);
+  ficha 7 (linha cinzenta em 2027) fica sem semanas em 2027.
+- Principais mudanças 2027: fichas 1, 28, 29, 33 e 47 passam de mensal a
+  trimestral; 6, 17 e 24 perdem semanas; 18 ganha a semana 19; 4, 13, 19, 20,
+  21, 22, 26, 27, 40 e 41 mudam de semana. Meses 2027: JAN 1–5, FEV 6–9,
+  MAR 10–13, ABR 14–18, MAI 19–22; restantes iguais.
+- Validação nova (não histórica): `scripts/check-syntax.js` 7 scripts;
+  `tests/ux-mobile.spec.js` 1/1; verificação local temporária com relógio
+  fixo (23/12/2026 → plano 2026, janeiro com 4 semanas, Bombas na semana 6;
+  04/01/2027 → plano 2027, janeiro com 5 semanas, sem Bombas na semana 6),
+  executadas numa cópia em Linux/Chrome, com Firebase simulado.
+  Comparação ficha a ficha de `SCHEDULE_2027` com a leitura: 0 diferenças.
+- Não feito: commit, push, publicação. Em 2028 será preciso acrescentar o
+  plano desse ano (até lá, 2028 usa o plano 2027).
 
 ## Prompt de arranque
 
