@@ -1460,7 +1460,7 @@ function getDiaryMirrorStatus(entry){
   return 'Concluído';
 }
 function buildDiaryMirrorEntry(entry){
-  const date=diaryDateOf(entry)||(entry.timestamp?entry.timestamp.slice(0,10):new Date().toISOString().slice(0,10));
+  const date=diaryDateOf(entry)||(entry.timestamp?entry.timestamp.slice(0,10):toISODate(new Date()));
   return {
     id:getDiaryMirrorId(entry.id),
     diaryId:entry.id,
@@ -1909,21 +1909,25 @@ function openModal(f){
   $('photoAiOpenBtn').hidden=String(f)!=='44';
   modalFicha=f;$('mBadge').textContent=f;$('mFicha').textContent='FICHA Nº '+f;$('mNome').textContent=CATALOG[f];
   clearPhotoAiSession();
-  $('fData').value=new Date().toISOString().slice(0,10);$('fEstado').value='Concluído';$('fTecnico').value='';$('fObs').value='';
+  $('fData').value=toISODate(new Date());$('fEstado').value='Concluído';$('fTecnico').value='';$('fObs').value='';
   renderLogList();$('overlay').classList.add('open');$('fObs').focus({preventScroll:true});
 }
 function closeModal(){clearPhotoAiSession();$('overlay').classList.remove('open');modalFicha=null;if($('searchView').style.display!=='none'&&$('q').value)doSearch();else render();}
 function renderLogList(){
   const list=$('logList');list.innerHTML='';
-  const entries=logsFor(modalFicha);
+  const pendingAnomalies=getPendingAnomalies(String(modalFicha)).pending;
+  // Anomalias do Diário sem ficha escolhida, atribuídas a esta pelo texto: sem isto o ⚠ não teria onde ser corrigido
+  const unlinked=getFichaScopedEntries(modalFicha).filter(e=>e.__inferred&&pendingAnomalies.some(a=>String(a.id)===String(e.id)))
+    .map(e=>({...e,status:'Anomalia',week:isoWeek(new Date(e.date+'T12:00:00'))}));
+  const entries=[...unlinked,...logsFor(modalFicha)];
   if(!entries.length){list.innerHTML='<div style="color:var(--muted);font-size:13px;text-align:center;padding:14px 0">Sem registos para esta ficha.</div>';return;}
   entries.forEach(e=>{
     const readOnly=isDiaryMirrorEntry(e);
-    const pending=pendingAnomalyForEntry(modalFicha,e);const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');
+    const pending=pendingAnomalies.find(a=>String(a.id||'')===String(e.id||''));const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');
     const status=safeLogStatus(e.status);
     el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${status}"></span>${pending?'<button class="resolve-anomaly" type="button">Corrigir</button>':readOnly?'<span class="lw">Registo Diário</span>':'<button class="del" title="Apagar">🗑</button>'}</div>${e.tech?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}`;
     el.querySelector('.ld').textContent=fmtDate(e.date);el.querySelector('.lw').textContent='Semana '+pad(e.week);el.querySelector('.status').textContent=status.toUpperCase();
-    if(e.tech)el.querySelector('.lt').textContent='Técnico: '+e.tech;
+    if(e.tech)el.querySelector('.lt').textContent=e.__inferred?'Registo Diário sem ficha associada':'Técnico: '+e.tech;
     if(e.note)el.querySelector('.ln').textContent=e.note;
     const resolveBtn=el.querySelector('.resolve-anomaly');
     if(resolveBtn)resolveBtn.onclick=()=>markAnomalyAsResolved(modalFicha,pending);
@@ -1952,7 +1956,7 @@ $('logForm').addEventListener('submit',async e=>{
   btn.disabled=false;btn.textContent=orig;
 });
 $('mClose').onclick=closeModal;
-$('mGoReport').onclick=()=>{closeModal();showReport(modalFicha);};
+$('mGoReport').onclick=()=>{const ficha=Number(modalFicha);closeModal();showReport(ficha);};
 $('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closeModal();});
 $('photoAiOpenBtn').onclick=()=>openAssistedRoutineForm(modalFicha||null);
 $('photoAiCancelBtn').onclick=()=>clearPhotoAiSession();
@@ -1984,66 +1988,55 @@ function buildReportBody(){
   const body=$('reportBody');body.innerHTML='';
   const allFichas=Object.keys(LOGS).map(Number).sort((a,b)=>CATALOG[a].localeCompare(CATALOG[b],'pt'));
   const chipsEl=$('rFilterChips');chipsEl.innerHTML='';
-  reportFilter.forEach(f=>{const chip=document.createElement('span');chip.className='rchip';chip.innerHTML=`<span>Ficha ${f} — </span><span></span><span class="rx">✕</span>`;chip.querySelectorAll('span')[1].textContent=CATALOG[f];chip.onclick=()=>{reportFilter.delete(f);buildReportBody();};chipsEl.appendChild(chip);});
-  // Sem filtro activo: mostra prompt em vez de todos os registos
+  reportFilter.forEach(f=>{const chip=document.createElement('span');chip.className='rchip';chip.innerHTML=`<span>Ficha ${f} — </span><span></span><span class="rx">✕</span>`;chip.querySelectorAll('span')[1].textContent=CATALOG[f];chip.onclick=()=>{reportFilter.delete(f);if(!reportFilter.size){$('q').value='';$('clearBtn').style.display='none';}buildReportBody();};chipsEl.appendChild(chip);});
+  const showMessage=text=>{$('reportSummary').textContent='';body.innerHTML='<div class="empty"></div>';body.firstChild.textContent=text;};
   const hasQuery=($('q')&&$('q').value.trim()!=='');
-  if(reportFilter.size===0&&!hasQuery){
-    $('reportSummary').textContent='';
-    body.innerHTML='';
-    return;
-  }
-  const activeFichas=reportFilter.size>0?allFichas.filter(f=>reportFilter.has(f)):allFichas;
-  const total=activeFichas.reduce((s,f)=>s+(LOGS[f]||[]).length,0);
+  const hasDates=!!(reportDateFrom||reportDateTo);
+  if(!allFichas.length){showMessage('Ainda não há registos.');return;}
+  if(reportFilter.size===0&&hasQuery){showMessage('Nenhum equipamento com registos corresponde à pesquisa.');return;}
+  // Sem ficha nem período: pede um filtro em vez de mostrar todos os registos
+  if(reportFilter.size===0&&!hasDates){showMessage('Escolhe um período ou pesquisa um equipamento para ver os registos.');return;}
+  const inPeriod=e=>(!reportDateFrom||e.date>=reportDateFrom)&&(!reportDateTo||e.date<=reportDateTo);
+  const activeFichas=allFichas.filter(f=>(reportFilter.size===0||reportFilter.has(f))&&(LOGS[f]||[]).some(inPeriod));
   // Mini-dashboard de estatísticas
   const sumEl=$('reportSummary');
-  if(allFichas.length===0){sumEl.innerHTML='';return;}
-  const allLogs=activeFichas.flatMap(f=>(LOGS[f]||[]).filter(e=>{
-    if(reportDateFrom&&e.date<reportDateFrom)return false;
-    if(reportDateTo&&e.date>reportDateTo)return false;
-    return true;
-  }));
+  if(!activeFichas.length){showMessage(hasDates?'Sem registos neste período.':'Esta ficha ainda não tem registos.');return;}
+  const allLogs=activeFichas.flatMap(f=>(LOGS[f]||[]).filter(inPeriod));
   const nConcluido=allLogs.filter(e=>e.status==='Concluído').length;
   const nPendente=allLogs.filter(e=>e.status==='Pendente').length;
   const nAnomalia=allLogs.filter(e=>e.status==='Anomalia').length;
-  if(allLogs.length===0){sumEl.innerHTML='';} else {
-    sumEl.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
-      <div style="flex:1;min-width:70px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;text-align:center">
-        <div style="font-size:16px;font-weight:800;color:var(--text)">${allLogs.length}</div>
-        <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.5px;margin-top:1px">TOTAL</div>
-      </div>
-      <div style="flex:1;min-width:70px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;text-align:center">
-        <div style="font-size:16px;font-weight:800;color:var(--ok)">${nConcluido}</div>
-        <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.5px;margin-top:1px">CONCLUÍDOS</div>
-      </div>
-      <div style="flex:1;min-width:70px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;text-align:center">
-        <div style="font-size:16px;font-weight:800;color:var(--warn)">${nPendente}</div>
-        <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.5px;margin-top:1px">PENDENTES</div>
-      </div>
-      <div style="flex:1;min-width:70px;background:var(--surface);border:1px solid ${nAnomalia?'rgba(248,81,73,.4)':'var(--border)'};border-radius:10px;padding:12px 14px;text-align:center">
-        <div style="font-size:16px;font-weight:800;color:var(--bad)">${nAnomalia}</div>
-        <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.5px;margin-top:1px">ANOMALIAS</div>
-      </div>
-    </div>`;
-  }
-  if(!allFichas.length){body.innerHTML='<div class="empty">Ainda não há registos.</div>';return;}
-  if(!activeFichas.length){body.innerHTML='<div class="empty">Nenhuma ficha corresponde ao filtro.</div>';return;}
+  sumEl.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+    <div style="flex:1;min-width:70px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;text-align:center">
+      <div style="font-size:16px;font-weight:800;color:var(--text)">${allLogs.length}</div>
+      <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.5px;margin-top:1px">TOTAL</div>
+    </div>
+    <div style="flex:1;min-width:70px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;text-align:center">
+      <div style="font-size:16px;font-weight:800;color:var(--ok)">${nConcluido}</div>
+      <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.5px;margin-top:1px">CONCLUÍDOS</div>
+    </div>
+    <div style="flex:1;min-width:70px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;text-align:center">
+      <div style="font-size:16px;font-weight:800;color:var(--warn)">${nPendente}</div>
+      <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.5px;margin-top:1px">PENDENTES</div>
+    </div>
+    <div style="flex:1;min-width:70px;background:var(--surface);border:1px solid ${nAnomalia?'rgba(248,81,73,.4)':'var(--border)'};border-radius:10px;padding:12px 14px;text-align:center">
+      <div style="font-size:16px;font-weight:800;color:var(--bad)">${nAnomalia}</div>
+      <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.5px;margin-top:1px">ANOMALIAS</div>
+    </div>
+  </div>`;
   activeFichas.forEach(f=>{
     const sec=document.createElement('div');sec.className='rficha';
     sec.innerHTML=`<div class="rtop"><div class="badge">${f}</div><div><div class="ficha" style="color:var(--accent);font-size:10px;font-weight:800;letter-spacing:1px">FICHA Nº ${f}</div><div class="nome"></div></div></div><div class="rlogs"></div>`;
     sec.querySelector('.nome').textContent=CATALOG[f];
     const rl=sec.querySelector('.rlogs');
     const rSortBtn=document.querySelector('[data-rsort].active');const rSort=rSortBtn?rSortBtn.dataset.rsort:'date-desc';
-    const sortedLogs=logsFor(f).filter(e=>{
-      if(reportDateFrom&&e.date<reportDateFrom)return false;
-      if(reportDateTo&&e.date>reportDateTo)return false;
-      return true;
-    }).sort((a,b)=>{
+    const pendingInFicha=getPendingAnomalies(String(f)).pending;
+    const sortedLogs=logsFor(f).filter(inPeriod).sort((a,b)=>{
       if(rSort==='date-asc')return a.date.localeCompare(b.date)||(a.created-b.created);
       if(rSort==='anomalia'){const sa=a.status==='Anomalia'?0:1,sb=b.status==='Anomalia'?0:1;if(sa!==sb)return sa-sb;}
       return b.date.localeCompare(a.date)||(b.created-a.created);
     });
     sortedLogs.forEach(e=>{
-      const pending=pendingAnomalyForEntry(f,e);const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');
+      const pending=pendingInFicha.find(item=>String(item.id||'')===String(e.id||''));const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');
       const status=safeLogStatus(e.status);
       el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${status}"></span></div>${e.tech?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}`;
       el.querySelector('.ld').textContent=fmtDate(e.date);el.querySelector('.lw').textContent='Semana '+pad(e.week);el.querySelector('.status').textContent=status.toUpperCase();
@@ -2059,7 +2052,7 @@ function buildReportBody(){
 
 $('exportBtn').onclick=()=>{
   const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),logs:LOGS},null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='registos_manutencao_'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href);
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='registos_manutencao_'+toISODate(new Date())+'.json';a.click();URL.revokeObjectURL(a.href);
 };
 $('importBtn').onclick=()=>$('importFile').click();
 $('importFile').onchange=e=>{
@@ -2102,7 +2095,7 @@ $('q').addEventListener('input',()=>{
     reportFilter=new Set(allFichas.filter(f=>(asNum!==null&&f===asNum)||norm(CATALOG[f]||'').includes(query)));
     buildReportBody();
   }else{doSearch();}
-});$('clearBtn').onclick=()=>{$('q').value='';doSearch();$('q').focus();};
+});$('clearBtn').onclick=()=>{$('q').value='';$('q').dispatchEvent(new Event('input'));$('q').focus();};
 
 $('printBtn').onclick=()=>window.print();$('printReport').onclick=()=>window.print();$('openReport').onclick=()=>showReport();
 $('goHomeBtn').onclick=()=>{
@@ -2451,7 +2444,7 @@ function openAssistedRoutineForm(contextFicha=null,existing=null){
   if(!window.PmpAssistedForm){showToast('Formulário a carregar.');return;}
   return window.PmpAssistedForm.openAssistedForm({existing,fichaId:String(contextFicha||'44'),fichaName:CATALOG['44'],
     canEdit:canEditAssistedEntry,canSave:()=>!!(window.firebaseReady&&window.fbAuth?.auth?.currentUser),
-    date:$('diaryDate')?.value||new Date().toISOString().slice(0,10),confirm:message=>askConfirm(message,{title:'Guardar dados da folha',okText:'Guardar',danger:false}),
+    date:$('diaryDate')?.value||toISODate(new Date()),confirm:message=>askConfirm(message,{title:'Guardar dados da folha',okText:'Guardar',danger:false}),
     allocateId:()=>window.fb.push(window.fb.ref(window.fb.db,'registos_diarios')).key,
     save:(entry,id)=>saveDiaryCanonical(entry,id),notify:showToast});
 }
@@ -2855,25 +2848,22 @@ function anomalySubjectTerms(entry){
   return norm(entry.note||entry.text||'').split(/[^a-z0-9]+/).filter(term=>term.length>3&&!stop.has(term));
 }
 
+// Semelhança de texto: só indica uma correção possível, nunca dá a anomalia como resolvida.
 function isRelatedCorrection(anomaly,correction){
-  if(String(correction.resolvesAnomalyId||'')===String(anomaly.id||''))return true;
-  const b=norm(correction.note||correction.text||'');
-  if(b.includes('anomalia marcada como corrigida'))return true;
   const aTerms=anomalySubjectTerms(anomaly),bTerms=anomalySubjectTerms(correction);
   if(aTerms.some(term=>bTerms.includes(term)))return true;
   const groups=[['quadro','disjuntor','diferencial','eletrico','electric'],['autoclismo','valvula','sanita','wc','fuga'],['forno','fogao','placa'],['caldeira','aqs','retorno'],['bomba','hidropressora']];
   return groups.some(group=>group.some(term=>aTerms.includes(term))&&group.some(term=>bTerms.includes(term)));
 }
 
+// Uma anomalia só fica resolvida pela sua própria correção («Corrigir»), confirmada por uma pessoa.
 function isExplicitAnomalyResolution(anomaly,entry){
-  if(String(entry.resolvesAnomalyId||'')===String(anomaly.id||''))return true;
-  const text=norm((entry.origin||'')+' '+(entry.tech||'')+' '+(entry.note||entry.text||''));
-  return text.includes('correcao de anomalia')&&text.includes('anomalia marcada como corrigida')&&isRelatedCorrection(anomaly,entry);
+  return !!anomaly.id&&String(entry.resolvesAnomalyId||'')===String(anomaly.id);
 }
 
 function getPendingAnomalies(scope=''){
   const all=[];
-  Object.entries(CATALOG).forEach(([fichaId,name])=>{if(scope&&String(fichaId)!==String(scope))return;const entries=getFichaScopedEntries(fichaId).map(record=>({...record,_date:new Date(record.date||record.created||record.timestamp||0)})).sort((a,b)=>a._date-b._date);entries.forEach((anomaly,index)=>{if(!isAnomalyLikeEntry(anomaly))return;const explicit=entries.some(entry=>isExplicitAnomalyResolution(anomaly,entry));const later=entries.slice(index+1).filter(entry=>/conclu|corrigid|resolvid|tarefa conclu|intervencao conclu/.test(norm(entry.status||entry.type||'')));const related=explicit||later.some(entry=>isRelatedCorrection(anomaly,entry));all.push({id:anomaly.id,fichaId,name,date:anomaly.date||anomaly.created||'',description:anomaly.note||anomaly.text||'Anomalia sem descrição.',state:related?'resolved':'pending',possible:!related&&later.length>0});});});
+  Object.entries(CATALOG).forEach(([fichaId,name])=>{if(scope&&String(fichaId)!==String(scope))return;const entries=getFichaScopedEntries(fichaId).map(record=>({...record,_date:new Date(record.date||record.created||record.timestamp||0)})).sort((a,b)=>a._date-b._date);entries.forEach((anomaly,index)=>{if(!isAnomalyLikeEntry(anomaly))return;const explicit=entries.some(entry=>isExplicitAnomalyResolution(anomaly,entry));const possible=!explicit&&entries.slice(index+1).some(entry=>!entry.resolvesAnomalyId&&/conclu|corrigid|resolvid|tarefa conclu|intervencao conclu/.test(norm(entry.status||entry.type||''))&&isRelatedCorrection(anomaly,entry));all.push({id:anomaly.id,fichaId,name,date:anomaly.date||anomaly.created||'',description:anomaly.note||anomaly.text||'Anomalia sem descrição.',state:explicit?'resolved':'pending',possible});});});
   return {pending:all.filter(x=>x.state==='pending'),possible:all.filter(x=>x.possible),resolved:all.filter(x=>x.state==='resolved')};
 }
 
@@ -2885,10 +2875,6 @@ function getDisplayPendingAnomalies(data){
 
 function hasPendingAnomalyForFicha(fichaId,pendingData=getPendingAnomalies()){
   return getDisplayPendingAnomalies(pendingData).some(item=>String(item.fichaId)===String(fichaId));
-}
-
-function pendingAnomalyForEntry(fichaId,entry){
-  return getPendingAnomalies(String(fichaId)).pending.find(item=>String(item.id||'')===String(entry.id||''));
 }
 
 async function markAnomalyAsResolved(fichaId,anomaly){
@@ -4151,7 +4137,7 @@ function switchView(view){
   $('tabDiary').classList.toggle('active',!isPlano);
   $('planoArea').style.display=isPlano?'block':'none';
   $('diaryView').style.display=isPlano?'none':'block';
-  if(!isPlano){$('diaryDate').value=new Date().toISOString().slice(0,10);renderDiary();}
+  if(!isPlano){$('diaryDate').value=toISODate(new Date());renderDiary();}
 }
 $('tabPlano').onclick=async()=>{
   const txt=$('diaryText')&&$('diaryText').value.trim();
@@ -4423,7 +4409,7 @@ $('diarySave').onclick=async()=>{
   try{
     await saveDiaryCanonical(entry);
     $('diaryText').value='';resizeDiaryTextarea($('diaryText'));baseText='';interimText='';
-    $('diaryDate').value=new Date().toISOString().slice(0,10);
+    $('diaryDate').value=toISODate(new Date());
     if($('diaryFicha'))$('diaryFicha').value='';
     pendingPhotos=[];renderPhotoThumbs();
     resetDiaryAssistant({clearInput:true});
@@ -4671,13 +4657,14 @@ $('diaryResetFilters').onclick=()=>{
   $('diaryFrom').value='';diaryFrom='';
   $('diaryTo').value='';diaryTo='';
   $('diaryFilter').value='';
-  document.querySelectorAll('.dsp-quickbtn').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.dsp-quickbtn[data-range]').forEach(x=>x.classList.remove('active'));
   diaryVisibleCount=DIARY_PAGE_SIZE;
   renderDiary();
 };
 
 // Atalhos rápidos de período: Hoje / Esta semana / Este mês
-function toISODate(d){return d.toISOString().slice(0,10);}
+// Data do calendário local (toISOString usa UTC e, no horário de verão, recua um dia).
+function toISODate(d){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}
 function applyQuickRange(range,btn){
   const now=new Date();
   let from,to;
@@ -4698,16 +4685,16 @@ function applyQuickRange(range,btn){
   $('diaryFrom').value=diaryFrom;
   $('diaryTo').value=diaryTo;
   // estado visual: só um atalho activo de cada vez
-  document.querySelectorAll('.dsp-quickbtn').forEach(x=>x.classList.toggle('active',x===btn));
+  document.querySelectorAll('.dsp-quickbtn[data-range]').forEach(x=>x.classList.toggle('active',x===btn));
   diaryVisibleCount=DIARY_PAGE_SIZE;
   renderDiary();
 }
-document.querySelectorAll('.dsp-quickbtn').forEach(btn=>{
+document.querySelectorAll('.dsp-quickbtn[data-range]').forEach(btn=>{
   btn.onclick=()=>applyQuickRange(btn.dataset.range,btn);
 });
 // Se o utilizador mexer manualmente nas datas, desactiva o atalho destacado
-$('diaryFrom').addEventListener('input',()=>document.querySelectorAll('.dsp-quickbtn').forEach(x=>x.classList.remove('active')));
-$('diaryTo').addEventListener('input',()=>document.querySelectorAll('.dsp-quickbtn').forEach(x=>x.classList.remove('active')));
+$('diaryFrom').addEventListener('input',()=>document.querySelectorAll('.dsp-quickbtn[data-range]').forEach(x=>x.classList.remove('active')));
+$('diaryTo').addEventListener('input',()=>document.querySelectorAll('.dsp-quickbtn[data-range]').forEach(x=>x.classList.remove('active')));
 
 // Ordenação no relatório
 document.addEventListener('click',e=>{
@@ -4752,8 +4739,7 @@ document.addEventListener('click',e=>{
       to=new Date(now.getFullYear()-1,11,31);
     }
     if(from&&to){
-      const fmt=d=>d.toISOString().slice(0,10);
-      reportDateFrom=fmt(from);reportDateTo=fmt(to);
+      reportDateFrom=toISODate(from);reportDateTo=toISODate(to);
       if($('rDateFrom'))$('rDateFrom').value=reportDateFrom;
       if($('rDateTo'))$('rDateTo').value=reportDateTo;
       if($('rDateClear'))$('rDateClear').style.display='inline';

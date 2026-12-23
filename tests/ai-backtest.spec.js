@@ -20,20 +20,7 @@ function findWaterCut(records) {
 }
 
 function isManualResolution(anomaly, entry) {
-  return entry.resolvesAnomalyId === anomaly.id || (
-    /correcao de anomalia/i.test(entry.origin || '') &&
-    /anomalia marcada como corrigida/i.test(entry.text || '')
-  );
-}
-
-function subjectTerms(entry) {
-  const stop = new Set(['anomalia', 'concluido', 'corrigido', 'reparacao', 'manutencao', 'tarefa', 'de', 'do', 'da', 'em', 'no', 'na']);
-  return tokens(entry.text).filter(term => term.length > 2 && !stop.has(term));
-}
-
-function isRelatedCorrection(anomaly, correction) {
-  const anomalyTerms = new Set(subjectTerms(anomaly));
-  return subjectTerms(correction).some(term => anomalyTerms.has(term));
+  return entry.resolvesAnomalyId === anomaly.id;
 }
 
 function pendingAnomalies(entries) {
@@ -42,9 +29,7 @@ function pendingAnomalies(entries) {
   const resolved = [];
   const pending = [];
   for (const anomaly of anomalies) {
-    const explicit = ordered.some(entry => isManualResolution(anomaly, entry));
-    const related = ordered.some(entry => new Date(entry.date) > new Date(anomaly.date) && /concluido|corrigido|resolvido/i.test(entry.status || entry.type || '') && isRelatedCorrection(anomaly, entry));
-    if (explicit || related) resolved.push(anomaly);
+    if (ordered.some(entry => isManualResolution(anomaly, entry))) resolved.push(anomaly);
     else pending.push(anomaly);
   }
   return { pending, resolved };

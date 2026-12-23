@@ -79,6 +79,8 @@ apresenta os seus logs. O Diário permite registar e editar ocorrências,
 com ligação opcional a uma Ficha. Quando existe essa ligação, a reconciliação
 mantém o mirror no Histórico da Ficha. O relatório do Histórico usa
 `buildReportBody` para apresentar os registos com filtros de datas e ordenação.
+Uma anomalia só fica resolvida pela sua própria correção («Corrigir», com
+`resolvesAnomalyId`); ver secção 12.
 
 | Caminho RTDB | Responsabilidade |
 | --- | --- |
@@ -214,6 +216,7 @@ Outras suites disponíveis no repositório, sem atribuir aqui um resultado P08:
 | `tests/ux-mobile.spec.js` | Plano Semanal, calendário, navegação e casca mobile. |
 | `tests/diary-classification.test.js` | Classificação determinística do Diário. |
 | `tests/photo-ai-assisted-core.test.js` | Núcleo de validação e preparação dos dados ASSISTED. |
+| `tests/anomaly-dates-report.spec.js` | Resolução de anomalias, datas locais e relatório (Firebase simulado). |
 
 Comandos úteis (confirmar ambiente e escopo antes de executar):
 
@@ -309,8 +312,32 @@ reais e aguardar o bloco concreto. Não criar trabalho novo para ocupar a sessã
   04/01/2027 → plano 2027, janeiro com 5 semanas, sem Bombas na semana 6),
   executadas numa cópia em Linux/Chrome, com Firebase simulado.
   Comparação ficha a ficha de `SCHEDULE_2027` com a leitura: 0 diferenças.
-- Não feito: commit, push, publicação. Em 2028 será preciso acrescentar o
+- Publicado: commit `39616f3` (`feat: plano semanal 2027 com troca automatica
+  por ano`), push para `origin/main`, só `index.html` e este ficheiro. A pasta
+  `Docs/Planos/` está no `.gitignore`. Sem deploy de Rules. Em 2028 será preciso acrescentar o
   plano desse ano (até lá, 2028 usa o plano 2027).
+
+## 12. Anomalias, datas e relatório — FIX-2026-12-23 (Claude)
+
+Origem: AUDIT-CODE-001 (relatório local, fora do Git), pontos 4 e 5.
+
+- **Anomalias:** `isExplicitAnomalyResolution` exige `resolvesAnomalyId` igual ao
+  `id` da anomalia. Antes, um trabalho concluído com palavras em comum fechava a
+  avaria e um «Corrigir» fechava todas as da mesma Ficha. A semelhança de texto
+  (`isRelatedCorrection`) só alimenta `possible`, que continua pendente.
+- Anomalias de elevador sem Ficha escolhida aparecem na Ficha 19, com «Corrigir».
+- No export de 21/09/2026: 7 resolvidas com correção própria mantêm-se;
+  5 dadas como resolvidas por semelhança voltam a pendentes (2 → 7).
+- **Datas:** `toISODate` usa o calendário local. Não usar `toISOString()` para
+  obter o dia: em UTC recua um dia no horário de verão. `timestamp` continua em UTC.
+- **Relatório:** o botão da Ficha abre essa Ficha; sem Ficha, um período mostra
+  todas as que tenham registos nele; sem filtros ou resultados há mensagem;
+  o ✕ limpa só a pesquisa. Os atalhos do Diário usam `[data-range]` para não
+  apanharem os botões do relatório.
+- **Validação local:** `tests/anomaly-dates-report.spec.js` 11/11 (8 falham na
+  versão anterior); restantes suites locais sem regressões.
+  `auth-session-cleanup.spec.js` tem uma data fixa (22/09/2026) e falha 1/2 desde
+  que o registo passou os 7 dias; com data atual passa 2/2. Não foi alterado.
 
 ## Prompt de arranque
 
