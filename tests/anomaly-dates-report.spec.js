@@ -66,6 +66,28 @@ test.describe('Anomalias: só a correção humana resolve',()=>{
     expect(await page.evaluate(()=>hasPendingAnomalyForFicha(20))).toBe(false);
   });
 
+  test('avaria corrigida aparece como corrigida no histórico e no relatório',async({page})=>{
+    const errors=await openLocal(page,{now,diaries:{r:diary('reparação da anomalia do elevador 1','2026-08-25','urgente','19'),x:diary('avaria no elevador 1','2026-08-21','urgente','19')},fichas:{19:{fix:correction('2026-08-25','diary_r','reparação da anomalia do elevador 1')}}});
+    const before=await page.evaluate(()=>structuredClone(testDb));
+    const badge=(list,text)=>page.locator(list+' .logentry').filter({has:page.locator('.ln',{hasText:text})}).locator('.status');
+    await page.evaluate(()=>openModal(19));
+    await expect(badge('#logList',/^reparação/)).toHaveText('ANOMALIA CORRIGIDA');await expect(badge('#logList',/^reparação/)).toHaveClass('status Concluído');
+    await expect(badge('#logList',/^avaria/)).toHaveText('ANOMALIA');await expect(badge('#logList',/^avaria/)).toHaveClass('status Anomalia');
+    await expect(badge('#logList',/^Anomalia marcada/)).toHaveText('CONCLUÍDO');
+    await page.locator('#mGoReport').click();
+    await expect(badge('#reportBody',/^reparação/)).toHaveText('ANOMALIA CORRIGIDA');
+    await expect(badge('#reportBody',/^avaria/)).toHaveText('ANOMALIA');
+    expect(await page.evaluate(()=>testDb)).toEqual(before);
+    await page.evaluate(()=>openModal(19));await page.locator('#logList .resolve-anomaly').click();await page.getByRole('button',{name:'Confirmar'}).click();
+    await expect(badge('#logList',/^avaria/)).toHaveText('ANOMALIA CORRIGIDA');
+    // Apagar a correção devolve a avaria a pendente
+    await page.locator('#logList .logentry',{hasText:'marcada como corrigida: reparação'}).locator('.del').click();
+    await page.locator('#confirmOk').click();
+    await expect(badge('#logList',/^reparação/)).toHaveText('ANOMALIA');
+    await expect(page.locator('#logList .resolve-anomaly')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
   test('avaria de elevador sem ficha associada pode ser corrigida na Ficha 19',async({page})=>{
     const errors=await openLocal(page,{now,diaries:{x:diary('Avaria no elevador do piso 2','2026-12-01','urgente'),y:diary('Elevador limpo','2026-12-02')}});
     await page.evaluate(()=>openModal(19));

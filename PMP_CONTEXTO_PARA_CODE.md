@@ -326,6 +326,9 @@ Origem: AUDIT-CODE-001 (relatório local, fora do Git), pontos 4 e 5.
   avaria e um «Corrigir» fechava todas as da mesma Ficha. A semelhança de texto
   (`isRelatedCorrection`) só alimenta `possible`, que continua pendente.
 - Anomalias de elevador sem Ficha escolhida aparecem na Ficha 19, com «Corrigir».
+- Uma anomalia já corrigida mostra «ANOMALIA CORRIGIDA» a verde no Histórico da
+  Ficha e no Relatório (`logStatusBadge`). Muda só a etiqueta: o estado gravado
+  continua `Anomalia` e o total de anomalias do Relatório não muda.
 - No export de 21/09/2026: 7 resolvidas com correção própria mantêm-se;
   5 dadas como resolvidas por semelhança voltam a pendentes (2 → 7).
 - **Datas:** `toISODate` usa o calendário local. Não usar `toISOString()` para
@@ -334,7 +337,7 @@ Origem: AUDIT-CODE-001 (relatório local, fora do Git), pontos 4 e 5.
   todas as que tenham registos nele; sem filtros ou resultados há mensagem;
   o ✕ limpa só a pesquisa. Os atalhos do Diário usam `[data-range]` para não
   apanharem os botões do relatório.
-- **Validação local:** `tests/anomaly-dates-report.spec.js` 11/11 (8 falham na
+- **Validação local:** `tests/anomaly-dates-report.spec.js` 12/12 (9 falham na
   versão anterior); restantes suites locais sem regressões.
   `auth-session-cleanup.spec.js` tem uma data fixa (22/09/2026) e falha 1/2 desde
   que o registo passou os 7 dias; com data atual passa 2/2. Não foi alterado.

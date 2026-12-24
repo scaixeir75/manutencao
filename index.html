@@ -1603,6 +1603,12 @@ function initTechnicalMemoryListener(session=activeAuthSession){
   registerFirebaseSessionListener(session,stop);
 }
 function safeLogStatus(value){return ['Concluído','Pendente','Anomalia'].includes(String(value))?String(value):'Pendente';}
+// Só muda a etiqueta: o registo gravado e a contagem de anomalias ficam iguais.
+function logStatusBadge(entry,resolvedAnomalies){
+  const status=safeLogStatus(entry.status);
+  const corrected=status==='Anomalia'&&resolvedAnomalies.some(item=>String(item.id||'')===String(entry.id||''));
+  return corrected?{className:'Concluído',label:'ANOMALIA CORRIGIDA'}:{className:status,label:status.toUpperCase()};
+}
 window.initTechnicalMemoryListener=initTechnicalMemoryListener;
 
 async function addLog(ficha,entry){
@@ -1915,7 +1921,7 @@ function openModal(f){
 function closeModal(){clearPhotoAiSession();$('overlay').classList.remove('open');modalFicha=null;if($('searchView').style.display!=='none'&&$('q').value)doSearch();else render();}
 function renderLogList(){
   const list=$('logList');list.innerHTML='';
-  const pendingAnomalies=getPendingAnomalies(String(modalFicha)).pending;
+  const {pending:pendingAnomalies,resolved:resolvedAnomalies}=getPendingAnomalies(String(modalFicha));
   // Anomalias do Diário sem ficha escolhida, atribuídas a esta pelo texto: sem isto o ⚠ não teria onde ser corrigido
   const unlinked=getFichaScopedEntries(modalFicha).filter(e=>e.__inferred&&pendingAnomalies.some(a=>String(a.id)===String(e.id)))
     .map(e=>({...e,status:'Anomalia',week:isoWeek(new Date(e.date+'T12:00:00'))}));
@@ -1924,9 +1930,9 @@ function renderLogList(){
   entries.forEach(e=>{
     const readOnly=isDiaryMirrorEntry(e);
     const pending=pendingAnomalies.find(a=>String(a.id||'')===String(e.id||''));const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');
-    const status=safeLogStatus(e.status);
-    el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${status}"></span>${pending?'<button class="resolve-anomaly" type="button">Corrigir</button>':readOnly?'<span class="lw">Registo Diário</span>':'<button class="del" title="Apagar">🗑</button>'}</div>${e.tech?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}`;
-    el.querySelector('.ld').textContent=fmtDate(e.date);el.querySelector('.lw').textContent='Semana '+pad(e.week);el.querySelector('.status').textContent=status.toUpperCase();
+    const badge=logStatusBadge(e,resolvedAnomalies);
+    el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span>${pending?'<button class="resolve-anomaly" type="button">Corrigir</button>':readOnly?'<span class="lw">Registo Diário</span>':'<button class="del" title="Apagar">🗑</button>'}</div>${e.tech?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}`;
+    el.querySelector('.ld').textContent=fmtDate(e.date);el.querySelector('.lw').textContent='Semana '+pad(e.week);el.querySelector('.status').textContent=badge.label;
     if(e.tech)el.querySelector('.lt').textContent=e.__inferred?'Registo Diário sem ficha associada':'Técnico: '+e.tech;
     if(e.note)el.querySelector('.ln').textContent=e.note;
     const resolveBtn=el.querySelector('.resolve-anomaly');
@@ -2029,7 +2035,7 @@ function buildReportBody(){
     sec.querySelector('.nome').textContent=CATALOG[f];
     const rl=sec.querySelector('.rlogs');
     const rSortBtn=document.querySelector('[data-rsort].active');const rSort=rSortBtn?rSortBtn.dataset.rsort:'date-desc';
-    const pendingInFicha=getPendingAnomalies(String(f)).pending;
+    const {pending:pendingInFicha,resolved:resolvedInFicha}=getPendingAnomalies(String(f));
     const sortedLogs=logsFor(f).filter(inPeriod).sort((a,b)=>{
       if(rSort==='date-asc')return a.date.localeCompare(b.date)||(a.created-b.created);
       if(rSort==='anomalia'){const sa=a.status==='Anomalia'?0:1,sb=b.status==='Anomalia'?0:1;if(sa!==sb)return sa-sb;}
@@ -2037,9 +2043,9 @@ function buildReportBody(){
     });
     sortedLogs.forEach(e=>{
       const pending=pendingInFicha.find(item=>String(item.id||'')===String(e.id||''));const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');
-      const status=safeLogStatus(e.status);
-      el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${status}"></span></div>${e.tech?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}`;
-      el.querySelector('.ld').textContent=fmtDate(e.date);el.querySelector('.lw').textContent='Semana '+pad(e.week);el.querySelector('.status').textContent=status.toUpperCase();
+      const badge=logStatusBadge(e,resolvedInFicha);
+      el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span></div>${e.tech?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}`;
+      el.querySelector('.ld').textContent=fmtDate(e.date);el.querySelector('.lw').textContent='Semana '+pad(e.week);el.querySelector('.status').textContent=badge.label;
       if(e.tech)el.querySelector('.lt').textContent='Técnico: '+e.tech;
       if(e.note)el.querySelector('.ln').textContent=e.note;
       if(pending){el.setAttribute('role','button');el.tabIndex=0;const resolve=()=>markAnomalyAsResolved(f,pending);el.onclick=resolve;el.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();resolve();}};}
