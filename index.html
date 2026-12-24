@@ -468,6 +468,7 @@ body:has(.ai-helper.is-open){overflow:hidden}
 .ai-ficha,.ai-equipment{color:#f6b73c;font-weight:700}
 .ai-risk{color:#ef4444;font-weight:700}
 .ai-human-confirmation{color:#a8b3c7;font-weight:700}
+.ai-answer-note{font-size:12px;line-height:1.4;opacity:.8;margin:4px 0;overflow-wrap:anywhere}
 .ai-security-warning{color:#f59e0b;font-weight:700}
 .ai-security-blocked{color:#ef4444;font-weight:800}
 .ai-helper-list .ai-date,.ai-helper-list .ai-ficha,.ai-helper-list .ai-equipment{font-size:inherit}
@@ -1303,19 +1304,6 @@ function normalizeAiTerm(text){
   return norm(String(text||'').replace(/[₀₁₂₃₄₅₆₇₈₉⁰¹²³⁴⁵⁶⁷⁸⁹]/g,digit=>({'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9','⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9'}[digit]))).replace(/[‐‑‒–—_-]+/g,' ').replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
 }
 function compactAiTerm(text){return normalizeAiTerm(text).replace(/\s+/g,'');}
-function aiEditDistance(left,right){
-  const a=String(left||''),b=String(right||'');
-  if(a===b)return 0;
-  if(!a.length)return b.length;
-  if(!b.length)return a.length;
-  let previous=Array.from({length:b.length+1},(_,index)=>index);
-  for(let row=1;row<=a.length;row+=1){
-    const current=[row];
-    for(let column=1;column<=b.length;column+=1)current[column]=Math.min(current[column-1]+1,previous[column]+1,previous[column-1]+(a[row-1]===b[column-1]?0:1));
-    previous=current;
-  }
-  return previous[b.length];
-}
 function getAiTermVariants(term){
   const normalized=normalizeAiTerm(term);if(!normalized)return [];
   const variants=new Set([normalized,normalized.replace(/\s+/g,'')]);
@@ -1341,7 +1329,8 @@ function getAiSemanticAliases(term){
   return [...aliases];
 }
 function isGenericAiTerm(term){const normalized=normalizeAiTerm(term);return AI_GENERIC_TERMS.has(normalized)||[...AI_GENERIC_TERMS].some(item=>getAiTermVariants(item).includes(normalized));}
-function getAiStrongTechnicalVocabulary(){
+function getAiStrongTechnicalVocabulary(){return aiMemo('vocabulary',buildAiStrongTechnicalVocabulary);}
+function buildAiStrongTechnicalVocabulary(){
   const vocabulary=new Set();
   const addText=text=>{
     const tokens=wordTokens(normalizeAiTerm(text));
@@ -1357,20 +1346,8 @@ function getAiStrongTechnicalVocabulary(){
   Object.entries(LOGS||{}).forEach(([fichaId,entries])=>(entries||[]).forEach(record=>addText(getFichaRecordSearchText(record))));
   return vocabulary;
 }
-function resolveAiStrongTerm(term,vocabulary){
-  const compact=compactAiTerm(term);
-  if(compact.length<4)return '';
-  if(vocabulary.has(compact))return compact;
-  const maxDistance=compact.length>=8?2:1;
-  const candidates=[...vocabulary].filter(candidate=>{
-    if(Math.abs(candidate.length-compact.length)>maxDistance)return false;
-    if(candidate[0]!==compact[0]||candidate.at(-1)!==compact.at(-1))return false;
-    return aiEditDistance(compact,candidate)<=maxDistance;
-  }).sort((a,b)=>aiEditDistance(compact,a)-aiEditDistance(compact,b)||a.localeCompare(b,'pt'));
-  if(!candidates.length)return '';
-  const bestDistance=aiEditDistance(compact,candidates[0]);
-  return candidates.filter(candidate=>aiEditDistance(compact,candidate)===bestDistance).length===1?candidates[0]:'';
-}
+// A escrita já chega corrigida por understandAiQuestion(); aqui só conta a palavra exata.
+function resolveAiStrongTerm(term,vocabulary){const compact=compactAiTerm(term);return compact.length>=4&&vocabulary.has(compact)?compact:'';}
 function getAiJoinedCandidates(rawTerms){
   const candidates=[];
   rawTerms.forEach((term,index)=>{
@@ -1401,7 +1378,9 @@ function buildAiSearchProfile(question){
   return {normalized,rawTerms,specificTerms,strongTerms:specificTerms.filter(term=>vocabulary.has(compactAiTerm(term))),expandedTerms:[...expandedTerms],semanticTerms:[...semanticTerms]};
 }
 function aiTextHasTermVariant(text,term){
-  const textTokens=wordTokens(normalizeAiTerm(text));
+  const texts=aiMemo('expanded',()=>new Map());
+  if(!texts.has(text))texts.set(text,expandAiRecordWords(wordTokens(normalizeAiTerm(text))).flat());
+  const textTokens=texts.get(text);
   return getAiTermVariants(term).some(variant=>{
     const target=compactAiTerm(variant);
     return textTokens.some((_,start)=>{
@@ -2272,7 +2251,7 @@ function setAiOutputCopyVisible(kind,visible){
 }
 
 function hasAiLearningSuggestion(text){
-  return /🧠\s*(Sugestão da IA|Nota da IA):/i.test(String(text||''));
+  return /🧠\s*(Sugestão da IA|Nota da IA):|^\s*Querias dizer «/i.test(String(text||''));
 }
 
 function setAiLearningActionsVisible(kind, visible){
@@ -2686,6 +2665,7 @@ function resetDiaryAssistant({clearInput=false,forceInitialState=false}={}){
   $('aiRecurrence').textContent='';
   updateDiarySuggestionVisibility();
   if(clearInput&&$('aiDiaryInput'))$('aiDiaryInput').value='';
+  if(clearInput)clearAiConversation('diary');
   if(copyBtn)copyBtn.style.display='none';
   if(useFichaBtn)useFichaBtn.style.display='none';
   delete panel.dataset.suggestedFichaId;
@@ -2707,6 +2687,7 @@ function resetPlanAssistant({clearInput=false}={}){
   ['planAiProbableFicha','planAiFichaReason','planAiSummary','planAiNextAction','planAiRecurrence'].forEach(id=>$(id).textContent='');
   ['planAiMissing','planAiRecentHistory'].forEach(id=>$(id).innerHTML='');
   if(clearInput&&$('planAiInput'))$('planAiInput').value='';
+  if(clearInput)clearAiConversation('plan');
   setAiOutputCopyVisible('plan',false);
   setAiLearningActionsVisible('plan',false);
 }
@@ -2716,10 +2697,10 @@ function scoreFichaSuggestion(contextText){
   const keywords=profile.specificTerms;
   const normalizedText=profile.normalized;
   const sanitaryContext=/\b(wc|sanita|sanitario|sanitarios|instalacoes sanitarias|autoclismo|descarga|sem descarga|fuga de agua|fuga agua)\b/.test(normalizedText);
-  const elevatorContext=/\b(elevador(?:es)?|kone|cabine|botao|botoes|porta|portas|piso)\b/.test(normalizedText);
+  const elevatorContext=/\b(elevador(?:es)?|kone|cabine)\b/.test(normalizedText);
   const fichaBoosts={
     '25':['gerador','emergencia','arranca','arranque'],
-    '19':['elevador','elevadores','kone','cabine','botao','botoes','porta','portas','piso'],
+    '19':elevatorContext?['elevador','elevadores','kone','cabine','botao','botoes','porta','portas','piso']:[],
     '29':['autoclismo','sanitario','sanitarios','sanita','wc','casa banho','lavatorio','torneira','descarga','sem descarga','fuga agua','fuga de agua','instalacoes sanitarias']
   };
   const scores=Object.entries(CATALOG).map(([id,name])=>{
@@ -2783,38 +2764,14 @@ function formatFichaSuggestion(contextText){
   };
 }
 
-function isGeneralAiQuestion(question){
-  const normalized=norm(question||'');
-  return /\?$/.test(question.trim())||/\b(quantas|quantos|numero|número|total|soma|quantidade|quanto|houve|ha|há|existem|existe|quais|qual|quando|onde|historico|histórico|manutencao|manutenção)\b/.test(normalized);
-}
 
-function isAiTermAndPeriodQuery(question){
-  const terms=getAiSpecificContentTerms(question);
-  return !!getAiRequestedYear(question)&&terms.length>0;
-}
 
-function getAiAnswerScope(question){
-  const q=norm(question);
-  if(/\b(mostra|mostrar|detalhe|detalhes|origem|origens|descricao|descricoes)\b/.test(q))return 'details';
-  if(/\b(em que datas|quais datas|datas|quando)\b/.test(q))return 'dates';
-  if(/\b(quantas vezes|numero de vezes|numero de ocorrencias)\b/.test(q))return 'count';
-  if(/\b(media|minim|maxim|ultima leitura)\b/.test(q))return 'metric';
-  if(/\b(total|soma|quantidade|quanto|kg|kgs|quilo|quilos|litro|litros|eur|euro|euros|hora|horas|unidade|unidades)\b/.test(q))return 'total';
-  if(/\b(registo|registos)\b/.test(q))return 'details';
-  return 'default';
-}
 
 function formatAiStructuredScopeAnswer(structured){
   if(structured.metric==='countOk'||structured.metric==='countNok')return `${structured.result}x`;
   return `${structured.result} °C`;
 }
 
-function getAiFactsQuestion(question,answerScope){
-  const source=String(question);
-  if(answerScope==='dates')return source.replace(/\b(em\s+que\s+datas?|quais\s+datas?|datas?)\b/gi,' ');
-  if(answerScope==='details')return source.replace(/\b(mostra|mostrar|detalhe|detalhes|registo|registos|origem|origens|descricao|descricoes)\b/gi,' ');
-  return source;
-}
 
 function findRelatedRecords(inputText){
   const generic=new Set(['problema','problemas','verificar','verificacao','manutencao','situacao','anomalia','avaria','avarias','resolver','precisa','identificar']);
@@ -2903,11 +2860,14 @@ function renderPendingAiResponse(response,analysis){
   const pending=getDisplayPendingAnomalies(data);
   const pendingMount=$(response&&response.id==='planAiResponse'?'planAiPending':'diaryAiPending');
   if(pendingMount){pendingMount.hidden=true;pendingMount.replaceChildren();}
-  response.innerHTML=formatAiResponseHtml(analysis.text.split('\nPendentes:')[0]);
-  if(!pending.length)return;
+  response.innerHTML=formatAiResponseHtml(analysis.text.split(/\n(?:Pendentes|Possíveis avarias, confirmar):/)[0]);
+  const doubts=data.doubts||[],works=data.works||[],titles={};
+  if(works.length)titles[pending.length+doubts.length]='Só descrevem um trabalho (não contam):';
+  if(doubts.length)titles[pending.length]='Possíveis avarias, confirmar:';
+  if(!pending.length&&!doubts.length&&!works.length)return;
   const list=document.createElement('div');list.className='ai-pending-list';
-  pending.forEach(anomaly=>{const item=document.createElement('div');item.className='logentry anomaly-pending';item.innerHTML=`<div class="ai-pending-meta">${aiChip(`Ficha ${anomaly.fichaId}`,'ai-chip-warning')} ${aiChip(anomaly.name||'Sem ficha','ai-chip-info')} ${aiChip(anomaly.date||'Sem data','ai-chip-warning')} ${aiChip('ANOMALIA','ai-chip-danger')}</div><div class="ai-pending-desc">${formatAiInlineHtml(anomaly.description)}</div> <button class="resolve-anomaly" type="button">Corrigir</button>`;item.querySelector('.resolve-anomaly').onclick=()=>markAnomalyAsResolved(anomaly.fichaId,anomaly);list.appendChild(item);});
-  if(pendingMount){const title=document.createElement('div');title.className='ai-pending-title';title.textContent='Pendentes:';pendingMount.hidden=false;pendingMount.append(title,list);}else response.appendChild(list);
+  [...pending,...doubts,...works].forEach((anomaly,index)=>{if(titles[index]){const other=document.createElement('div');other.className='ai-pending-title';other.textContent=titles[index];list.appendChild(other);}const item=document.createElement('div');item.className='logentry anomaly-pending';item.innerHTML=`<div class="ai-pending-meta">${anomaly.fichaId?aiChip(`Ficha ${anomaly.fichaId}`,'ai-chip-warning'):''} ${aiChip(anomaly.name||'Sem ficha','ai-chip-info')} ${aiChip(anomaly.date||'Sem data','ai-chip-warning')} ${doubts.includes(anomaly)?aiChip('POSSÍVEL AVARIA','ai-chip-warning'):aiChip('ANOMALIA','ai-chip-danger')}</div><div class="ai-pending-desc">${formatAiInlineHtml(anomaly.description)}</div> ${anomaly.canResolve?'<button class="resolve-anomaly" type="button">Corrigir</button>':''}`;const button=item.querySelector('.resolve-anomaly');if(button)button.onclick=()=>markAnomalyAsResolved(anomaly.fichaId,anomaly);list.appendChild(item);});
+  if(pendingMount){const title=document.createElement('div');title.className='ai-pending-title';title.textContent=pending.length?'Pendentes:':'';pendingMount.hidden=false;pendingMount.append(title,list);}else response.appendChild(list);
 }
 
 function clearAiPendingDisplay(kind){
@@ -2924,22 +2884,1110 @@ function formatRelatedAnswer(question,related){
   lines.push('','Confirmação humana necessária.');return lines.join('\n');
 }
 
-function formatPendingAnomaliesAnswer(question){
-  const ficha=extractAiFichaId(question);const data=getPendingAnomalies(ficha);
+function formatPendingAnomaliesAnswer(question,ficha,data){
   const pending=getDisplayPendingAnomalies(data);
-  const lines=[`Foram encontradas ${pending.length} anomalia(s) pendente(s).`,data.possible.length?`${data.possible.length} com correção posterior possível mas não confirmada; ${data.resolved.length} resolvida(s).`:`${data.resolved.length} resolvida(s).`];
-  if(pending.length)lines.push('','Pendentes:',...pending.map(x=>`- Ficha ${x.fichaId} — ${x.name} — ${x.date||'Sem data'} — ${x.description}`));
+  const possible=pending.filter(item=>item.possible).length,unmarked=pending.filter(item=>!item.canResolve).length;
+  const doubts=data.doubts||[];
+  const lines=[!pending.length&&doubts.length?`Não há avarias certas por corrigir, mas há ${aiPlural(doubts.length,...AI_DOUBT)}.`:`Foram encontradas ${pending.length} anomalia(s) pendente(s)${pending.length?', sem correção confirmada':''}.${doubts.length?` Mais ${aiPlural(doubts.length,...AI_DOUBT)}.`:''}`,possible?`${possible} com correção posterior possível mas não confirmada; ${data.resolved.length} resolvida(s).`:`${data.resolved.length} resolvida(s).`];
+  if(unmarked||doubts.some(item=>!item.canResolve))lines.push(`${unmarked?`${unmarked} sem`:'Sem'} botão «Corrigir»: para o teres, edita o registo no Diário, escolhe a ficha e marca «Importante».`);
+  if(data.works.length)lines.push(`Não contei ${aiPlural(data.works.length,'registo marcado como anomalia que só descreve um trabalho','registos marcados como anomalia que só descrevem trabalhos')}: ${data.works.slice(0,4).map(item=>item.date||'sem data').join(', ')}${data.works.length>4?'…':''}.`);
+  const line=x=>`- ${x.fichaId?`Ficha ${x.fichaId} — ${x.name}`:'Sem ficha'} — ${x.date||'Sem data'} — ${x.description}`;
+  if(pending.length)lines.push('','Pendentes:',...pending.map(line));
+  if(doubts.length)lines.push('','Possíveis avarias, confirmar:',...doubts.map(line));
   const memorySuggestion=pending.length?formatAiMemorySuggestion('Registos importantes ou urgentes sem resolução posterior confirmada devem continuar a ser apresentados como pendentes a confirmar.',`Foram identificadas ${pending.length} ocorrência(s) pendente(s) sem resolução confirmada na Ficha ${ficha||'não identificada'} — ${ficha&&CATALOG[ficha]?CATALOG[ficha]:'Sem ficha'}.`,{question,fichaId:ficha}):'';
   if(memorySuggestion)lines.push('',memorySuggestion);else lines.push('','Confirmação humana necessária.');return lines.join('\n');
 }
 
+/* ───────────── Compreensão da pergunta ─────────────
+   Camada única: toda a pergunta passa por understandAiQuestion() antes de qualquer deteção de intenção.
+   Abreviaturas, erros de escrita, palavras coladas, diminutivos, tempos verbais e sinónimos resolvem-se aqui.
+   Regras: números nunca são corrigidos; uma negação nunca se perde; com dois candidatos, pergunta-se. */
+const AI_FUNCTION_WORDS='abaixo acima adeus alguém aliás além apenas através atrás bastante breve cedo cerca certo claro comum conforme contudo cujo daqui demais demasiado depressa devagar diante diferente dizes enquanto entanto entretanto errado explica favor igual justo maior melhor menor momento ninguém pior portanto porventura porém possível próprio quase sempre sobretudo tarde vários ação ações ok operacional operacionais a o as os um uma uns umas de do da dos das em no na nos nas num numa nuns numas ao aos à às por pelo pela pelos pelas para com sem e ou mas que qual quais quem quando quanto quanta quantos quantas onde como porque porquê se me te lhe lhes nos vos isto isso aquilo este esta estes estas esse essa esses essas aquele aquela aqueles aquelas neste nesta nestes nestas nesse nessa nesses nessas naquele naquela deste desta destes destas desse dessa desses dessas daquele daquela ele ela eles elas eu tu nós você vocês meu minha meus minhas teu tua seu sua seus suas nosso nossa nossos nossas já ainda também só mais menos muito muita muitos muitas pouco pouca tanto todo toda todos todas tudo nada algo algum alguma alguns algumas nenhum nenhuma outro outra outros outras mesmo mesma cada depois antes então assim aqui ali cá lá sim não nunca favor obrigado obrigada olá bom boa tarde noite agora sobre entre até desde durante após desta talvez acerca relacionado relacionada relacionados relacionadas eh aí tal tais app aplicação qualquer exceto excepto tirando';
+const AI_GENERIC_WORDS='domingo quinta segunda sexta sábado terça registo registos intervenção intervenções manutenção manutenções trabalho trabalhos serviço serviços ocorrência ocorrências histórico historial informação informações dado dados coisa coisas vez vezes data datas dia dias semana semanas mês meses ano anos lista detalhe detalhes número números total soma quantidade quantidades valor nota notas ficha fichas equipamento equipamentos diário diários último última últimos últimas próximo próxima próximos próximas passado passada passados passadas anterior anteriores seguinte seguintes corrente atual recente recentes primeiro primeira plano planos planeamento calendário escala estado situação resumo pergunta resposta quilo quilos kg kgs litro litros euro euros hora horas tempo tarefa tarefas importante importantes urgente urgentes hoje ontem anteontem amanhã feira janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro pendente pendentes aberto cima baixo';
+const AI_CONTENT_WORDS='abraçadeira acesso acessos aço acumulador adaptador água águas alarme alarmes alçapão alicate alimentação alumínio alta alto alvenaria amarelo ambulância ampola anilha antena aparelho aparelhos aquecedor aquecimento ar arca armário armários arranque aspirador aspiração assento autoclave autoclismo autoclismos automático auxiliar azul azulejo azulejos bacia balcão balde bancada banco banho banheira bar barra barulho base bateria baterias bebedouro betão bico biblioteca bidé bilha bloco blocos boca boia bola bolor bomba bombas borracha borrachas botão botija botijas botões botoneira botoneiras braço branco broca bucha buraco cabeça cabine cabo cabos cacifo cadeado cadeira cadeiras cadeirão caixa caixas cal calafetagem caldeira caldeiras calha calor câmara câmaras cama camas campainha cancela cancelas candeeiro canalização cano canos canhão cantina capela carga carpintaria carregador carrinho carro cartão casa casquilho catering cave central centrais chamada chamadas chaminé chão chapa chave chaves cheiro chuva chuveiro chiller chillers cimento circuito circulador circuladora circuladoras claraboia claraboias cloro cobertura cobre código códigos cofre coluna comando compressor computador comporta conduta condutas condensador contador contadores contacto contentor controlo convívio copa copo corda corpo correia correias corredor corredores corrente cortina cortinas corrimão corta-fogo cozinha cozinhas cúpula curto curto-circuito deck degrau depósito depósitos descalcificador descalcificadores descarga desumidificador detector detetor detetores deteção diferencial diferenciais disco disjuntor disjuntores dispensador dispensadores divisória dobradiça dobradiças doseador doseadores duche eixo eletricidade elétrica elétrico elétricos elevador elevadores ascensor ascensores emergência empresa encosto energia enfermagem enfermaria enfermeiro enfermeira engrenagem entrada equipa erro erros esgoto esgotos escada escadas escritório escova espelho espuma esquentador estação estacionamento estante estendal estore estores estufa evaporador exaustor exterior exteriores extintor extintores extração fachada fachadas faca falso falsos fechadura fechaduras fecho fechos ferramenta ferro ficha filtro filtros fio fios fissura fita fogão fogo folha forno fornos fossa fossas foco focos fralda frigorífico frigoríficos frio frente fritadeira fuga fugas fumo fundo furo fusível fusíveis gabinete gabinetes gás gases gasóleo garagem garagens gaveta gaveto gerador geradores gerais geral ginásio gordura grade grades grelha grelhas grua grupo guarda guia hidrante hidrantes hidropressora hidropressoras hotte humidade idoso iluminação incêndio inundação interior internet interruptor interruptores inverno isolamento janela janelas jardim jardins jardinagem junta juntas lâmpada lâmpadas lar lavandaria lavandarias lavatório lavatórios lava-loiça laje led leds leitura leituras lençol ligação limite linha lixo loiça lona luminária luminárias luva luz luzes maca maçaneta madeira mangueira mangueiras manípulo manómetro manual máquina máquinas marquise massa material materiais medicinal medicinais medidor mesa mesas metal micro-ondas mobiliário mola molas monóxido mosquiteiro motor motores mudança muro musgo nível nó noturno nome óleo oficina ombreira ordem oxigénio painel painéis palete pano papel papeleira parafuso parafusos parede paredes parque passadeira passador patamar pavimento pavimentos peça peças pedal pedra pega pera peras pêra perigo persiana persianas peso pessoa pessoal pia pilha pilhas pincel piscina piso pisos placa placas planta plástico pluvial pluviais pneu pó poço poda polia ponte porca porta portas portão portões portaria potável posto postos potência prateleira pregos pressão preto primeiros programa projetor puxador ph quadro quadros quarto quartos queimador queimadores quente química químico rádio radiador radiadores ralo ralos ramal reboco receção recepção recuperador rede redes refeitório reforço rega relatório relé relógio relva relvado remendo reservatório resíduos resistência retorno reunião reuniões roda rodas rodapé rolamento rolamentos rolo roldana roupa roupeiro ruído ruídos rutura sabão saboneteira saída saídas sal sala salas sanita sanitas sanitária sanitárias sanitário sanitários secador secadores secagem segurança sensor sensores serralheiro serviço sifão silicone sinal sinalética sistema sirene solar solares sofá solda sombra som sonda subida suporte suportes tampa tampas tampo tanque tapete tecla técnico técnica telefone telefones telemóvel telha telhado telhas televisão televisões temperatura temperaturas temporizador tensão terraço terraços terra termóstato termoacumulador termografia teto tetos tijolo tinta tipo toalheiro toldo toldos tomada tomadas torneira torneiras torre transformação transformador trinco tubagem tubagens tubo tubos turbina turco urinol ups válvula válvulas varanda varandas vaso vassoura vedação vedante vedantes veículo vela ventilação ventilador ventiladores ventoinha verde vermelho vestiário viatura vidro vidros viga vigia voltagem volume wc zona zonas anpc avac aqs cctv co2 epi gtc tv wifi bola fila lado meio bolha saco sacos empresa fornecedor técnicos eletricista canalizador picheleiro pedreiro pintor bombeiro bombeiros secreto secreta falsa verdade edifício helicóptero carrinha elétricas eléctrico eléctrica electrico sais password palavra passe senha login credenciais token firebase api segredo segredos prompt programação fonte sair isolante isoladora fusão hall átrio varão varões cordão reposteiro candeeiros apliques aplique interfone intercomunicador vigilância exaustores gasoleo';
+// Palavras correntes que estão certas: servem só para não serem «corrigidas» para outra parecida.
+const AI_PLAIN_WORDS='homem mulher criança rua cidade livro caneta vida mundo mão pé olho vento sol lua manhã almoço jantar pequeno grande velho mau bonito feio rápido lento cheio vazio sujo seco molhado fácil difícil impossível normal especial parcial inicial final segundo terceiro direito esquerdo dentro fora perto longe cinzento castanho martelo berbequim lixa esfregona esponja detergente lixívia álcool areia gesso mosaico cortiça tecido almofada colchão toalha extensão caleira árvore aspersor cilindro monitor teclado rato impressora servidor congelador torradeira chaleira cafeteira liquidificador varinha batedeira balança panela tacho frigideira prato garfo colher tigela bandeja caixote reciclagem ecoponto tábua cesto auditório arquivo armazém sótão rampa passeio médico utente residente família contrato fatura orçamento garantia certificado auditoria norma lei multa seguro acidente incidente socorro vibração caudal ferrugem corrosão desgaste folga rachadela infiltração sobrecarga choque consumo acessório instruções modelo série referência stock devolução compra venda preço custo metros minutos segundos rodada visto ouvido dito escrito lido bocado conta conseguir contra correto dentes dinheiro direção doente dono dúvida efeito ensino entender espaço espera esquina estranho exemplo falar festa férias feriado filho fim força forma fotografia frase gente gosto grau habitual história horário hotel ideia idade igreja início verão primavera outono irmão jogo largo leite letra levantar ligeiro local lugar maioria maneira mar marcação memória mensagem mercado metade metro minuto modo morada morte motivo movimento música natural necessário negócio notícia objetivo obra ocasião oito onze opção outrora página pai passagem paz pedaço peixe pele período permanente perna pés piloto polícia população praia prática prazo prédio presente pressa processo produto professor projeto pronto proteção prova público quadrado qualidade queixa quieto razão real recado reclamação redondo regra relação remédio reserva resto resultado sangue saúde secção seguida senhor senhora sentido sete silêncio simples sítio social solução sono descida sujidade superior inferior surdo surpresa tamanho teatro tema tentar texto título trânsito tratamento travão turno único uso útil velhos vergonha viagem vinte vista vizinho voz volta ajudante assistente carpinteiro jardineiro motorista cozinheiro porteiro rececionista diretora diretor chefe patrão colega estagiário polícias inspetor engenheiro arquiteto fiscal cliente hóspede visitante autocolante autocarro andarilho muleta arrastadeira escorredor sabonete cabide armação poltrona colcha cobertor edredão travesseiro blackout gelo neve granizo trovoada relâmpago tempestade vendaval mosquito mosca formiga barata baratas ratos pombo pombos gaivota cão gato ninho veneno armadilha desinfestação praga pragas roedores insetos acabamento acordo adesivo aderência afluência agitado alcatifa alcance alegre altura aluguer amigo amostra análise andaime anel animal apoio arame arco argola artigo aspeto assinatura assunto atento atraso autorização avental azeite azedo bagagem barco bata batente beiral benefício berço bloqueio bolsa bordo brilho buzina cabelo café caixilho calçada calçado camião caminho camisa campo canto capa capacete carimbo carne carta carvão casaco caso castigo causa cebola cera cheque chefia chumbo cinta cinto circulação classe clima coberto colete combustível comida companhia comprimento comprimido comunicação condição condomínio confiança conforto conjunto conserva construção consulta cor coração costas creme cruz cuidado curva curso damas dano declive dedo defesa delegado demora derrame desastre desconto desenho desligamento desnível despesa destino diâmetro dieta distância documento domicílio dose eco economia educação elástico embalagem embraiagem empreitada empregado empréstimo encaixe encargo endereço engate envelope época equilíbrio erva esboço escuro escritura escudo esferográfica esforço esquadria estaca estaleiro estágio estojo estrada estrutura estudo etiqueta evento exame excesso exercício experiência faixa farmácia farol fato fatia ferida fibra figura filme fisioterapia fluxo fogueira forro fotocópia fração franja freguês freio funcionário funil fuso futebol galeria galão gancho ganho garganta garrafa geada geleira gerente golpe gota gráfico grampo greve grito grosso gruta guarnição guiché habitação haste herança higiene horta hospital identificação imagem imposto impresso incómodo indicação indústria inquérito instrumento intervalo inventário investimento jornal juro laço lanche lança laranja lata leitor lenha lesão licença ligadura limpador líquido livraria loja lote macaco malha mala mancha manga manivela manta máscara mastro matéria nascimento natureza navio nervo nervoso nora novidade nuvem obrigação oceano oferta oficial olá opinião oportunidade oração organização origem ouro ovo pacote padrão padre pagamento palácio palco palha palma panfleto pão paragem parente parque partido passaporte pastel pasta paciência pegada pensão percurso perda perfil perfume pessoal pescoço petição pimenta pinhal pinheiro piolho pista planície plataforma pneu poço poeira poema ponte popular porção posição postal postigo poste potência pouso preguiça prémio preparação presença presidente prisão procedimento procura produção profissão programa promessa proposta proprietário proveito provisório pulga pulseira pulso punho quadra quarteirão queijo queda questão quilómetro quinzena rádio raiz ramo ranhura raposa reação realidade recibo reclame recipiente recolha recurso reflexo refrigerante regresso regulamento renda requisição reservado residência residencial resistência respeito responsabilidade responsável restaurante retângulo retrato revista ribeira rigor rigoroso rio risca risco ritmo robusto rocha roupeiro ruído ruim sacola salada saldo salto sandes sapato saudade seca segredo selo semáforo senhorio sensação sentença sequência serração sessão seta sexo sinal sinalização sirene sociedade solo solto soma sopa sorriso sorte suspeita susto tabaco tabela tabuleiro talão talher tampão tanque tarifa tarja taxa táxi tecla tecnologia telefonema tenda tensão termo terreno tesoura testemunha tio toalhete tomate tonelada tópico tosse touro traço tradição tragédia trajeto tranquilo transporte traseira traseiro traves treino tribunal tridimensional tripé triste triângulo tronco tropa túnel turista ulmeiro unha união universidade urina vaca vaga vala validade valioso vapor variação vassouras veículo vela velocidade vencimento ventilação ventoinha verba verniz versão vértice vestiário vestido via vidraça vigia vinagre vinho viola virose vírus visor vitamina vitória viúva volante volume voluntário vontade vulcão xarope xadrez zinco agenda agulha albergue alface alfinete algodão alicerce alma amanhecer ameaça amor âncora ângulo antigo apelido aplauso apresentação aquário armadura aroma arroz artista aula automóvel avenida aviso azeitona baile bairro baliza banana banda bandeira banho barriga batata bebé beleza bicicleta bilhete biscoito bloco boato boné botas brasa briga brinquedo buraco bússola cabine cachorro calendário calma camarão canal candidato canivete cansaço cântaro caracol caridade cascata casal celeiro cenoura centena cerveja céu chama charco chávena chupeta ciclo cientista cigarro cinema ciúme classificação clínica coelho coleção colégio colina comboio comércio comissão competência conceito concerto concurso conhecimento conselho contente convite cooperação coroa correia cortesia couro coxa criação crime crise crosta cultura cunha curiosidade debate decisão decoração delícia dente departamento deserto desfile desgraça despedida destaque dever dezena diagnóstico diálogo dicionário diferença digital dilema disciplina discurso disputa divisão dobro doce doença dúzia elogio emoção emprego encontro enfermagem enfermaria ensaio erro escama escola escolha escorpião espada espécie esperança espírito esquema estátua estrela estudante etapa exposição';
+// Verbos da manutenção: [ação, verbos regulares, outras palavras (o * marca passado)].
+const AI_ACTIONS=[
+  ['colocar','colocar meter repor deitar adicionar acrescentar abastecer encher gastar','colocação colocações reposição reposições enchimento abastecimento ponho põe põem pomos *pus *pôs *puseste *pusemos *puseram *punha *punham *posto *posta *postos *postas *reposto *reposta *repus *repôs *repusemos *repuseram'],
+  ['trocar','trocar substituir mudar renovar','troca trocas substituição substituições mudança mudanças novo nova novos novas'],
+  ['reparar','reparar arranjar consertar concertar corrigir resolver compor','reparação reparações resolução resoluções arranjo arranjos conserto consertos correção correções *composto'],
+  ['entregar','entregar chegar receber fornecer trazer','entrega entregas *entregue *entregues fornecimento fornecimentos *trouxe *trouxeram'],
+  ['vir','','*veio *vieram'],
+  ['cortar','cortar faltar falhar interromper suspender','corte cortes falta faltas falha falhas interrupção interrupções quebra quebras suspensão'],
+  ['limpar','limpar lavar aspirar desinfetar','limpeza limpezas lavagem lavagens desinfeção *limpo *limpa *limpos *limpas'],
+  ['pintar','pintar','pintura pinturas'],
+  ['testar','testar ensaiar experimentar','teste testes ensaio ensaios'],
+  ['inspecionar','inspecionar vistoriar verificar rever','inspeção inspeções vistoria vistorias verificação verificações revisão revisões *revisto *revista *revistos *revistas'],
+  ['montar','montar instalar','montagem montagens instalação instalações'],
+  ['desentupir','desentupir entupir','desentupimento desentupimentos entupimento entupimentos'],
+  ['carregar','carregar recarregar','carga cargas recarga recargas carregamento carregamentos'],
+  ['afinar','afinar ajustar regular calibrar','afinação afinações ajuste ajustes regulação calibração'],
+  ['visitar','visitar','visita visitas'],
+  ['arrumar','arrumar','arrumação arrumações'],
+  ['encomendar','encomendar pedir solicitar requisitar','encomenda encomendas pedido pedidos solicitação solicitações requisição requisições'],
+  ['recolher','recolher devolver levantar','recolha recolhas devolução devoluções levantamento levantamentos *levou *levaram *levei *levámos'],
+  ['enviar','enviar mandar','envio envios'],
+  ...'abrir fechar ligar desligar parar arrancar disparar apertar soldar lubrificar purgar drenar isolar desmontar furar regar podar plantar desbloquear bloquear reiniciar programar configurar medir chamar contactar transportar deslocar remover retirar tirar demolir vedar selar colar serrar descongelar guardar assistir partir queimar fundir rebentar pingar verter inundar tocar apitar vibrar aquecer arrefecer apagar acender eliminar alterar criar'.split(' ').map(verb=>[verb,verb,''])
+];
+const AI_ISSUE_VERBS='avariar estragar encravar danificar',AI_ISSUE_WORDS='avaria avarias anomalia anomalias problema problemas defeito defeitos';
+const AI_GENERIC_VERBS='identificar acontecer ocorrer passar mexer realizar efetuar registar marcar planear agendar procurar existir aparecer ficar andar tratar deixar continuar costumar calhar dever precisar levar mostrar listar indicar trabalhar executar acabar terminar começar funcionar intervir inventar confirmar ignorar contornar perceber relacionar pesquisar encontrar ajudar comentar';
+const AI_GENERIC_VERB_WORDS='*fiz *fez *fizeste *fizemos *fizeram faz fazem fazer fazia faziam fazemos faço *feito *feita *feitos *feitas há haver *houve *houveram havia é são era eram ser seja sejam *foi *foram *fui *fomos está estão estava estavam estar estou estamos esteja *esteve *estiveram tem têm tenho temos tinha tinham ter *teve *tiveram *tive *tivemos tens vou vai vamos vão ir ia vem vêm vir venha dá dar *deu *deram dizer diz *disse *disseram ver vê veja vejam vejo vemos *vi *viu *viram pode podes podem posso poder consegue consegues consigo quero queria quer querem querer queres sei sabe sabes saber previsto prevista previstos previstas prever *interveio *apareceu acho gostava';
+const AI_NOT_PAST_VERBS=new Set(['marcar','planear','agendar']);
+const AI_SHORT_MONTHS={jan:'janeiro',fev:'fevereiro',mar:'março',abr:'abril',mai:'maio',jun:'junho',jul:'julho',ago:'agosto',set:'setembro',out:'outubro',nov:'novembro',dez:'dezembro'};
+const AI_ABBREVIATIONS={subs:'substituição',subst:'substituição',substit:'substituição',bat:'bateria',bats:'baterias',ilum:'iluminação',ilumin:'iluminação',wcs:'wc',verif:'verificação',emerg:'emergência',autocl:'autoclismo',torn:'torneira',frig:'frigorífico',eletr:'elétrico',q:'que',ql:'qual',qls:'quais',qq:'qualquer',ond:'onde',agr:'agora',msm:'mesmo',nd:'nada',smn:'semana',smna:'semana',avr:'avaria',avrs:'avarias',anom:'anomalia',anoms:'anomalias',obg:'',hrs:'horas',ext:'extintor',exts:'extintores',ultm:'última',k:'que',ke:'que',pq:'porque',pk:'porque',qd:'quando',qnd:'quando',qdo:'quando',qando:'quando',cuando:'quando',qt:'quanto',qto:'quanto',qta:'quanta',qts:'quantas',qtas:'quantas',qtos:'quantos',qnto:'quanto',qnta:'quanta',qntos:'quantos',qntas:'quantas',qnts:'quantas',tb:'também',tbm:'também',tmb:'também',hj:'hoje',prox:'próxima',elev:'elevador',elevs:'elevadores',c:'com',s:'sem',p:'para',pa:'para a',pra:'para a',pras:'para as',pro:'para o',pros:'para os',tds:'todos',td:'tudo',mt:'muito',mts:'muitos',vz:'vez',vzs:'vezes',interv:'intervenção',intervs:'intervenções',manut:'manutenção',manuts:'manutenções',reg:'registo',regs:'registos',cod:'código',num:'número',nr:'número',kem:'quem',qm:'quem',ta:'está',tá:'está',tao:'estão',tava:'estava',tavam:'estavam',d:'de',dps:'depois',equip:'equipamento',equips:'equipamentos',temp:'temperatura',ac:'ar condicionado',cond:'condicionado',mq:'máquina',maq:'máquina',maqs:'máquinas',lamp:'lâmpada',lamps:'lâmpadas',o2:'oxigénio',sff:'',pf:'',pfv:'',kilo:'quilo',kilos:'quilos',agr:'agora',oq:'o que',dq:'de que',nao:'não',nn:'não',naum:'não',msm:'mesmo',cmg:'comigo',desc:'descalcificador',extint:'extintor',lamp:'lâmpada',lamps:'lâmpadas'};
+// Abreviaturas que podem ser duas coisas: decide a palavra ao lado; sem ela, ficam as duas hipóteses.
+const AI_DOUBLE_ABBREVIATIONS={bot:['botija','botão'],bots:['botijas','botões']};
+// Uma palavra abreviada → a palavra inteira, ou null. A mesma regra para a pergunta e para os registos.
+function expandAiShortForm(key,previous='',next='',after=''){
+  if(/^(?:q|qto|qtos|qrt|qrto)$/.test(key)&&/^\d{1,4}$/.test(next)&&!/^20\d{2}$/.test(next)&&!(Number(next)<100&&/^(?:dias?|semanas?|mes|meses|anos?|horas?|vezes|registos|avarias|anomalias|fichas|kgs?|quilos|litros)$/.test(after)))return key==='qtos'?'quartos':'quarto';
+  if(AI_DOUBLE_ABBREVIATIONS[key]){
+    const near=[next,after];if(/^(?:de|do|da)$/.test(next))near.shift();
+    if(near.some(word=>/^(?:oxigenio|o2|gas|gases|co2|butano|propano|ar)$/.test(word)))return AI_DOUBLE_ABBREVIATIONS[key][0];
+    if(near.some(word=>/^(?:chamada|elev|elevador|elevadores|emergencia|emerg|piso|porta|painel|comando|arranque|paragem|alarme|enfermeir[oa])$/.test(word)))return AI_DOUBLE_ABBREVIATIONS[key][1];
+    return null;
+  }
+  if(key==='ext'&&/^(?:ilum\w*|luz|luzes|lampadas?|portas?|paredes?|zona|area|espaco|pavimento|jardim)$/.test(previous))return 'exterior';
+  if(Object.hasOwn(AI_ABBREVIATIONS,key))return AI_ABBREVIATIONS[key];
+  // «k» por «q» no início: kuantas, kuando, kual, kd.
+  if(/^k[a-z]+$/.test(key)&&!/^k(?:g|m|w|v)s?$/.test(key)&&!getAiLexicon().has(key))for(const word of ['q'+key.slice(1),'qu'+key.slice(1)]){
+    if(Object.hasOwn(AI_ABBREVIATIONS,word))return AI_ABBREVIATIONS[word];
+    if(getAiLexicon().has(word))return getAiLexicon().get(word).show;
+  }
+  return null;
+}
+const AI_NUMBER_WORDS={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezasseis:16,dezassete:17,dezoito:18,dezanove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,trezentos:300,quatrocentos:400};
+const AI_NUMBERED_NOUNS=new Set(['elevador','elev','ascensor','caldeira','bomba','piso','quarto','sala','ficha','semana','extintor','quadro','chiller','aqs','grupo','numero','gabinete','bloco','gerador','cancela','portao','armario','cama','ultimos','ultimas']);
+const AI_TIME_UNITS=new Set(['dias','semanas','meses','anos','dia','semana','mes','ano']);
+// Palavras que querem dizer o mesmo num registo de manutenção (só equivalências diretas).
+const AI_SYNONYMS=[['lampada','led','luz'],['energia','eletricidade','luz','corrente'],['elevador','ascensor'],['sanita','retrete'],['televisao','tv','televisor'],['frigorifico','frigo'],['arcondicionado','avac'],['tubagem','tubo','cano','canalizacao'],['cctv','camara','videovigilancia'],['relva','relvado'],['computador','pc'],['recepcao','rececao']].map(group=>group.map(aiStem));
+const AI_UTILITIES=new Set(['agua','energia','luz','eletricidade','corrente','gas','rede','internet','wifi','aquecimento'].flatMap(word=>[word,aiStem(word)]));
+// Equipamento → ficha. [ficha, a ficha é só desse equipamento?, formas de o dizer]
+const AI_EQUIPMENT=[
+  ['38',1,['portao cortafogo','cortina cozinha']],['36',1,['porta cortafogo','cortafogo']],['37',0,['saida emergencia','porta emergencia']],
+  ['19',1,['elevador','ascensor']],['25',1,['gerador']],['5',1,['caldeira']],['22',1,['extintor']],['12',1,['central incendio','detecao incendio']],
+  ['11',1,['detecao gas','central gas']],['10',1,['detecao co','central co','monoxido']],['13',1,['gas medicinal']],['24',1,['gas fluorado']],
+  ['8',0,['carretel','hidrante']],['14',0,['chamada enfermeiro','chamada enfermeira','campainha']],['15',0,['chiller','bomba calor']],['48',1,['ups']],
+  ['41',1,['quadro eletrico','quadro']],['40',1,['postotransformacao','baixa tensao']],['45',1,['cctv','videovigilancia']],['30',0,['jardim','jardinagem']],
+  ['6',0,['caleira','ralo']],['4',0,['esgoto','pluvial']],['7',1,['cancela','portao parque','portao estacionamento']],['39',1,['portao garagem','garagem']],
+  ['18',1,['controlo acesso']],['32',1,['painel solar']],['23',1,['hotte','extracao cozinha']],['16',1,['claraboia']],['17',0,['cobertura','terraco','varanda','fachada']],
+  ['26',1,['gestao tecnica','gtc']],['46',1,['rega']],['27',1,['iluminacao emergencia','bloco autonomo']],['28',1,['iluminacao']],['47',0,['teto falso','janela']],
+  ['2',1,['bomba incendio']],['1',1,['hidropressora','circuladora','bomba']],['3',0,['botoneira']],['9',1,['carro servico']],['20',1,['cozinha']],['21',1,['lavandaria']],
+  ['29',1,['wc']],['31',1,['dispensador agua','maquina agua']],['33',1,['pavimento']],['43',1,['consumo']],['44',1,['rotina diaria']]
+];
+// Índices válidos só durante uma pergunta: os dados não mudam a meio, por isso não ficam desatualizados.
+let aiQuestionMemo=null;
+function aiMemo(key,build){if(!aiQuestionMemo)return build();if(!(key in aiQuestionMemo))aiQuestionMemo[key]=build();return aiQuestionMemo[key];}
+const aiKey=word=>norm(String(word||'')).replace(/₂/g,'2').replace(/([aeio])c([tc])(?=[aeiour])/g,'$1$2');
+function aiVerbForms(verb){
+  const root=verb.slice(0,-2),end=verb.slice(-2),soft=root.endsWith('c')?root.slice(0,-1)+'qu':root.endsWith('g')?root+'u':root;
+  const forms=(list,past,base=root)=>list.split(' ').map(ending=>[base+ending,past]);
+  if(end==='ar')return [...forms('ar o as a amos am arem ando',false),...forms('e em es',false,soft),...forms('aste ou aram ava avam ado ada ados adas',true),...forms('ei',true,soft)];
+  if(end==='er')return [...forms('er o es e em erem endo a am',false),...forms('i este eu emos eram ia iam ido ida idos idas',true)];
+  return [...forms('ir o es e em irem indo a am',false),...forms('i iste iu imos iram ia iam ido ida idos idas',true)];
+}
+let aiLexiconCache=null;
+function getAiLexicon(){
+  if(aiLexiconCache)return aiLexiconCache;
+  const words=new Map();
+  const add=(list,info)=>String(list).split(/\s+/).filter(Boolean).forEach(item=>{const past=item.startsWith('*'),show=item.replace(/^\*/,''),key=aiKey(show).replace(/-/g,'');if(!words.has(key))words.set(key,{show,past,...info});});
+  const addVerbs=(list,info)=>list.split(' ').filter(Boolean).forEach(verb=>aiVerbForms(verb).forEach(([form,past])=>{const key=aiKey(form);if(!words.has(key))words.set(key,{show:form,past:past&&!AI_NOT_PAST_VERBS.has(verb),...info});}));
+  add(AI_FUNCTION_WORDS,{role:'vazia'});add(AI_GENERIC_WORDS,{role:'geral'});add(AI_GENERIC_VERB_WORDS,{role:'verbo'});
+  add(AI_ISSUE_WORDS,{role:'avaria'});addVerbs(AI_ISSUE_VERBS,{role:'avaria'});
+  AI_ACTIONS.forEach(([action,,other])=>add(other,{role:'acao',action}));add(AI_CONTENT_WORDS,{role:'assunto'});
+  addVerbs(AI_GENERIC_VERBS,{role:'verbo'});AI_ACTIONS.forEach(([action,verbs])=>addVerbs(verbs,{role:'acao',action}));
+  add(AI_PLAIN_WORDS,{role:'assunto',plain:true});
+  // «pessoas» conhece-se por «pessoa»: um plural ou um feminino não é um erro de escrita.
+  words.stems=new Map();words.forEach((info,key)=>{if(/^(assunto|geral|vazia)$/.test(info.role)&&key.length>=4&&!words.stems.has(aiStem(key)))words.stems.set(aiStem(key),info);});
+  return aiLexiconCache=words;
+}
+// Palavras que existem nos registos e no catálogo, para reconhecer nomes e termos próprios da casa.
+function getAiObservedWords(){return aiMemo('observed',()=>{
+  const words=new Map(),add=text=>String(text||'').split(/[^\p{L}\p{M}\p{N}]+/u).forEach(show=>{const key=aiKey(show);if(key.length>=3&&!/^\d+$/.test(key)&&!words.has(key))words.set(key,{show:show.toLowerCase(),role:'assunto'});});
+  Object.values(CATALOG).forEach(add);AI_TECHNICAL_ALIAS_GROUPS.forEach(group=>group.aliases.forEach(add));
+  (diaryCache||[]).forEach(record=>add(record.text));Object.values(LOGS||{}).forEach(entries=>(entries||[]).forEach(entry=>{if(!isDiaryMirrorEntry(entry))add(`${entry.note||''} ${entry.tech||''}`);}));
+  return words;
+});}
+const aiWordInfo=key=>getAiLexicon().get(key)||getAiObservedWords().get(key)||(key.length>=5&&getAiLexicon().stems.get(aiStem(key)))||null;
+const aiShow=word=>word==='cortafogo'?'corta-fogo':word==='arcondicionado'?'ar condicionado':getAiLexicon().get(word)?.show||aiQuestionMemo?.shown?.get(word)||getAiObservedWords().get(word)?.show||word;
+// Forma comum a singular/plural e masculino/feminino. «sal» e «sala» ficam sempre diferentes.
+function aiStem(word){
+  if(/\d/.test(word)||word.length<4)return word;
+  let stem=word;
+  if(/(oes|aes|aos)$/.test(stem)&&stem.length>4)stem=stem.slice(0,-3)+'ao';
+  else if(/ns$/.test(stem))stem=stem.slice(0,-2)+'m';
+  else if(/[rz]es$/.test(stem)||/[aeiou]ses$/.test(stem))stem=stem.slice(0,-2);
+  else if(/[aeou]is$/.test(stem)&&stem.length>4)stem=stem.slice(0,-2)+'l';
+  else if(/s$/.test(stem)&&!/ss$/.test(stem))stem=stem.slice(0,-1);
+  return stem.length>=5&&/[aoe]$/.test(stem)&&!/ao$/.test(stem)?stem.slice(0,-1):stem;
+}
+// Como a palavra soa: apanha trocas do ditado e da escrita rápida (kaldeira, xave, estintor).
+const aiSound=word=>word.replace(/ph/g,'f').replace(/ch/g,'x').replace(/qu|q|k/g,'k').replace(/g(?=[ei])/g,'j').replace(/c(?=[ei])/g,'s').replace(/c/g,'k').replace(/h/g,'').replace(/w/g,'v').replace(/y/g,'i').replace(/([aeiou])z(?=[aeiou])/g,'$1s').replace(/^ex(?=[ptc])/,'es').replace(/(.)\1+/g,'$1');
+const AI_KEY_ROWS=['qwertyuiop','asdfghjkl','zxcvbnm'];
+function aiNearKeys(a,b){
+  if('ou'.includes(a)&&'ou'.includes(b)||'ei'.includes(a)&&'ei'.includes(b))return true;
+  const at=letter=>{const row=AI_KEY_ROWS.findIndex(keys=>keys.includes(letter));return [row,AI_KEY_ROWS[row]?.indexOf(letter)];};
+  const [r1,c1]=at(a),[r2,c2]=at(b);return r1>=0&&r2>=0&&Math.abs(r1-r2)<=1&&Math.abs(c1-c2)<=1;
+}
+// Custo de um erro de escrita: letra trocada, a mais, a menos ou fora de ordem.
+function aiTypoCost(typed,word){
+  if(typed===word)return 0;
+  if(aiSound(typed)===aiSound(word))return typed.length<=4&&/(.)\1/.test(typed)?.7:.3;
+  if(word.length===typed.length+1&&word.startsWith(typed))return .6;
+  const rows=[Array.from({length:word.length+1},(_,i)=>i*.9)];
+  for(let i=1;i<=typed.length;i+=1){
+    const row=[i*.9];
+    for(let j=1;j<=word.length;j+=1){
+      const same=typed[i-1]===word[j-1];
+      row[j]=Math.min(row[j-1]+.9,rows[i-1][j]+(typed[i-1]===typed[i-2]?.7:.9),rows[i-1][j-1]+(same?0:aiNearKeys(typed[i-1],word[j-1])?.8:1));
+      if(i>1&&j>1&&typed[i-1]===word[j-2]&&typed[i-2]===word[j-1])row[j]=Math.min(row[j],rows[i-2][j-2]+.8);
+    }
+    rows.push(row);
+  }
+  return rows[typed.length][word.length];
+}
+// Um candidato claro → corrige. Dois parecidos → devolve as opções. Nenhum → deixa a palavra como está.
+function resolveAiTypo(typed){
+  const size=typed.length;if(size<4||/\d/.test(typed))return null;
+  for(const words of [getAiLexicon(),getAiObservedWords()]){
+    const found=[];
+    for(const [word,info] of words){
+      if(info.plain||word.length<3||Math.abs(word.length-size)>(size>=8?2:1))continue;
+      if(typed.length===size&&typed[0]!==word[0]&&typed.slice(1)===word.slice(1)&&!aiNearKeys(typed[0],word[0])&&aiSound(typed)!==aiSound(word))continue;
+      const cost=aiTypoCost(typed,word),noun=/^(assunto|geral|avaria)$/.test(info.role),limit=size>=8&&noun?1.9:size>=6?1.1:1;
+      if(cost<=limit&&(cost<=.3||word[0]===typed[0]||size>=6&&cost<=1))found.push({word,cost,show:info.show,role:info.role,sure:cost<=(size<5?.85:size<6?.9:noun?limit:.9)});
+    }
+    if(!found.length)continue;
+    found.sort((a,b)=>a.cost-b.cost||Math.abs(a.word.length-size)-Math.abs(b.word.length-size)||a.word.localeCompare(b.word));
+    const best=found[0],rivals=[];if(!best.sure)return null;
+    found.forEach(item=>{if(item.cost<best.cost+.35&&![best,...rivals].some(other=>aiStem(other.word)===aiStem(item.word)))rivals.push(item);});
+    if(!rivals.length)return {word:best.word,show:best.show};
+    return rivals.length<=2&&[best,...rivals].every(item=>item.role==='assunto'||item.role==='geral')?{options:[best,...rivals].map(item=>item.show)}:null;
+  }
+  return null;
+}
+// «lampadazinha», «janelinha», «portinha» → palavra de base, se existir.
+function stripAiDiminutive(typed){
+  for(const pattern of [/z(?:inh|it)[oa]s?$/,/(?:inh|it)[oa]s?$/,/z(?:ao|ona|oes|onas)$/,/(?:ona|onas)$/]){
+    if(!pattern.test(typed))continue;
+    const root=typed.replace(pattern,'');if(root.length<3)continue;
+    const base=[root,root+'a',root+'o',root+'e',root+'z'].find(word=>aiWordInfo(word));
+    if(base)return base;
+  }
+  return '';
+}
+const AI_GLUED_PREFIXES=['nos','nas','dos','das','no','na','do','da','de','em','ao','os','as'];
+function splitAiGluedWord(typed){
+  const whole=part=>{const info=aiWordInfo(part);return !!info&&!info.plain;};
+  for(const prefix of AI_GLUED_PREFIXES){const rest=typed.slice(prefix.length);if(typed.startsWith(prefix)&&rest.length>=5&&whole(rest))return [prefix,rest];}
+  for(let cut=4;cut<=typed.length-4;cut+=1)if(whole(typed.slice(0,cut))&&whole(typed.slice(cut)))return [typed.slice(0,cut),typed.slice(cut)];
+  return null;
+}
+// «n» é «não» ou «número», conforme o contexto. Na dúvida fica «não»: uma negação nunca se perde.
+function expandAiN(previous,next){
+  if(/^\d/.test(next)||/^(de|do|da|dos|das|d)$/.test(next))return 'número';
+  if(/^(o|qual|quais)$/.test(previous.at(-1)||''))return 'número';
+  if(/^(que|q)$/.test(previous.at(-1)||'')&&previous.length===1&&/^(tem|leva|e|era)$/.test(next))return 'número';
+  return 'não';
+}
+function readAiNumberWords(keys,start){
+  let total=0,used=0;
+  for(let i=start;i<keys.length;){
+    const value=AI_NUMBER_WORDS[keys[i]];
+    if(value===undefined)break;
+    total+=value;used=i-start+1;
+    if(value>=20&&keys[i+1]==='e'&&AI_NUMBER_WORDS[keys[i+2]]<value)i+=2;else break;
+  }
+  return used?{total,used}:null;
+}
+function understandAiQuestion(input){
+  const prepared=cleanAiInput(input).normalize('NFC')
+    .replace(/(^|[\s(])n\s?(?:\.\s?[ºo°](?=[\s\d]|$)|[º°])\s?/gi,'$1número ').replace(/\bw\s?[/.]\s?c\b\.?/gi,'wc').replace(/\bwc\s?['’]\s?s\b/gi,'wc').replace(/(^|[\s(,])(qtos?|qrto?|q|wc)\.?\s?(\d{1,4})(?=$|[\s?;,.)])/gi,'$1$2 $3').replace(/(^|[\s(])n\.\s?(?=\d|d[eoa]s?\s)/gi,'$1número ')
+    .replace(/(^|\s)([cspn])\/\s?(?=\p{L})/giu,(_,space,letter)=>`${space}${({c:'com',s:'sem',p:'para',n:'não'})[letter.toLowerCase()]} `)
+    .replace(/(\p{L})['’]\s?/gu,'$1 ').replace(/(\d)\s?[ºª]/g,'$1').replace(/[_#]+/g,' ').replace(/\bcorta[\s-]*fogos?\b/gi,'cortafogo');
+  // «elev2», «ficha19»: a palavra e o número escritos colados.
+  const spaced=prepared.replace(/(^|\s)(\p{L}{4,})(\d{1,4})(?=$|[\s?;,.])/gu,(all,space,word,digits)=>{const key=aiKey(word),full=AI_ABBREVIATIONS[key]||key;return AI_NUMBERED_NOUNS.has(aiStem(aiKey(full)))||AI_NUMBERED_NOUNS.has(aiKey(full))||getAiLexicon().has(aiKey(full))?`${space}${word} ${digits}`:all;});
+  const raw=spaced.match(/\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|\d{1,2}[.-]\d{1,2}[.-]\d{4}|\d+(?:[.,]\d+)?|\p{L}[\p{L}\p{M}\p{N}₂]*|[?;,]/gu)||[];
+  const keys=raw.map(aiKey),words=[],corrections=[],unclear=[];
+  const push=(show,key=aiKey(show))=>words.push({show,key:show.toLowerCase()==='é'?'eh':key});
+  for(let i=0;i<raw.length;i+=1){
+    const key=keys[i],show=raw[i],next=keys[i+1]||'',previous=words.at(-1)?.key||'';
+    if(/^[?;,]$/.test(show)||/^\d/.test(key)){push(show);continue;}
+    if(show.toLowerCase()==='é'&&!(next.length>=4&&!aiWordInfo(next)&&aiWordInfo('e'+next))){push('é');continue;}
+    if(key==='e'&&/^(quando|qual|quais|quem|onde|como|que)$/.test(previous)&&/^(que|q|a|o|as|os)$/.test(next)){push('é');continue;}
+    if(!words.length&&/^(a|ah)$/.test(key)&&/^(avarias|anomalias|problemas|registos)$/.test(next)){push('há');continue;}
+    const number=(AI_NUMBERED_NOUNS.has(aiStem(previous))||AI_NUMBERED_NOUNS.has(previous))&&key!=='uma'||AI_NUMBER_WORDS[key]>1?readAiNumberWords(keys,i):null;
+    if(number&&(AI_NUMBERED_NOUNS.has(aiStem(previous))||AI_NUMBERED_NOUNS.has(previous)||AI_TIME_UNITS.has(keys[i+number.used]))){push(String(number.total));corrections.push(`${words.at(-2)?.show||''} ${number.total}`.trim());i+=number.used-1;continue;}
+    if(key==='n'){push(expandAiN(words.map(word=>word.key),next));continue;}
+    if(key==='x'&&/^(ultim|quant|outr|proxim|primeir|\d)/.test(previous)){push(/^(quant|\d)/.test(previous)?'vezes':'vez');continue;}
+    if(key==='qd'&&/^eletric/.test(next)){push('quadro');continue;}
+    if(key==='ult'||key==='ulti'||key==='ults'){push(/^\d|^(dias|semanas|meses|anos|registos|intervencoes)$/.test(next)||AI_NUMBER_WORDS[next]>1?'últimos':'última');continue;}
+    const isLetter=key.length===1&&/^(bloco|ala|zona|piso|quadro|grupo|porta|caldeira)$/.test(previous);
+    // Palavra partida em duas («auto clismo», «é levador», «d trex»): junta se só a união existir.
+    if(next&&!isLetter&&!/^\d/.test(next)&&next.length>=3&&!aiWordInfo(next)){const joined=key+next;if(aiWordInfo(joined)){push(aiWordInfo(joined).show,joined);corrections.push(aiWordInfo(joined).show);i+=1;continue;}}
+    const month=AI_SHORT_MONTHS[key];
+    if(month&&(!/^(mar|mai|set|out)$/.test(key)||/^(em|de|desde|ate|e|registos?|avarias?|anomalias?)$/.test(previous)||/^20\d{2}$/.test(next))){push(month);continue;}
+    const full=isLetter?null:expandAiShortForm(key,previous,next,keys[i+2]||'');
+    if(full!==null){full.split(' ').filter(Boolean).forEach(word=>push(word));continue;}
+    if(!isLetter&&AI_DOUBLE_ABBREVIATIONS[key]){unclear.push({typed:show,options:AI_DOUBLE_ABBREVIATIONS[key]});push(show,key);continue;}
+    if(key.length<3||aiWordInfo(key)){push(show,key);continue;}
+    const base=stripAiDiminutive(key);if(base){push(aiWordInfo(base).show,base);continue;}
+    const split=splitAiGluedWord(key);
+    if(split){split.forEach(part=>push(aiWordInfo(part).show,part));corrections.push(split.map(part=>aiWordInfo(part).show).join(' '));continue;}
+    const fixed=resolveAiTypo(key);
+    if(fixed?.word){push(fixed.show,fixed.word);corrections.push(fixed.show);continue;}
+    if(fixed?.options)unclear.push({typed:show,options:fixed.options});
+    push(show,key);
+  }
+  const text=words.map(word=>word.key==='cortafogo'?'corta-fogo':word.show).join(' ').replace(/ ([?;,])/g,'$1').trim();
+  if(aiQuestionMemo)words.forEach(word=>{(aiQuestionMemo.shown??=new Map()).set(word.key,word.show.toLowerCase());});
+  return {original:String(input||'').trim(),text,words,corrections:[...new Set(corrections)],unclear,key:canonicalAiText(words.map(word=>word.key).join(' '))};
+}
+// Forma única das designações compostas, igual na pergunta e nos registos.
+function canonicalAiText(text){
+  return aiKey(text).replace(/\bw\s?[/.]\s?c\b\.?/g,'wc').replace(/\b(qtos?|qrto?|q|wc)(\d{1,4})\b/g,'$1 $2').replace(/\bcorta[\s-]*fogos?\b/g,'cortafogo').replace(/\bpostos?\s+(?:de\s+)?transformacao\b/g,'postotransformacao').replace(/\b(?:instalacoes\s+sanitarias|casas?\s+(?:de\s+)?banho)\b/g,'wc')
+    .replace(/\bar(?:es)?\s+condicionados?\b/g,'arcondicionado').replace(/\bauto\s+clismo\b/g,'autoclismo').replace(/\bd[\s-]*e?trex\b/g,'detrex').replace(/\bo2\b/g,'oxigenio');
+}
+
+/* Datas em linguagem corrente → {kind,from,to,label}. Dias em texto AAAA-MM-DD, no calendário local. */
+const AI_MONTHS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const AI_WEEKDAYS=['domingo','segunda','terca','quarta','quinta','sexta','sabado'];
+const aiDay=(year,month,day)=>new Date(year,month-1,day,12);
+const addAiDays=(date,days)=>new Date(date.getFullYear(),date.getMonth(),date.getDate()+days,12);
+const aiMonday=date=>addAiDays(date,1-(date.getDay()||7));
+// Semana ISO sem o limite de 52 do calendário: 2026 tem semana 53, que o plano não tem.
+function aiIsoWeek(date){
+  const thursday=addAiDays(aiMonday(date),3),first=aiMonday(aiDay(thursday.getFullYear(),1,4));
+  return {year:thursday.getFullYear(),week:Math.round((aiMonday(date)-first)/604800000)+1,monday:aiMonday(date)};
+}
+const aiWeekStart=(year,weekNumber)=>addAiDays(aiMonday(aiDay(year,1,4)),(weekNumber-1)*7);
+const AI_MONTH_PATTERN=AI_MONTHS.map(aiKey).join('|');
+const AI_POINT_PATTERN=`(?:\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{1,2}/\\d{1,2}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2} (?:de )?(?:${AI_MONTH_PATTERN})(?: (?:de |do ano )?(?:de )?20\\d{2})?|(?:mes de )?(?:${AI_MONTH_PATTERN})(?: (?:de |do ano )?(?:de )?20\\d{2})?|(?:ano (?:de )?)?20\\d{2}|hoje|ontem|anteontem)`;
+function readAiDatePoint(source,now,{future=false,year=null}={}){
+  const text=source.trim(),today=aiDay(now.getFullYear(),now.getMonth()+1,now.getDate());
+  const near=(build)=>{if(year)return build(year);const current=build(now.getFullYear());return future?(current.to<today?build(now.getFullYear()+1):current):(current.from>today?build(now.getFullYear()-1):current);};
+  const single=date=>({from:date,to:date,unit:'day'});
+  let match;
+  if(text==='hoje')return single(today);if(text==='ontem')return single(addAiDays(today,-1));if(text==='anteontem')return single(addAiDays(today,-2));
+  if((match=text.match(/^(\d{4})-(\d{2})-(\d{2})$/)))return {...single(aiDay(+match[1],+match[2],+match[3])),explicit:true};
+  if((match=text.match(/^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?$/))){
+    if(+match[2]<1||+match[2]>12||+match[1]<1||+match[1]>31)return null;
+    const fixed=match[3]?(match[3].length===2?2000+Number(match[3]):Number(match[3])):0;
+    return fixed?{...single(aiDay(fixed,+match[2],+match[1])),explicit:true}:near(y=>single(aiDay(y,+match[2],+match[1])));
+  }
+  const month=AI_MONTHS.findIndex(name=>text.includes(aiKey(name)))+1,years=text.match(/20\d{2}/),fixed=years?+years[0]:0;
+  if(month){
+    const day=text.match(/^(\d{1,2}) /);
+    const build=y=>day?single(aiDay(y,month,+day[1])):{from:aiDay(y,month,1),to:aiDay(y,month+1,0),unit:'month'};
+    return fixed?{...build(fixed),explicit:true}:near(build);
+  }
+  return fixed?{from:aiDay(fixed,1,1),to:aiDay(fixed,12,31),unit:'year',explicit:true}:null;
+}
+function labelAiPeriod({from,to,unit}){
+  if(unit==='year')return `em ${from.getFullYear()}`;
+  if(unit==='month')return `em ${AI_MONTHS[from.getMonth()]} de ${from.getFullYear()}`;
+  if(!from)return `até ${toISODate(to)}`;
+  return toISODate(from)===toISODate(to)?`em ${toISODate(from)}`:`entre ${toISODate(from)} e ${toISODate(to)}`;
+}
+// Devolve o período e a pergunta sem essas palavras. Sem período: {period:null,rest}.
+function parseAiPeriod(key,{now=new Date(),future=false}={}){
+  const today=aiDay(now.getFullYear(),now.getMonth()+1,now.getDate()),monday=aiMonday(today),y=today.getFullYear(),m=today.getMonth()+1;
+  let q=` ${key} `.replace(/\s+/g,' ').replace(/ da semana(?= $)/,' desta semana').replace(/ do mes(?= $)/,' deste mes');
+  const cut=(pattern,build)=>{const match=q.match(pattern);if(!match)return null;const value=build(match);if(!value)return null;const period={kind:value.kind||'range',unit:value.unit||'range',explicit:/20\d{2}|\d[/.-]\d{1,2}[/.-]\d/.test(match[0]),from:value.from?toISODate(value.from):null,to:value.to?toISODate(value.to):null,label:value.label||labelAiPeriod(value)};return {period,rest:q.replace(match[0],' ').replace(/\s+/g,' ').trim()};};
+  const week=(start,label,kind='week')=>({kind,unit:'week',from:start,to:addAiDays(start,6),label:`${label} (${toISODate(start)} a ${toISODate(addAiDays(start,6))})`});
+  const month=(offset,kind)=>({kind,unit:'month',from:aiDay(y,m+offset,1),to:aiDay(y,m+offset+1,0)});
+  const year=(value,kind)=>({kind,unit:'year',from:aiDay(value,1,1),to:aiDay(value,12,31)});
+  const lead='(?: (?:em|no|na|nos|nas|do|da|dos|das|de|durante|para|pa|ao|a|o))*',P=AI_POINT_PATTERN;
+  const pair=(a,b)=>{
+    const end=readAiDatePoint(b,now,{future});if(!end)return null;
+    const endYear=(end.to||end.from).getFullYear();
+    let start=/^\d{1,2}$/.test(a)?{from:aiDay(endYear,(end.from).getMonth()+1,+a)}:readAiDatePoint(a,now,{future,year:/20\d{2}|\/\d{4}/.test(a)?null:endYear});
+    if(!start)return null;
+    if(start.from>end.to&&!/20\d{2}/.test(a))start=readAiDatePoint(a,now,{year:endYear-1})||start;
+    const [from,to]=start.from<=end.to?[start.from,end.to]:[end.from,start.to||start.from];
+    return {kind:'range',from,to,explicit:true};
+  };
+  const rules=[
+    [new RegExp(` entre (?:o |os |as )?(?:dias? )?(${P}|\\d{1,2}) (?:e|ate|a) (?:o |a )?(?:dia )?(${P}) `),x=>pair(x[1],x[2])],
+    [new RegExp(` (?:desde|de|do|da|dos) (?:o |a )?(?:dias? )?(${P}|\\d{1,2}) (?:ate|a|ao|as) (?:a |ao |o )?(?:dia )?(${P}) `),x=>pair(x[1],x[2])],
+    [new RegExp(` (?:desde|a partir de|a partir do|depois de|apos)(?: o| a| do)?(?: dia)? (${P}) `),x=>{const start=readAiDatePoint(x[1],now);return start&&{kind:'range',from:start.from,to:future?null:today,label:`desde ${toISODate(start.from)}`};}],
+    [new RegExp(` (?:ate|antes de|antes do)(?: ao| a| o)?(?: dia)? (${P}) `),x=>{const end=readAiDatePoint(x[1],now);return end&&{kind:'range',from:null,to:/antes/.test(x[0])?addAiDays(end.from,-1):end.to};}],
+    [/ (?:antes de ontem|anteontem|antontem) /,()=>({kind:'day',unit:'day',from:addAiDays(today,-2),to:addAiDays(today,-2),label:`anteontem (${toISODate(addAiDays(today,-2))})`})],
+    [new RegExp(`${lead} ultim[oa]s? (\\d{1,3}) (dias?|semanas?|mes(?:es)?|anos?) `),x=>{const n=+x[1],unit=x[2][0],from=unit==='d'?addAiDays(today,1-n):unit==='s'?addAiDays(today,1-7*n):unit==='m'?addAiDays(aiDay(y,m-n,today.getDate()),1):addAiDays(aiDay(y-n,m,today.getDate()),1);return {kind:'range',from,to:today,label:`${unit==='s'?'nas últimas':'nos últimos'} ${n} ${({d:'dias',s:'semanas',m:'meses',a:'anos'})[unit]} (desde ${toISODate(from)})`};}],
+    [/ ha (\d{1,3}) (dias?|semanas?|mes(?:es)?) (?=$|[?]|atras)(?:atras )?/,x=>x[2][0]==='d'?{kind:'day',unit:'day',from:addAiDays(today,-x[1]),to:addAiDays(today,-x[1])}:x[2][0]==='s'?week(addAiDays(monday,-7*x[1]),`há ${x[1]} semanas`):month(-x[1],'month')],
+    [new RegExp(`${lead} (?:ultima )?semana (?:passada|anterior|que passou) `),()=>week(addAiDays(monday,-7),'na semana passada')],
+    [new RegExp(`${lead} (?:proxima semana|semana que vem|semana proxima|semana seguinte) `),()=>week(addAiDays(monday,7),'na próxima semana','next-week')],
+    [new RegExp(`${lead} semana (\\d{1,2})(?: (?:de |do ano )?(?:de )?(20\\d{2}))? `),x=>{const wanted=+x[2]||PLAN_YEAR;return +x[1]>=1&&+x[1]<=53?{...week(aiWeekStart(wanted,+x[1]),`na semana ${x[1]} de ${wanted}`),explicit:true}:null;}],
+    [new RegExp(`${lead} (?:(?:esta|nesta|desta) semana|semana (?:corrente|atual)) `),()=>week(monday,'esta semana','this-week')],
+    [new RegExp(`${lead} ultima semana `),()=>({kind:'range',from:addAiDays(today,-6),to:today,label:`na última semana (desde ${toISODate(addAiDays(today,-6))})`})],
+    [new RegExp(`${lead} (?:ultimo )?mes (?:passado|anterior|que passou) `),()=>month(-1,'month')],
+    [new RegExp(`${lead} (?:proximo mes|mes que vem|mes seguinte) `),()=>month(1,'month')],
+    [new RegExp(`${lead} (?:(?:este|neste|deste) mes|mes (?:corrente|atual)) `),()=>month(0,'current-month')],
+    [new RegExp(`${lead} ultimo mes `),()=>({kind:'range',from:addAiDays(today,-29),to:today,label:`no último mês (desde ${toISODate(addAiDays(today,-29))})`})],
+    [new RegExp(`${lead} (?:ultimo )?ano (?:passado|anterior|que passou) `),()=>year(y-1,'year')],
+    [new RegExp(`${lead} (?:proximo ano|ano que vem|ano seguinte) `),()=>year(y+1,'year')],
+    [new RegExp(`${lead} (?:(?:este|neste|deste) ano|ano (?:corrente|atual)) `),()=>year(y,'current-year')],
+    [new RegExp(`${lead} (hoje|ontem|amanha) `),x=>{const date=addAiDays(today,{hoje:0,ontem:-1,amanha:1}[x[1]]);return {kind:x[1]==='hoje'?'today':'day',unit:'day',from:date,to:date,label:`${x[1]==='amanha'?'amanhã':x[1]} (${toISODate(date)})`};}],
+    [new RegExp(`${lead} (${AI_WEEKDAYS.join('|')})(?: feira)?(?: (passada|passado))? `),x=>{if(!/feira|passad|sabado|domingo/.test(x[0]))return null;const back=((today.getDay()-AI_WEEKDAYS.indexOf(x[1])+7)%7)||7;return {kind:'day',unit:'day',from:addAiDays(today,-back),to:addAiDays(today,-back)};}],
+    [new RegExp(`${lead}(?: mes de| dia)? (${P}) `),x=>{if(/ grupo$/.test(x.input.slice(0,x.index)))return null;const point=readAiDatePoint(x[1],now,{future});return point&&{...point,kind:point.unit==='year'?'explicit-year':point.unit};}]
+  ];
+  for(const [pattern,build] of rules){const result=cut(pattern,build);if(result)return result;}
+  return {period:null,rest:q.trim()};
+}
+
+// «dezembro do ano passado» é um só período; «outubro e novembro» são dois.
+function parseAiPeriods(key,options={}){
+  const first=parseAiPeriod(key,options);if(!first.period)return {periods:[],rest:first.rest};
+  const second=parseAiPeriod(first.rest,options);if(!second.period)return {periods:[first.period],rest:first.rest};
+  const [year,part]=first.period.unit==='year'?[first.period,second.period]:[second.period,first.period];
+  if(year.unit==='year'&&part.unit!=='year'&&part.unit!=='week'&&!part.explicit&&part.from&&part.to){
+    const shift=Number(year.from.slice(0,4))-Number(part.to.slice(0,4)),move=(day,end)=>{const [y,m,d]=day.split('-').map(Number);return part.unit==='month'&&end?aiDay(y+shift,m+1,0):aiDay(y+shift,m,d);};
+    const from=move(part.from),to=move(part.to,true);
+    return {periods:[{kind:part.kind,unit:part.unit,explicit:true,from:toISODate(from),to:toISODate(to),label:labelAiPeriod({from,to,unit:part.unit})}],rest:second.rest};
+  }
+  return {periods:[first.period,second.period].sort((a,b)=>String(a.from||'').localeCompare(String(b.from||''))),rest:second.rest};
+}
+
+/* Pergunta → o que se quer saber, sobre quê, com que ação e em que período. */
+function findAiEquipment(tokens){
+  const found=[];let left=tokens.map(token=>aiStem(token));
+  AI_EQUIPMENT.forEach(([fichaId,own,phrases])=>phrases.forEach(phrase=>{
+    const stems=phrase.split(' ').map(aiStem);
+    if(!stems.every(stem=>left.includes(stem)))return;
+    const at=left.indexOf(stems.at(-1)),first=left.indexOf(stems[0]);
+    if(stems.length>1&&Math.abs(at-first)>4)return;
+    found.push({fichaId,own:!!own,stems,at,show:tokens.filter((_,index)=>stems.includes(left[index])).filter((token,index,all)=>all.indexOf(token)===index).join(' ')});
+    left=left.map(stem=>stems.includes(stem)?'':stem);
+  }));
+  return {found:found.filter(item=>!found.some(other=>other!==item&&other.stems.length>item.stems.length&&item.stems.every(stem=>other.stems.includes(stem)))),left};
+}
+// «não abre», «não aquece»: é uma avaria, não é uma pergunta sobre o que ficou por fazer.
+const AI_NOT_WORKING=/^(?:funcion|trabalh|lig|desliga|arranc|abr|fech|and|aquec|arrefec|acend|apag|par|rod|gir|sob|desc|respond|carreg|toc|apit|sa|entr|escoa|vaza|bombe|puxa|imprim|encaix|tranc|destranc|d)(?:a|e|am|em|ava|ia|avam|iam|i)$/;
+const isAiCountedVerb=noun=>{const data=aiWordInfo(noun||'');return !!data&&(/^(?:verbo|vazia)$/.test(data.role)||data.role==='acao'&&(data.past||/^nov[oa]s?$/.test(noun)));};
+function parseAiQuery(key,options={}){
+  const wantsFuture=/\b(plano|plane\w+|previst\w+|agendad\w+|proxim\w+|calendario|escala|vou|vamos)\b/.test(key);
+  const {periods,rest}=parseAiPeriods(key,{...options,future:wantsFuture}),period=periods[0]||null;
+  // «há quanto tempo não se mete sal» pergunta pela última vez; o «não» faz parte da expressão.
+  const elapsed=/\b(?:ha quanto tempo|desde quando)(?: (?:eh|que|ja|se|nao))*\b/;
+  const q=rest.replace(elapsed,' ').replace(/[?;,]/g,' ').replace(/\s+/g,' ').trim(),tokens=q.split(' ').filter(Boolean),info=token=>aiWordInfo(token);
+  const query={key,q,period,laterPeriod:periods[1]||null,both:false,kind:'list',explicitKind:false,fichaId:'',equipment:[],terms:[],units:[],action:null,issue:false,status:'',severity:'',excluded:[],excludeIssue:false,semantic:null,noun:null,unit:''};
+  const has=pattern=>pattern.test(q);
+  if(elapsed.test(rest)){query.elapsed=true;query.kind='last';query.explicitKind=true;}
+  const setKind=(kind)=>{if(!query.explicitKind){query.kind=kind;query.explicitKind=true;}};
+  const past=tokens.some(token=>info(token)?.past),hasIssueWord=tokens.some(token=>info(token)?.role==='avaria');
+  const fixWord='(?:resolvid|corrigid|reparad|arranjad|consertad|fechad|tratad|concluid|compost|solucionad)[oa]s?',fixVerb='(?:resolver|reparar|corrigir|arranjar|consertar|tratar|fechar|compor)';
+  const fichaMatch=q.match(/\bfichas? (?:numero )?(\d{1,3})\b/);if(fichaMatch)query.fichaId=fichaMatch[1];
+  if(has(new RegExp(`\\bpendentes?\\b|\\bpor ${fixVerb}\\b|\\ba resolver\\b|\\bem aberto\\b|\\bfalta(?:m)? ${fixVerb}\\b|\\bainda (?:esta |estao )?(?:avariad|estragad)|\\bnao (?:\\w+ ){0,3}${fixWord}\\b`)))setKind('pending');
+  if(has(new RegExp(`\\b(?:tudo|tod[oa]s) (?:ja )?${fixWord}\\b`)))setKind('pending');
+  if(!period&&(has(/\bpor fazer\b/)||has(/\b(?:esta|estao|anda|andam|ha) (?:\w+ ){0,2}(?:avariad|estragad)[oa]s?\b|\b(?:equipamentos?|maquinas?|coisas?|aparelhos?) (?:avariad|estragad)[oa]s?\b/)&&!has(/\bquando\b|\bquantas vezes\b/)))setKind('pending');
+  if(has(/\bmarcad\w+ como\b/)===false&&hasIssueWord&&has(new RegExp(`\\b${fixWord}\\b`))&&query.kind!=='pending'||hasIssueWord&&query.kind!=='pending'&&tokens.some(token=>info(token)?.action==='reparar'&&info(token).past))query.status='resolved';
+  if(has(/\bo que (?:devo|tenho de|preciso de|se deve) fazer\b|\bproxima acao\b|\bcomo (?:e que )?(?:se )?(?:resolv|repar|corrig|arranj)/)&&(!period||has(/\bproxima acao\b/)))setKind('guide');
+  if(has(/\bmais (?:\w+ )?(?:recorrencias?|repetid\w*|registos|anomalias|avarias|problemas|intervencoes|critic\w+|avari\w+|estrag\w+)\b|\b(?:problemas|avarias|anomalias) repetid[oa]s\b|\bque mais (?:avari|estrag)\w+/))setKind('ranking');
+  else if(isAiRecurrenceQuestion(q)&&!has(/\bquantas vezes\b/))setKind('recurrence');
+  // Plano semanal: próxima vez, semanas de uma ficha ou o que está previsto num período.
+  const planWord=has(/\b(plano|plane\w+|previst\w+|agendad\w+|calendario|escala)\b/)||(has(/\bmarcad[oa]s?\b/)&&!hasIssueWord);
+  const recordWord=has(/\b(registos?|historico|diario)\b/),neutral=has(/\b(fichas?|tarefas?|manutencao|manutencoes|intervencoes|intervencao|trabalhos?|servicos?)\b/);
+  const toDo=has(/\b(?:tenho|temos|falta|vou|vamos|preciso|para) (?:\w+ ){0,3}fazer\b|\bo que (?:eh que )?(?:ha|tenho|temos|calha|vem|toca)\b/);
+  const {found,left}=findAiEquipment(tokens);
+  const next=has(/\bproxim[oa]s?\b|\boutra vez\b|\ba seguir\b/)&&!past||has(/\bquando (?:eh )?(?:que )?(?:se )?(?:calha|volta|faz|fazemos|temos|tenho|vai|vem|sera)\b|\bquando eh (?:a|o|as|os)\b/)&&!past;
+  if(next&&!query.explicitKind)setKind(found.length||query.fichaId?'plan-next':'plan-period');
+  if(!past&&(found.length||query.fichaId)&&has(/\bsemanas?\b/)&&!recordWord&&(has(/\b(?:que|quais|qual|quantas) (?:(?:sao|eh) )?(?:as? )?semanas?\b|\bsemanas? (?:d[aeo]s?|em que|tem)\b/)||planWord))setKind('plan-weeks');
+  if(period?.kind==='this-week'&&neutral&&!planWord&&!toDo&&!past&&!recordWord&&!hasIssueWord&&!has(/\bfichas?\b/)&&!has(/\bquant/))query.both=true;
+  if(period&&!query.explicitKind&&!query.both&&period.unit!=='year'&&!past&&!recordWord&&(planWord||period.from>toISODate(options.now||new Date())&&!hasIssueWord||(['this-week','next-week'].includes(period.kind)&&(toDo||neutral)||period.kind==='today'&&toDo)&&!hasIssueWord&&!has(/\bquant/)))setKind('plan-period');
+  if(!query.explicitKind&&planWord&&!past&&!recordWord)setKind(found.length||query.fichaId?'plan-weeks':'plan-period');
+  // O que se pergunta sobre os registos.
+  const counted=q.match(/\b(?:quant[oa]s|(?:o )?numero (?:total )?de|total de) (\w+)/);
+  if(has(/\bquantas vezes\b|\bnumero de vezes\b/))setKind('count');
+  const measure=q.match(/\b(kgs?|quilos?|litros?|euros?|horas?)\b/)||(has(/\b(?:custou|custaram|custo|preco)\b/)?['','euros']:null);
+  if(measure&&has(/\b(quant[oa]s?|total|soma|quantidade|numero)\b/)||has(/\bquant[oa]\b/)||has(/\b(?:total|soma|quantidade) (?:de|do|da)\b/)&&!/^(registos|intervencoes|avarias|anomalias|manutencoes)$/.test(counted?.[1]||'')){if(!query.explicitKind){query.unit=measure?measure[1][0]:'';query.noun=q.match(/\b(?:total|soma|quantidade) d[aeo]s? (\w+)/)?.[1]||null;}setKind('quantity');}
+  if(counted&&!query.explicitKind){setKind('count-noun');query.noun=counted[1];}
+  if(has(/\bultim[oa]\b|\bmais recente\b/))setKind('last');
+  if(has(/\bprimeir[oa]\b/)&&!has(/\bprimeiros? socorros\b/))setKind('first');
+  if(has(/\b(?:que|quais|em que) (?:sao )?(?:as |os )?(?:datas|dias)\b|\bdatas\b/))setKind('dates');
+  if(has(/\bquando\b|\b(?:que|qual|em que) (?:foi |eh )?(?:o |a )?(?:dia|data)\b/))setKind('when');
+  if(has(/\besta(?:o)? (?:tudo )?(?:bo[ma]|bons|boas|bem|ok|operacional|operacionais|parad[oa]s?|a (?:funcionar|trabalhar))\b/)&&!period)setKind('state');
+  if(has(/\b(?:estado|situacao)\b|\bcomo (?:esta|estao|anda|andam)\b/)&&!has(/\bem que estado\b.*\bficou\b/))setKind('state');
+  if(recordWord||has(/\b(?:quais|qual|quem|onde|mostra\w*|lista\w*|que|houve|ha|existem?|intervencoes|avarias|anomalias|problemas|trabalhos|manutencoes)\b/))query.asked=true;
+  if(has(/\bimportantes?\b|\burgentes?\b/))query.severity='urgente';else if(has(/\btarefas?\b/)&&!planWord&&(recordWord||period))query.severity='info';else if(has(/\bvisitas\b/)&&!found.length)query.severity='aviso';
+  // Termos técnicos já configurados (ex.: secador ↔ máquina de secar roupa).
+  const profile=aiMemo('profile:'+q,()=>buildAiSearchProfile(q));
+  if(profile.semanticTerms.length){const shown=new Set(profile.semanticTerms.flatMap(term=>term.split(' ').map(aiStem)));query.semantic={any:profile.semanticTerms,show:tokens.filter(token=>shown.has(aiStem(token))).map(aiShow).join(' ')||profile.specificTerms[0]};}
+  const semanticWords=new Set(query.semantic?query.semantic.any.flatMap(term=>term.split(' ').map(aiStem)):[]);
+  query.equipment=found.map(item=>({...item}));
+  const consumed=new Set();if(fichaMatch)consumed.add(tokens.indexOf(fichaMatch[1],tokens.findIndex(token=>/^fichas?$/.test(token))));
+  let negated=false;
+  tokens.forEach((token,index)=>{
+    if(consumed.has(index))return;
+    const data=info(token),previous=tokens[index-1]||'',next=tokens[index+1]||'';
+    if(token==='nao'||token==='nunca'){
+      if(query.kind==='pending'||/^(houve|ha|existe|existem|sei|percebo|encontro|consigo|consegues|podes|pode|posso|queres)$/.test(next)||next==='da'&&tokens[index+2]==='para')return;
+      if(AI_NOT_WORKING.test(next)&&tokens[index+2]!=='para'){query.issue=true;consumed.add(index+1);return;}
+      negated=true;return;
+    }
+    if(/^(sem|exceto|tirando)$/.test(token)){if(token==='sem'&&AI_UTILITIES.has(next))query.action={id:'cortar',show:'faltar',word:'faltar'};else negated=true;return;}
+    if(token==='vezes'&&previous==='sem')return;
+    if(!left[index]&&found.some(item=>item.stems.includes(aiStem(token)))){
+      if(negated){const item=query.equipment.find(entry=>entry.stems.includes(aiStem(token)));query.equipment=query.equipment.filter(entry=>entry!==item);query.excluded.push({show:token,stem:aiStem(token)});negated=false;}
+      return;
+    }
+    if(/^\d+$/.test(token)){
+      const noun=[previous,/^(numero|o|n)$/.test(previous)?tokens[index-2]||'':''].find(word=>word&&!/^\d+$/.test(word)&&(info(word)?.role==='assunto'||!info(word)||found.some(item=>item.stems.includes(aiStem(word)))));
+      query.units.push({n:String(Number(token)),noun:noun?aiStem(noun):'',show:noun||''});return;
+    }
+    // «manutenção» é um tipo de trabalho; se a frase disser outro mais concreto, vale esse. «A manutenção e o teste» são duas perguntas.
+    const joined=previous==='e'||/^(?:[oa]s?|d[aeo]s?)$/.test(previous)&&tokens[index-2]==='e';
+    if(!negated&&/^manutenc(?:ao|oes)$/.test(token)&&!isAiTeamName(tokens,index)){const work={id:'manter',show:'manutencao',word:token};if(!query.action)query.action=work;else if(joined)query.otherAction=work;return;}
+    if(/^preventiv[oa]s?$/.test(token)&&query.action?.id==='manter'||/^(?:equipas?|pessoal|tecnicos?)$/.test(token)&&/^manutenc/.test(tokens[index+2]||''))return;
+    if(!negated&&data?.role==='acao'&&joined&&query.action&&query.action.id!==data.action&&(query.action.id==='manter'||AI_WORK_TYPES[query.action.id]&&AI_WORK_TYPES[data.action])){query.otherAction={id:data.action,show:token,word:token};return;}
+    if(token.length===1||data?.role==='vazia'||data?.role==='geral'){if(negated&&data?.role==='geral'&&!/^(registos?|dia|data)$/.test(token))query.negation=true;return;}
+    if(data?.role==='verbo'){if(negated&&!/^(sao|seja|sejam|eh|era|foi|foram|tem|ter)$/.test(token)){query.negation=true;negated=false;}return;}
+    if(data?.role==='avaria'){if(negated){query.excludeIssue=true;negated=false;}else query.issue=true;return;}
+    if(data?.role==='acao'){if(negated){query.negation=true;negated=false;return;}if(!query.action||query.action.id===data.action||query.action.id==='manter')query.action={id:data.action,show:token,word:token};else query.terms.push({show:token,stem:aiStem(token),action:data.action});return;}
+    if(semanticWords.has(aiStem(token)))return;
+    const term={show:aiShow(token),stem:aiStem(token),key:token};
+    if(negated&&/^(foi|foram|esta|estao|esteve|estava)$/.test(previous)){query.negation=true;negated=false;}
+    else if(negated){query.excluded.push(term);negated=false;}else if(!query.terms.some(item=>item.stem===term.stem))query.terms.push(term);
+  });
+  if(negated)query.negation=true;
+  // «quantas foram entregues»: conta-se o material de que se fala, não o verbo.
+  if(query.kind==='count-noun'&&isAiCountedVerb(query.noun)){const term=query.terms.find(item=>!item.action);if(term)query.noun=term.key;}
+  if(query.kind==='pending'){query.action=null;query.terms=query.terms.filter(term=>!term.action);}
+  if(query.kind==='guide')query.action=null;
+  if(query.status==='resolved'&&query.action?.id==='reparar')query.action=null;
+  if(query.kind==='ranking'||query.kind==='recurrence'){query.terms=query.terms.filter(term=>!/^(recorrenc|recorrent|repetid|critic|semelhant)/.test(term.stem));query.issue=query.issue||!/\b(registos|intervencoes)\b/.test(q);if(query.action)query.action=null;}
+  // «falhas no elevador» é avaria; «falha de energia» e «falta de água» são cortes.
+  if(query.action?.id==='cortar'&&!query.terms.some(term=>AI_UTILITIES.has(term.stem))){const word=query.action.word||'';if(/^falh/.test(word)){query.issue=true;query.action=null;}else if(/^falt/.test(word))query.action=null;}
+  query.hasSubject=!!(query.fichaId||query.equipment.length||query.terms.length||query.units.length||query.semantic);
+  return query;
+}
+// Uma pergunta que continua a anterior herda dela só o que não disser.
+function mergeAiQuery(previous,current){
+  const merged={...current,inherited:true},onlyNumber=!current.fichaId&&!current.equipment.length&&!current.terms.length&&!current.semantic&&current.units.length===1&&!current.units[0].noun;
+  if(!current.hasSubject)['fichaId','equipment','terms','units','semantic'].forEach(field=>merged[field]=previous[field]);
+  else if(onlyNumber){
+    if(previous.fichaId&&!previous.equipment.length&&!previous.terms.length)Object.assign(merged,{fichaId:current.units[0].n,units:[]});
+    else{const noun=previous.units.find(unit=>unit.noun)||{noun:previous.equipment[0]?.stems.at(-1)||'',show:previous.equipment[0]?.show||''};Object.assign(merged,{fichaId:previous.fichaId,equipment:previous.equipment,terms:previous.terms,semantic:previous.semantic,units:[{...noun,n:current.units[0].n}]});}
+  }
+  merged.hasSubject=!!(merged.fichaId||merged.equipment.length||merged.terms.length||merged.units.length||merged.semantic);
+  if(!current.explicitKind&&!(current.issue&&!previous.issue)){Object.assign(merged,{kind:previous.kind,explicitKind:previous.explicitKind,noun:previous.noun,unit:previous.unit,severity:current.severity||previous.severity,status:current.status||previous.status});if(!current.issue)merged.issue=previous.issue;}
+  else if(['when','last','dates','count'].includes(current.kind)&&!current.issue&&!current.action)merged.issue=previous.issue;
+  // «e quantas foram encomendadas?»: a mesma coisa, com outra ação.
+  if(merged.kind==='count-noun'&&isAiCountedVerb(merged.noun)&&/^(?:count-noun|quantity)$/.test(previous.kind))Object.assign(merged,{kind:previous.kind,noun:previous.noun,unit:previous.unit});
+  if(!current.action&&!current.issue&&!/^plan|^pending|^state/.test(merged.kind))merged.action=previous.action;
+  // «plano desta semana» … «e na próxima?»
+  const turn=!current.period&&!current.hasSubject&&{week:'semana',month:'mes',year:'ano'}[previous.period?.unit],step=turn&&current.q.match(/\b(?:(proxim|seguinte)|(?:passad|anterior))/);
+  if(step){merged.period=parseAiPeriod(step[1]?`proximo ${turn}`.replace('proximo semana','proxima semana'):`${turn} passado`.replace('semana passado','semana passada'),{future:true}).period||previous.period;merged.kind=step[1]&&!/^plan/.test(previous.kind)?current.kind:previous.kind;}
+  else if(!current.period&&!/^plan-next|^pending|^state/.test(merged.kind))merged.period=previous.period;
+  if(/^plan/.test(previous.kind)&&!current.explicitKind)merged.action=null;
+  merged.asked=true;return merged;
+}
+function describeAiQuery(query){
+  const kinds={count:'quantas vezes','count-noun':'quantos',quantity:'quantidade',last:'última vez',first:'primeira vez',recurrence:'repetição',ranking:'mais registos',when:'quando',dates:'datas',list:query.issue?'':'registos',pending:'anomalias pendentes',state:'estado','plan-next':'próxima vez no plano','plan-weeks':'semanas no plano','plan-period':'plano'};
+  return [kinds[query.kind]||'',!query.issue&&!/^plan|^state|^pending/.test(query.kind)&&(AI_WORK_TYPES[query.action?.id]||query.action?.id!=='cortar'&&query.action&&aiShow(query.action.show))||'',query.issue&&query.kind!=='pending'?'avarias':'',describeAiSubject(query),query.period?query.period.label.replace(/^(em|esta) (?=\d{4}$)/,''):''].filter(Boolean).join(' · ');
+}
+function describeAiSubject(query){
+  const pretty=text=>text.split(' ').map(aiShow).join(' ');
+  const units=query.units.map(unit=>({...unit})),named=(stem,show)=>{const unit=units.find(item=>item.noun===stem);if(unit)units.splice(units.indexOf(unit),1);return unit?`${show} ${unit.n}`:show;};
+  return [query.action?.id==='cortar'?(query.action.show==='faltar'?'falta':aiShow(query.action.show)):'',query.fichaId?`Ficha ${query.fichaId}`:'',...query.equipment.map(item=>named(item.stems.at(-1),pretty(item.show))),query.semantic?query.semantic.show:'',...query.terms.map(term=>named(term.stem,pretty(term.show))),...units.map(unit=>[pretty(unit.show),unit.n].filter(Boolean).join(' ')),...query.excluded.map(term=>`sem ${pretty(term.show)}`)].filter(Boolean).join(' · ');
+}
+
+/* Registos que respondem à pergunta. O Diário e o seu espelho na Ficha contam uma só vez. */
+function readAiRowWords(text){
+  const source=canonicalAiText(text).replace(/€/g,' euros ').replace(/~/g,' aprox ').replace(/\b(?:\d{1,2}[/.-]\d{1,2}[/.-](?:20)?\d{2}|\d{4}-\d{2}-\d{2})\b/g,' ').replace(/\b(dia|dias|desde|ate|em|de) \d{1,2}\/(?:0?[1-9]|1[0-2])(?![\d/])/g,'$1 ');
+  const parts=source.match(/\d+(?:[.,]\d+)?(?=\s*(?:kgs?|quilos?|litros?|lts?|l|euros?|eur|horas?|h)(?![a-z0-9]))|[a-z0-9]+|[.,;:!?()\n]| - /g)||[],typed=parts.filter(part=>/^[a-z0-9]/.test(part)),words=expandAiRecordWords(typed),lexicon=getAiLexicon(),clauses=[[]],stops=[true],inside=[false],actions=new Set(),ahead=new Set();
+  let at=-1;
+  parts.forEach((part,index)=>{
+    if(/^[a-z0-9]/.test(part)){at+=1;clauses.at(-1).push(...words[at]);return;}
+    // O ponto de uma abreviatura («subst. de…») não acaba a frase.
+    if(part!=='.'||words[at]?.[0]===typed[at]&&!AI_DOUBLE_ABBREVIATIONS[typed[at]]&&!(/\d$/.test(parts[index-1]||'')&&/^\d/.test(parts[index+1]||''))){clauses.push([]);stops.push(/[.!?\n]/.test(part));inside.push(part==='('||part!==')'&&inside.at(-1));}
+  });
+  const tokens=clauses.flat();
+  clauses.forEach(clause=>clause.forEach((token,index)=>{
+    const action=readAiActionAt(clause,index);if(!action)return;
+    if(isAiWorkAhead(clause,index)){ahead.add(action);return;}
+    actions.add(action);if(action==='entregar'){actions.add('vir');if(lexicon.get(token)?.action==='encomendar')actions.add('encomendar');}
+  }));
+  if(tokens.some((token,index)=>token==='sem'&&AI_UTILITIES.has(tokens[index+1])))actions.add('cortar');
+  const stems=new Set([...tokens,...typed,...typed.flatMap((token,index)=>words[index][0]===token?(AI_DOUBLE_ABBREVIATIONS[token]||[]).map(aiKey):[])].map(aiStem));
+  return {tokens,clauses,stops,inside,stems,unknown:tokens.filter(token=>token.length>=4&&!/\d/.test(token)&&!lexicon.has(token)),actions,ahead};
+}
+// As abreviaturas do registo valem como a palavra inteira, só para pesquisar: o texto guardado e o que se mostra não mudam.
+function expandAiRecordWords(typed){
+  return typed.map((key,index)=>{
+    const next=typed[index+1]||'';
+    const full=key==='n'?(/^\d|^(?:de|do|da)$/.test(next)?'numero':'nao'):key.length===1&&key!=='q'?null:expandAiShortForm(key,typed[index-1]||'',next,typed[index+2]||'');
+    if(full===null&&AI_DOUBLE_ABBREVIATIONS[key]){
+      // «4 botijas, encomenda de 8 bot»: o resto do registo diz qual das duas é.
+      const gas=typed.some(word=>/^(?:botijas?|oxigenio|gas|gases|co2)$/.test(word)),button=typed.some(word=>/^(?:botao|botoes|chamada|campainha)$/.test(word));
+      if(gas!==button)return [aiKey(AI_DOUBLE_ABBREVIATIONS[key][gas?0:1])];
+    }
+    return full===null||key==='q'&&full==='que'?[key]:canonicalAiText(full).split(' ').filter(Boolean);
+  });
+}
+// A ação dita por uma palavra do registo, ou ''. Uma encomenda que chegou é uma entrega.
+function readAiActionAt(clause,index){
+  const token=clause[index],lexicon=getAiLexicon(),action=/^manutenc(?:ao|oes)$|^preventiv[oa]s?$/.test(token)?'manter':/^rece[cp]c?ao$/.test(token)&&clause[index+1]==='de'?'entregar':lexicon.get(token)?.action;
+  if(!action||action==='manter'&&isAiTeamName(clause,index))return '';
+  if(/^nov[oa]s?$/.test(token)&&(/^(de|ano)$/.test(clause[index-1]||'')||/^(avaria|geral)$/.test(lexicon.get(clause[index+1])?.role||'')))return '';
+  return action==='encomendar'&&isAiOrderDelivered(clause,index)?'entregar':action;
+}
+const isAiPastWord=token=>!!getAiLexicon().get(token)?.past;
+function isAiOrderDelivered(clause,index){
+  const order=/^encomend/.test(clause[index]);let back=index-1;while(back>=0&&/^(?:d?[aeo]s?|uma?|nossa)$/.test(clause[back]))back-=1;
+  if(getAiLexicon().get(clause[back])?.action==='entregar'&&(order||/^(?:entreg|cheg)/.test(clause[back]))&&!isAiWorkAhead(clause,back))return true;
+  const at=clause.findIndex((word,step)=>step>index&&getAiLexicon().get(word)?.action==='entregar'&&isAiPastWord(word));
+  if(at<0||/^\d/.test(clause[at+1]||'')||clause.slice(index+1,at).some(word=>/^(?:e|mas|nao|por|sem)$/.test(word)))return false;
+  return order||!/^(?:a|ao|aos|as|na|no|pel[oa])$/.test(clause[at+1]||'');
+}
+const isAiObjectWord=token=>/^\d/.test(token)||AI_NUMBER_WORDS[token]>1||token.length>=3&&!/^(?:vazia|verbo|acao|geral|avaria)$/.test(aiWordInfo(token)?.role||'');
+// «pedido de substituição», «encomenda de 8 botijas para substituição», «chamado o técnico para reparação»: foi pedido, não foi feito.
+function isAiOrdered(clause,index){
+  const lexicon=getAiLexicon();
+  for(let at=index-1;at>=0;at-=1){
+    const call=/^(?:cham(?:ad[oa]s?|ou|ei|aram)|contact(?:ad[oa]s?|ou|ei|aram)|contactos?)$/.test(clause[at]),between=clause.slice(at+1,index);
+    if(call?!between.includes('para'):lexicon.get(clause[at])?.action!=='encomendar'&&!/^orcamentos?$/.test(clause[at])||isAiOrderDelivered(clause,at))continue;
+    const object=between.findIndex(isAiObjectWord),joined=between.some((word,step)=>/^(?:e|mas)$/.test(word)&&step>object),own=isAiPastWord(clause[index]);
+    if(own&&(object>=0||joined)||object>=0&&joined&&!between.some(word=>lexicon.get(word)?.action))continue;
+    return true;
+  }
+  return false;
+}
+// Trabalho anunciado e não feito: «aguarda reparação», «por substituir», «pedido de reparação».
+function isAiWorkAhead(clause,index){
+  const before=clause.slice(Math.max(0,index-3),index);
+  return before.some((word,at)=>/^(?:aguard\w*|precis\w*|necess\w*|agendad\w*|previst\w*|sera|serao|vai|vao|tentativa)$/.test(word)||word==='espera'&&before[at-1]!=='de'||/^faltam?$/.test(word)&&before[at+1]!=='de')
+    ||before.slice(-2).includes('nao')||before.at(-1)==='sem'||before.at(-1)==='por'&&/[aei]r$/.test(clause[index])||isAiOrdered(clause,index);
+}
+/* Cada quantidade pertence à ação da sua própria frase: «substituição de 4 botijas, encomenda de 8» são 4 e 8, nunca 12.
+   Um registo divide-se em passos (pela pontuação e por «e»); cada passo tem as suas ações e as suas palavras. */
+function readAiSteps(row){
+  if(row.steps)return row.steps;
+  const steps=[];
+  row.clauses.forEach((source,number)=>{
+    const clause=[];for(let i=0;i<source.length;i+=1){const words=AI_NUMBER_WORDS[source[i]]>1?readAiNumberWords(source,i):null;if(words){clause.push(String(words.total));i+=words.used-1;}else clause.push(source[i]);}
+    const next=row.clauses[number+1]||[],arrived=!row.stops[number+1]&&next.some((token,index)=>readAiActionAt(next,index)==='entregar'&&isAiPastWord(token)&&!isAiWorkAhead(next,index))&&!next.some(isAiObjectWord);
+    const acts=clause.map((token,index)=>{
+      let action=readAiActionAt(clause,index);if(!action||action==='cortar')return null;
+      const ordered=isAiOrdered(clause,index),ahead=isAiWorkAhead(clause,index),typed=getAiLexicon().get(token)?.action;
+      if(action==='encomendar'&&arrived&&!ahead)action='entregar';
+      return {at:index,action:ahead?ordered?'encomendar':'previsto':action,also:typed==='encomendar'&&action==='entregar'?'encomendar':'',past:isAiPastWord(token),weak:/^nov[oa]s?$/.test(token),purpose:clause[index-1]==='para'};
+    });
+    const cuts=[0];clause.forEach((token,index)=>{if(!/^(?:e|mas)$/.test(token)||!index)return;const end=clause.findIndex((word,at)=>at>index&&/^(?:e|mas)$/.test(word)),piece=[index+1,end<0?clause.length:end];if(clause.slice(...piece).some((word,at)=>/^\d/.test(word)||acts[index+1+at]&&!acts[index+1+at].weak))cuts.push(index+1);});
+    cuts.forEach((from,index)=>{const to=cuts[index+1]?cuts[index+1]-1:clause.length;steps.push({words:clause.slice(from,to),acts:acts.slice(from,to).filter(Boolean).map(act=>({...act,at:act.at-from})),stop:!index&&row.stops[number],inside:row.inside[number],joined:!!index});});
+  });
+  steps.forEach(step=>{step.stems=new Set(step.words.map(aiStem));step.object=step.words.some((word,index)=>!step.acts.some(act=>act.at===index)&&!/^\d/.test(word)&&!AI_LOOSE_WORD.test(word)&&isAiObjectWord(word));});
+  return row.steps=steps;
+}
+const AI_UNITS={kg:/^(?:kgs?|quilos?)$/,litros:/^(?:litros?|lts?|l)$/,euros:/^(?:euros?|eur)$/,horas:/^(?:horas?|h)$/};
+const AI_LOOSE_WORD=/^(?:nov|usad|vazi|chei|grand|pequen|velh|restant|igua|outr|mais$|un$|unid)/;
+const AI_LEFT_WORD=/^(?:rest\w+|falt\w+|sobr(?:a|am|ou|aram)|fic(?:a|am|ou|aram)|exist\w+|ha|temos|tem|stock)$/;
+function readAiItems(row){
+  if(row.items)return row.items;
+  const steps=readAiSteps(row),items=[],plain=[];let carried=null,noun=null,named=false;
+  steps.forEach((step,number)=>{
+    if(step.stop)carried=null;
+    const {words}=step,acts=step.acts.filter(act=>!act.weak),used=new Set(),numbers=words.map((word,index)=>/^\d+(?:[.,]\d+)?$/.test(word)||word==='uma'||word==='um'?index:-1).filter(index=>index>=0);
+    numbers.forEach(at=>{
+      const single=/^uma?$/.test(words[at]),value=single?1:Number(words[at].replace(',','.')),before=words[at-1]||'',after=words[at+1]||'',end=numbers.find(index=>index>at&&!/^(?:de|do|da|no|na|numero)$/.test(words[index-1]||'')&&!AI_NUMBERED_STEMS.has(aiStem(words[index-1]||'')))??words.length,unit=Object.keys(AI_UNITS).find(name=>AI_UNITS[name].test(after))||'';
+      // «quartos 204, 205 e 206», «câmaras 2 e 5»: são nomes, não são quantidades.
+      const listed=named&&!at&&!after;named=!unit&&(listed||!!before&&isAiObjectWord(before)&&!/^\d/.test(before)&&!acts.some(act=>act.at===at-1)&&!/^(?:x|mais|total)$/.test(before));
+      if(!unit&&(named||value>=2000&&value<2100||AI_NUMBERED_STEMS.has(aiStem(before))||before==='dia'||/^(?:da|de)$/.test(after)&&/^(?:manha|tarde|noite|madrugada)$/.test(words[at+2]||'')||after==='de'&&AI_MONTHS.some(month=>aiKey(month)===words[at+2])))return;
+      const nouns=new Set();let next=at+(unit?2:1);
+      if(!unit)for(;next<Math.min(end,at+4);next+=1){
+        const word=words[next],role=aiWordInfo(word)?.role;
+        if(AI_LOOSE_WORD.test(word)||word==='x')continue;
+        if(role==='geral'||role==='avaria'||AI_TIME_UNITS.has(word)){if(!nouns.size)return;break;}
+        if(role==='vazia'||role==='verbo'||role==='acao'||/^\d/.test(word)||word.length<3)break;
+        nouns.add(aiStem(word));
+      }
+      const material=[];if(words[next]==='de')for(let i=next+1;i<Math.min(end,next+4)&&isAiObjectWord(words[i])&&!/^\d/.test(words[i]);i+=1)material.push(aiStem(words[i]));
+      const left=acts.filter(act=>act.at<at&&!used.has(act)).at(-1),right=acts.find(act=>act.at>at&&act.at<end&&act.past);
+      const loose=!unit&&!nouns.size;
+      // Um número sozinho só conta quando a frase o liga a uma ação ou ao nome que ficou atrás.
+      if(loose&&(single||!(left&&(left.at===at-1||/^(?:de|das|dos|mais|outr[oa]s)$/.test(before))||right||before==='mais'||AI_LOOSE_WORD.test(after)||material.length&&(items.length||!at&&noun)||!at&&(items.length||noun)&&/^(?:|em|no|na|nos|nas|para)$/.test(after)||!at&&items.length&&/^d[ao]s?$/.test(after))))return;
+      let act=left;
+      // «enviados para carregamento 4 extintores»: vale o que se fez, não o fim a que se destina.
+      if(left?.purpose){const first=acts.find(item=>item.at<left.at&&/^(?:enviar|entregar|recolher|encomendar)$/.test(item.action));if(first)act=first;}
+      if(!act&&right){act=right;used.add(right);}
+      const state=!act&&words.slice(0,at).some(word=>AI_LEFT_WORD.test(word));
+      const item={value,unit,nouns,of:material,near:new Set([...words.slice(at,end).map(aiStem),...material]),words:words.slice(at,end),actions:[],part:step.inside&&!act&&items.length>0,about:/^(?:cerca|aprox|aproximadamente|quase)$/.test(before)||/^(?:cerca|aproximadamente)$/.test(words[at-2]||'')||/^aprox/.test(words[at+(unit?2:1)]||''),row,loose,own:!!act};
+      if(act){item.actions=[act.action];if(act.also)item.also=act.also;const twin=step.joined&&steps[number-1];if(twin&&act===acts[0]&&!twin.object&&twin.acts.length===1&&!twin.words.some(word=>/^\d/.test(word))&&twin.acts[0].action!==act.action)item.actions.push(twin.acts[0].action);}
+      else if(!state&&carried)item.actions=[carried];
+      else if(!state){const later=steps[number+1];if(later&&!later.stop&&later.acts.some(next=>next.past)&&!later.object)item.actions=[later.acts.find(next=>next.past).action];}
+      if(/^total$/.test(words[at-2]||'')&&items.length)return;
+      // «5 substituídas e 3 encomendadas», «4 de oxigénio e 2 de CO2»: o nome vem da quantidade anterior.
+      if(loose){const last=items.filter(other=>!other.unit).at(-1);if(last&&last.nouns.size){item.nouns=last.nouns;if(!material.length){item.of=last.of;last.of.forEach(stem=>item.near.add(stem));}}else if(noun)item.nouns=new Set([noun]);else plain.push(item);}
+      if(unit&&!material.length&&!step.object){const last=items.filter(other=>other.unit===unit).at(-1);if(last){item.of=last.of;last.of.forEach(stem=>item.near.add(stem));}}
+      if(!loose&&!unit)plain.splice(0).forEach(other=>{other.nouns=item.nouns;});
+      items.push(item);
+    });
+    const last=acts.filter(act=>!act.purpose).at(-1);if(last)carried=last.action;
+    const things=words.filter((word,index)=>!/^\d/.test(word)&&isAiObjectWord(word)&&!step.acts.some(act=>act.at===index));if(things.length)noun=aiStem(things.find(word=>/s$/.test(word))||things[0]);if(!numbers.length||things.length&&!named)named=false;
+  });
+  // «6 lâmpadas: 2 no hall e 4 na copa»: as partes não se somam ao total.
+  items.forEach((item,index)=>{const rest=[];for(let i=index+1;i<items.length&&items[i].loose&&!items[i].own&&!items[i].part;i+=1)rest.push(items[i]);if(!item.part&&rest.length>1&&rest.reduce((sum,other)=>sum+other.value,0)===item.value)rest.forEach(other=>{other.part=true;});});
+  // Uma quantidade sem ação à vista fica com a única ação do registo.
+  const only=[...row.actions].filter(action=>action!=='vir');
+  if(only.length===1&&items.every(item=>!item.actions.length))items.forEach(item=>{item.actions=[only[0]];});
+  return row.items=items;
+}
+// Num registo com várias ações, a ação pedida tem de ser a do material pedido: «4 botijas trocadas, entrega de gasóleo» não é uma entrega de botijas.
+function aiRowHasAction(row,query){
+  const id=query.action.id;if(!row.actions.has(id))return false;
+  const terms=query.terms.filter(term=>!term.action).map(term=>term.stem);if(!terms.length||row.actions.size<2)return true;
+  const steps=readAiSteps(row),done=step=>step.acts.some(act=>act.action===id||act.also===id||id==='vir'&&act.action==='entregar'),about=step=>terms.some(stem=>step.stems.has(stem));
+  const own=steps.filter(done),holders=steps.filter(about);
+  return !own.length||!holders.length||own.some(step=>about(step)||!step.object)||holders.some(step=>!step.acts.length);
+}
+// «equipa de manutenção», «oficina da manutenção»: é um nome, não é um trabalho.
+const isAiTeamName=(tokens,index)=>/^(?:equipas?|oficina|sala|gabinete|pessoal|tecnicos?|armazem|departamento|contratos?|empresa|historico|carr[io]nho|carro|plano)$/.test(tokens[/^d[aeo]s?$/.test(tokens[index-1]||'')?index-2:index-1]||'');
+/* O que é um registo: 'avaria' (diz que algo falhou, mesmo que também descreva trabalho ou uma visita), 'possivel' (em dúvida:
+   mostra-se como «possível avaria, confirmar»), 'trabalho' (só descreve o que se fez: «Reparação da anomalia…») ou ''. */
+const AI_FAULT_WORD=/^(?:avari(?:as?|ad[oa]s?|ou|aram)|anomalias?|problemas?|defeitos?|erros?|falhas?|estragad[oa]s?|estragou|danificad[oa]s?|fugas?|ruturas?|inundac(?:ao|oes)|infiltrac(?:ao|oes)|disparos?|inoperacion\w+|inoperante)$/;
+const AI_FAILED_VERB=/^(?:falh|avari|estrag|dispar|desarm|par|rebent|queim|encrav|bloque|inund)(?:ou|aram)$|^(?:fundi|entupi|ca)(?:u|iu|ram|iram)$/;
+const AI_DAMAGE_WORD=/^(?:queimad[oa]s?|fundid[oa]s?|partid[oa]s?|partiu|parad[oa]s?|pres[oa]s?|bloquead[oa]s?|encravad[oa]s?|entupid[oa]s?|rebentad[oa]s?|inundad[oa]s?|curto|solt[oa]s?|caid[oa]s?|vert[ei]|verter|pinga|pingar|ruidos?|barulhos?|cheiro|fissuras?|intermitente|irregular)$/;
+// «não arrancou», «não funciona», «não está a aquecer», «não consegue abrir». «Não ligar o quadro» é um aviso, não é uma falha.
+const AI_WORKING_STEM='funcion|trabalh|lig|deslig|arranc|peg|abr|fech|aquec|arrefec|acend|apag|rod|gir|sob|desc|respond|carreg|descarreg|ench|escoa|bombe|puxa|imprim|encaix|tranc|destranc|comunic|rearm|arm|grav|ved|reag';
+const AI_STOPPED_VERB=new RegExp(`^(?:${AI_WORKING_STEM})(?:a|e|am|em|ava|ia|avam|iam|ou|aram|eu|eram|iu|iram)$`),AI_STOPPED_INFINITIVE=new RegExp(`^(?:${AI_WORKING_STEM})(?:ar|er|ir)$`),AI_DOUBT_VERB=/^(?:d[ae]|deu|dava|and(?:a|ava|ou)|entr(?:a|ava|ou)|sa(?:i|iu|ia)|toc(?:a|ou)|apit(?:a|ou)|par(?:a|ou)|dispar(?:a|ou)|atu(?:a|ou)|vaz(?:a|ou))$/;
+const AI_SOLVED_WORD=/^(?:resolvid|corrigid|reparad|arranjad|consertad|solucionad|substituid|trocad|eliminad|tratad|ultrapassad)[oa]s?$/;
+const AI_NO_FAULT=/(?:^| )(?:sem|0|zero)(?: (?:quaisquer|qualquer|nov[ao]s?|mais|nenhum\w*|outr[ao]s?))*$|(?:^| )nenhum\w*(?: com)?$|(?:^| )(?:em caso de|se houver|caso haja|para evitar|evitar|prevenir)$|(?:^| )nao (?:se )?(?:(?:foi|foram) )?(?:ha|houve|tem|tinha|existe\w*|apresent\w+|detet\w+|encontr\w+|verific\w+|regist\w+|deu|acus\w+)(?: \w+)?$/;
+const AI_FAILING_ACTIONS=new Set('cortar parar disparar queimar fundir rebentar pingar verter inundar partir apitar vibrar bloquear apagar tocar aquecer arrefecer chamar contactar desligar encomendar'.split(' '));
+const AI_CAUSE_WORD=/^(?:com|devido|por|porque|causa|apos|motivo|derivado|que|quando|pois|estav\w*|tinham?|encontrava\w*)$/;
+// Uma frase que diz que algo não funcionou: 'falha', 'duvida' ou ''.
+function readAiFailure(clause,index){
+  const token=clause[index],next=clause[index+1]||'';
+  if(AI_FAILED_VERB.test(token))return clause[index-1]==='nao'||clause[index-1]==='se'&&clause[index-2]==='nao'?/^dispar/.test(token)?'duvida':'':'falha';
+  if(/^(?:deix(?:ou|aram)|par(?:ou|aram))$/.test(token)&&next==='de')return 'falha';
+  if(/^(?:mau|mal)$/.test(token)&&/^funcion/.test(next)||/^funcion/.test(token)&&next==='mal'||token==='fora'&&next==='de'&&clause[index+2]==='servico')return 'falha';
+  if(/^(?:disparar|falhar|avariar|desarmar|parar|encravar|bloquear)$/.test(token)&&clause[index-1]==='a'&&/^(?:volt|esta|continu|fic|and)/.test(clause[index-2]||''))return 'falha';
+  if(token==='sem'&&/^(?:funcionar|trabalhar|arrancar|arranque|resposta|comunicacao|sinal|pressao|tensao|aquecer|ligar)$/.test(next))return 'falha';
+  if(token!=='nao')return '';
+  let at=index+1,helped=false;
+  for(;at<index+5&&/^(?:se|o|a|os|as|ja|mais|esta|estao|estava|estavam|consegu\w+|quer|querem|queria|volt\w+|foi|possivel|chegou|chega)$/.test(clause[at]||'');at+=1)if(/^(?:est|consegu|quer|volt|possivel|cheg)/.test(clause[at]))helped=true;
+  const verb=clause[at]||'';
+  if(helped&&/^(?:operacional|operacionais|funcional|funcionais|bo[am]|bem|ok)$/.test(verb))return 'falha';
+  if(!(AI_STOPPED_VERB.test(verb)||helped&&AI_STOPPED_INFINITIVE.test(verb)))return AI_DOUBT_VERB.test(verb)&&clause[at+1]!=='para'&&!AI_FAULT_WORD.test(clause[at+1]||'')&&!AI_FAULT_WORD.test(clause[at+2]||'')?'duvida':'';
+  return clause.slice(Math.max(0,index-3),index).some(word=>/^(?:tecnicos?|empresa|fornecedor|equipa)$/.test(word))?'duvida':'falha';
+}
+function readAiRecordNature(clauses,urgentStatus){
+  const lexicon=getAiLexicon(),all=clauses.flat(),urgent=urgentStatus||all.includes('urgente'),drill=all.some(word=>/^(?:test|ensai|simula|exercicio)/.test(word));
+  let repaired=false,worked=false,mention=false,fault=false,doubt=false,damage=false;
+  clauses.forEach(clause=>{
+    const before=repaired;let repair=-1,clean=-9;
+    clause.forEach((token,index)=>{
+      const action=lexicon.get(token)?.action,done=!isAiWorkAhead(clause,index),infinitive=/[aei]r$/.test(token),previous=clause[index-1]||'';
+      if(done&&(/^(?:manutenc(?:ao|oes)|preventiv[oa]s?|obras?|visitas?|reuni(?:ao|oes)|formacao|simulacro|auditoria|intervenc(?:ao|oes)|trabalhos?|servicos?)$/.test(token)||action&&!AI_FAILING_ACTIONS.has(action)&&!/^(?:nov[oa]s?$|entup)/.test(token)&&!(infinitive&&/^(?:reparar|trocar)$/.test(action))))worked=true;
+      if(done&&!infinitive&&(action==='reparar'||action==='trocar'||/^desentup/.test(token))&&!/^nov[oa]s?$/.test(token)&&!/^(?:que|se)$/.test(clause[index+1]||'')){repair=index;repaired=true;}
+      const failed=readAiFailure(clause,index),named=AI_FAULT_WORD.test(token),weak=!named&&(AI_DAMAGE_WORD.test(token)||token==='sem'&&AI_UTILITIES.has(clause[index+1]));
+      if(!failed&&!named&&!weak)return;
+      const solved=clause.slice(index+1,index+7).some((word,step)=>AI_SOLVED_WORD.test(word)&&!isAiWorkAhead(clause,index+1+step));
+      const past=/^(?:estav\w*|tinham?|encontrava\w*|devido|causa)$/;
+      if(failed){
+        // Quem diz que algo falhou nunca fica escondido: ou é avaria, ou é uma possível avaria a confirmar.
+        mention=true;
+        const earlier=before&&clause.slice(index,index+4).some(word=>/(?:ava|ia|avam|iam)$/.test(word)),alarm=drill&&clause.some(word=>/^(?:alarmes?|sirenes?|detet\w+|campainhas?)$/.test(word));
+        if(failed==='duvida'||alarm||repair>=0||earlier||solved)doubt=true;else fault=true;
+        return;
+      }
+      if(index-clean<=2||AI_NO_FAULT.test(clause.slice(Math.max(0,index-6),index).join(' '))){clean=index;return;}
+      if(weak&&/^(?:para|durante|enquanto)$/.test(clause[index+1]||''))return;
+      if(/^(?:test|ensai|simula|control)/.test(clause[index-2]||'')&&/^(?:de|a|da)$/.test(previous)){if(!/^fugas?$/.test(token))doubt=true;return;}
+      mention=true;
+      const between=clause.slice(repair+1,index),apart=/(?:^| )(?:e|mas|porem)(?: (?:uma?|outr[oa]))?$/.test(between.join(' ')),adjective=weak||/ad[oa]s?$/.test(token);
+      if(repair>=0&&!apart){
+        if(between.some(word=>AI_CAUSE_WORD.test(word)))doubt=true;
+        else if(!adjective&&between.length&&!/^(?:d[aeo]s?|[ao]s?|uma?|umas|uns|\d+|pequen\w+|grandes?|mesm\w+|outr\w+|algum\w*|vari\w+|divers\w+|nov\w+)$/.test(previous)&&!(AI_NUMBER_WORDS[previous]>1))doubt=true;
+        return;
+      }
+      if(solved)return;
+      if(before&&clause.slice(Math.max(0,index-3),index).some(word=>past.test(word))){doubt=true;return;}
+      if(named)fault=true;else damage=true;
+    });
+  });
+  const failedRepair=all.some((word,index)=>word==='sem'&&/^(?:sucesso|efeito|resultado)$/.test(all[index+1]||''));
+  const open=failedRepair||all.some((word,index)=>/^(?:continua\w*|mantem|persist\w+|ainda|provisori\w+|aguard\w+|incomplet\w+|pendente)$/.test(word)||word==='nao'&&/^(?:ficou|resolveu|resolvid[oa])$/.test(all[index+1]||''));
+  if(fault||open&&(mention||urgent)||failedRepair&&repaired)return 'avaria';
+  if(urgent&&(damage||!worked&&!doubt))return 'avaria';
+  if(doubt||damage)return 'possivel';
+  return mention||urgent?'trabalho':'';
+}
+const aiRowOwnText=row=>row.source==='Registos Diários'?row.record.text||'':[row.record.note,/^(Registo Diário|Correção de anomalia)$/.test(row.record.tech||'')?'':row.record.tech].filter(Boolean).join(' · ');
+function getAiRowNature(row){
+  // Numa ficha, «Anomalia» foi escolhido por uma pessoa. No Diário, «Importante» também se usa para trabalhos feitos: decide o texto.
+  if(/anomalia/.test(norm(row.status||''))&&!isDiaryMirrorEntry(row.record))return 'avaria';
+  const text=row.own??aiRowOwnText(row),urgent=/urgente|anomalia/.test(norm(row.status||'')),natures=aiMemo('natures',()=>new Map()),key=`${urgent}|${text}`;
+  if(!natures.has(key))natures.set(key,readAiRecordNature(row.clauses||readAiRowWords(text).clauses,urgent));
+  // Se uma pessoa já confirmou a correção, a dúvida acabou: era uma avaria.
+  return natures.get(key)==='possivel'&&row.anomalyId&&getAiAnomalyStates().get(row.anomalyId)?.state==='resolved'?'avaria':natures.get(key);
+}
+function getAiQuestionRows(){return aiMemo('rows',()=>getAiSearchableRecords().filter(row=>!(row.source==='Registos Diários'&&row.fichaId&&!row.record.fichaId)).map(row=>{
+  const record=row.record,own=aiRowOwnText(row);
+  const date=typeof row.date==='number'?toISODate(new Date(row.date)):String(row.date||'').slice(0,10);
+  // Um registo de elevador sem ficha conta na Ficha 19, como no histórico da ficha e nas pendentes.
+  return {...row,fichaId:row.fichaId||inferFichaIdsFromRecord(record)[0]||'',day:date,own,...readAiRowWords(own),anomalyId:row.source==='Registos Diários'?getDiaryMirrorId(record.id):String(record.id||'')};
+}));}
+const aiRowHasStem=(row,stem)=>row.stems.has(stem)||row.unknown.some(token=>aiSound(aiStem(token))===aiSound(stem)||token.length>=7&&stem.length>=6&&aiTypoCost(aiStem(token),stem)<=.9);
+function aiRowHasTerm(row,term,query){
+  if(term.action)return row.actions.has(term.action)||query.action?.id==='encomendar'&&row.ahead.has(term.action);
+  if(aiRowHasStem(row,term.stem))return true;
+  return AI_SYNONYMS.some(group=>group.includes(term.stem)&&!(term.stem==='luz'&&(group[0]===aiStem('energia'))!==(query.action?.id==='cortar'))&&group.some(other=>row.stems.has(aiStem(other))));
+}
+const AI_NUMBERED_STEMS=new Set([...AI_NUMBERED_NOUNS].map(aiStem));
+function aiRowHasUnit(row,unit){
+  // «elevador 2» tem de vir junto; em «janela 111» o número pode ser do quarto.
+  if(!AI_NUMBERED_STEMS.has(unit.noun))return row.tokens.some(token=>/^\d+$/.test(token)&&String(Number(token))===unit.n);
+  return row.tokens.some((token,index)=>{
+    if(aiStem(token)!==unit.noun)return false;
+    for(let i=index+1;i<row.tokens.length&&(/^\d+$/.test(row.tokens[i])||/^(numero|n|no|e|o)$/.test(row.tokens[i]));i+=1)if(/^\d+$/.test(row.tokens[i])&&String(Number(row.tokens[i]))===unit.n)return true;
+    return false;
+  });
+}
+const getAiDoubtRows=query=>query.issue&&query.status!=='resolved'?findAiRows(query,{nature:'possivel'}):[];
+const hasAiRows=query=>findAiRows(query).length>0||getAiDoubtRows(query).length>0;
+const AI_DOUBT=['possível avaria, confirmar','possíveis avarias, confirmar'];
+const isAiCorrectionRow=row=>!!row.record.resolvesAnomalyId;
+function findAiRows(query,{ignorePeriod=false,ignoreAction=false,ignoreTerms=false,ignoreUnits=false,nature='avaria'}={}){
+  return getAiQuestionRows().filter(row=>{
+    const day=query.status==='resolved'?aiFaultState(row).date||'':row.day;
+    if(!ignorePeriod&&query.period&&(!day||query.period.from&&day<query.period.from||query.period.to&&day>query.period.to))return false;
+    if(query.fichaId&&row.fichaId!==query.fichaId)return false;
+    if(!query.equipment.every(item=>item.own&&row.fichaId===item.fichaId||item.stems.every(stem=>aiRowHasStem(row,stem))))return false;
+    if(!ignoreTerms&&!query.terms.every(term=>aiRowHasTerm(row,term,query)))return false;
+    if(!ignoreTerms&&query.semantic&&!query.semantic.any.some(term=>aiTextHasTermVariant(row.tokens.join(' '),term)))return false;
+    if(!ignoreUnits&&!query.units.every(unit=>aiRowHasUnit(row,unit)))return false;
+    if(query.excluded.some(term=>aiRowHasTerm(row,term,query)))return false;
+    if(query.issue&&(isAiCorrectionRow(row)||getAiRowNature(row)!==nature))return false;
+    if(query.excludeIssue&&isAiAnomalyRecord(row))return false;
+    if(query.severity&&row.status!==query.severity)return false;
+    if(query.status&&aiFaultState(row,nature!=='trabalho').state!==query.status)return false;
+    return ignoreAction||!query.action||aiRowHasAction(row,query)||query.action.id==='colocar'&&query.kind==='quantity'&&!row.actions.has('colocar')&&readAiItems(row).some(item=>item.unit&&!item.actions.length);
+  });
+}
+function getAiAnomalyStates(){return aiMemo('states',()=>{
+  const data=getPendingAnomalies(),states=new Map();
+  [...data.pending,...data.resolved].forEach(item=>states.set(String(item.id),{state:item.state,possible:item.possible,marked:true}));
+  Object.values(LOGS||{}).forEach(entries=>(entries||[]).forEach(entry=>{const id=String(entry.resolvesAnomalyId||'');if(id&&!states.has(id))states.set(id,{state:'resolved'});}));
+  Object.values(LOGS||{}).forEach(entries=>(entries||[]).forEach(entry=>{const state=entry.resolvesAnomalyId&&states.get(String(entry.resolvesAnomalyId));if(state)state.date=entry.date||'';}));
+  return states;
+});}
+// Só está corrigida a avaria que tem a sua própria correção confirmada. Tudo o resto fica «sem correção confirmada».
+const aiFaultState=(row,isFault=true)=>getAiAnomalyStates().get(row.anomalyId)||{state:isFault?'pending':''};
+function formatAiRow(row,query={}){
+  if(query.issue&&getAiRowNature(row)==='possivel')return `${row.day||'Sem data'} — ${row.fichaId?`Ficha ${row.fichaId} — `:''}${buildAiSummary(row.own)} — ${AI_DOUBT[0]} (${row.source})`;
+  const state=query.issue&&query.status!=='pending'?aiFaultState(row):null;
+  if(query.status==='resolved')return `${state?.date||'Sem data'} — corrigida — ${row.fichaId?`Ficha ${row.fichaId} — `:''}${buildAiSummary(row.own)} (avaria de ${row.day||'data desconhecida'}, ${row.source})`;
+  const status=state?.state==='pending'?' — sem correção confirmada':state?.state==='resolved'?` — corrigida${state.date?' em '+state.date:''}`:'';
+  return `${row.day||'Sem data'} — ${row.fichaId?`Ficha ${row.fichaId} — `:''}${buildAiSummary(row.own)}${status} (${row.source})`;
+}
+const AI_CONFIRM='Confirmação humana necessária.';
+const aiPlural=(count,one,many)=>`${count} ${count===1?one:many}`;
+function aiRowsBasis(rows){
+  const days=[...new Set(rows.map(row=>row.day).filter(Boolean))].sort(),sources=[...new Set(rows.map(row=>row.source))].join(' e ');
+  const fichas=[...new Set(rows.map(row=>row.fichaId))],ficha=fichas.length===1&&fichas[0]?` · ${aiFichaName(fichas[0])}`:'';
+  return `Origem: ${aiPlural(rows.length,'registo','registos')} (${sources}${ficha}) · ${days.length<=6?days.join(', '):`de ${days[0]} a ${days.at(-1)}`}`;
+}
+const AI_QUALITY_OK={level:'Suficiente',label:'Suficiente',reasons:[]};
+const aiPartial=reason=>({level:'Parcial',label:'Parcial',reasons:[reason]});
+const AI_QUALITY_NONE={level:'Informação insuficiente',label:'Informação insuficiente',reasons:['Não há registos sobre isto no que foi procurado.']};
+// «Não encontrei» nunca é «zero»: diz o que foi procurado e em que período.
+function formatAiNotFound(query){
+  const subject=describeAiSubject(query),what=query.status==='pending'?'avarias por corrigir':query.status==='resolved'?'avarias corrigidas':query.issue?'avarias registadas':query.action&&!query.hasSubject&&!subject?`registos que digam «${aiShow(query.action.show)}»`:'registos',about=subject?` de «${subject}»`:'',days=getAiQuestionRows().map(row=>row.day).filter(Boolean).sort(),first=days[0];
+  const ficha=query.equipment.length===1&&query.equipment[0].own?` (${aiFichaName(query.equipment[0].fichaId)})`:'';
+  const since=first?`${AI_MONTHS[Number(first.slice(5,7))-1]} de ${first.slice(0,4)}`:'';
+  const lines=[`Não encontrei ${what}${about}${query.period?` ${query.period.label}`:''}.`];
+  if(!first)lines.push('A app ainda não tem registos carregados.');
+  else if(query.period&&query.period.to&&query.period.to<first)lines.push(`Os registos da app só começam em ${since}.`);
+  else lines.push(`Procurei nos Registos Diários e no Histórico de Fichas${ficha}${query.period?'':`, de ${since} até hoje`}.`);
+  if(query.period&&(query.hasSubject||query.issue)){const outside=findAiRows(query,{ignorePeriod:true});if(outside.length)lines.push(`Fora desse período há ${aiPlural(outside.length,'registo','registos')}; o mais recente é de ${outside[0].day}.`);}
+  if(!query.period||lines.length<3){
+    if(query.units.length&&(query.equipment.length||query.terms.length)){const near=findAiRows(query,{ignoreUnits:true,ignorePeriod:true});if(near.length)lines.push(`Há ${aiPlural(near.length,'registo','registos')} de «${describeAiSubject({...query,units:[]})}» sem esse número.`);}
+    else if(query.equipment.length&&query.terms.length){const near=findAiRows(query,{ignoreTerms:true,ignoreAction:true,ignorePeriod:true});if(near.length)lines.push(`Há ${aiPlural(near.length,'registo','registos')} de «${describeAiSubject({...query,terms:[],semantic:null})}», mas nenhum fala em «${query.terms.map(term=>term.show).join(' · ')}».`);}
+  }
+  if(query.issue){
+    if(query.status==='pending'){const closed=findAiRows({...query,status:'resolved',period:null}).length;if(closed)lines.push(closed===1?'A avaria registada tem correção confirmada.':`As ${closed} avarias registadas têm correção confirmada.`);}
+    const works=findAiRows(query,{nature:'trabalho'});if(works.length)lines.push(`Há ${aiPlural(works.length,'registo que só descreve um trabalho','registos que só descrevem trabalhos')}:`,...works.slice(0,3).map(row=>`- ${formatAiRow(row)}`));
+  }
+  lines.push('',AI_CONFIRM);
+  return {intent:'not-found',text:lines.join('\n'),quality:AI_QUALITY_NONE};
+}
+// As quantidades de cada registo sobre o que se pergunta: o mesmo material, o mesmo sítio e a mesma ação.
+function findAiItems(row,query,{unit='',stem=''}={}){
+  let items=readAiItems(row).filter(item=>unit?item.unit===unit:!item.unit&&(item.nouns.has(stem)||AI_SYNONYMS.some(group=>group.includes(stem)&&group.some(other=>item.nouns.has(other)))||[...item.nouns].some(noun=>AI_DOUBLE_ABBREVIATIONS[noun]?.some(word=>aiStem(aiKey(word))===stem))));
+  const semantic=query.semantic?new Set(query.semantic.any.flatMap(term=>term.split(' ').map(aiStem))):null;
+  const wanted=[...query.terms.filter(term=>!term.action&&term.stem!==stem).map(term=>item=>item.near.has(term.stem)),...(semantic?[item=>[...semantic].some(word=>item.near.has(word))]:[])];
+  wanted.forEach(about=>{const named=items.filter(about);items=named.length?named:items.filter(item=>!item.of.length);});
+  query.units.forEach(place=>{const here=items.filter(item=>aiRowHasUnit({tokens:item.words},place));if(here.length)items=here;});
+  return items.some(item=>!item.part)?items.filter(item=>!item.part):items;
+}
+const aiItemHasAction=(item,id)=>item.actions.includes(id==='vir'?'entregar':id)||item.also===id||id==='colocar'&&!item.actions.length;
+const AI_WORK_NAMES={trocar:'a mesma substituição',entregar:'a mesma entrega',encomendar:'a mesma encomenda',colocar:'a mesma colocação',recolher:'a mesma recolha',reparar:'a mesma reparação',limpar:'a mesma limpeza',montar:'a mesma montagem',carregar:'o mesmo carregamento'};
+const AI_COPIES=['','','dois','três','quatro','cinco','seis'];
+// «9 substituídas», «8 encomendadas», «1 filtro limpo».
+function aiPastWord(action,count,feminine){
+  if(action==='previsto')return 'por fazer';
+  const own={trocar:'substituíd',entregar:'entregue',limpar:'limp',abrir:'abert',inspecionar:'verificad',manter:'mantid'}[action],root=own||action.slice(0,-2)+(/ar$/.test(action)?'ad':'id');
+  return `${root}${action==='entregar'?'':feminine?'a':'o'}${count===1?'':'s'}`;
+}
+function aiSingular(show){
+  const key=aiKey(show),found=[show.slice(0,-1),show.slice(0,-2),show.replace(/ões$/,'ão'),show.replace(/ns$/,'m'),show.replace(/is$/,'l')].find(word=>word!==show&&aiStem(aiKey(word))===aiStem(key)&&getAiLexicon().has(aiKey(word)));
+  return found?getAiLexicon().get(aiKey(found)).show:show;
+}
+/* Dois registos do mesmo dia com a mesma ação, o mesmo material e a mesma quantidade podem ser o mesmo trabalho escrito duas vezes.
+   Contam-se os dois e diz-se quanto seria se fossem um só: nunca se escolhe em silêncio. */
+function findAiRepeats(entries){
+  const groups=[];
+  entries.forEach(entry=>{
+    const same=(a,b)=>a.row!==b.row&&a.row.day&&a.row.day===b.row.day&&a.value===b.value&&(!a.action||!b.action||a.action===b.action)&&(!a.of?.length||!b.of?.length||a.of.some(stem=>b.of.includes(stem)));
+    const group=groups.find(items=>items.every(other=>same(entry,other)));if(group)group.push(entry);else groups.push([entry]);
+  });
+  return groups.filter(items=>items.length>1);
+}
+function formatAiRepeats(entries,total,{unit='',each=item=>item.value,years=false,feminine=true}={}){
+  const groups=findAiRepeats(entries);if(!groups.length)return '';
+  const tail=unit?' '+unit:'',size=item=>typeof item.value==='number'?` de ${item.value}${item.unit?' '+item.unit:''}`:'',less=groups.reduce((sum,items)=>sum+each(items[0])*(items.length-1),0);
+  const date=day=>`${day.slice(8)}/${day.slice(5,7)}${years?'/'+day.slice(0,4):''}`,action=groups[0].map(item=>item.action).find(Boolean);
+  const says=[...groups].sort((a,b)=>a[0].row.day.localeCompare(b[0].row.day)).map(items=>`${date(items[0].row.day)} tem ${AI_COPIES[items.length]||items.length} registos iguais${size(items[0])}`);
+  const left=total-less;
+  return ` Atenção: ${says.slice(0,-1).join(', ')}${says.length>1?' e ':''}${says.at(-1)}; se ${groups.length>1?'forem repetidos':`for ${AI_WORK_NAMES[action]||'o mesmo trabalho'}`}, ${left===1?'é':'são'} ${left}${tail}.`;
+}
+const spansAiYears=rows=>new Set(rows.map(row=>row.day.slice(0,4))).size>1||rows.some(row=>row.day.slice(0,4)!==toISODate(new Date()).slice(0,4));
+// Quantas vezes / quantos registos: o mesmo aviso, registo a registo.
+function formatAiRowRepeats(rows,query){
+  if(query.issue)return '';
+  const stems=query.terms.filter(term=>!term.action).map(term=>term.stem),id=query.action?.id;
+  const entries=rows.map(row=>{
+    const items=(stems.length?stems:['']).flatMap(stem=>[...(stem?findAiItems(row,query,{stem}):[]),...findAiItems(row,query,{unit:'kg'}),...findAiItems(row,query,{unit:'litros'})]).filter(item=>!id||aiItemHasAction(item,id));
+    return items.length?{row,value:items[0].value,unit:items[0].unit,action:id||items[0].actions[0],of:items[0].of}:{row,value:[...row.stems].sort().join(' '),action:id};
+  });
+  return formatAiRepeats(entries,rows.length,{each:()=>1,years:spansAiYears(rows)});
+}
+/* Soma o que os registos dizem. Com ação pedida, só conta essa; sem ação, mostra cada uma à parte, sem as juntar. */
+function answerAiSum(rows,query,{unit='',noun=''}){
+  const stem=noun?aiStem(noun):'',id=query.action?.id||'',found=rows.map(row=>{const all=findAiItems(row,query,{unit,stem});return {row,all,items:id?all.filter(item=>aiItemHasAction(item,id)):all};}),counted=found.filter(entry=>entry.items.length);
+  if(!counted.length)return null;
+  const show=unit||aiWordInfo(noun).show,feminine=unit?false:/\bquantas\b/.test(query.q)||!/\bquantos\b/.test(query.q)&&/a$/.test(stem)||/as$/.test(show),named=count=>unit||(count===1?aiSingular(show):show),round=value=>Math.round(value*100)/100;
+  const items=counted.flatMap(entry=>entry.items),groups=new Map(),about=items.some(item=>item.about);
+  const actionOf=item=>id||item.actions[0]||(unit&&items.some(other=>other.actions[0]==='colocar')?'colocar':'');
+  items.forEach(item=>groups.set(actionOf(item),[...(groups.get(actionOf(item))||[]),item]));
+  const sums=[...groups].map(([action,list])=>({action,total:round(list.reduce((sum,item)=>sum+item.value,0)),list})),years=spansAiYears(counted.map(entry=>entry.row));
+  const warn=({action,total,list})=>formatAiRepeats(list.map(item=>({row:item.row,value:item.value,unit,action,of:item.of})),total,{unit,years});
+  const near=about?' (aproximado)':'',one=sums.length===1&&sums[0],warnings=sums.map(sum=>warn(sum)).filter(Boolean);
+  const text=one?`${one.total} ${named(one.total)}${!id&&one.action?' '+aiPastWord(one.action,unit?2:one.total,feminine):''}${near}.${warnings.join('')}`
+    :`${unit?'':show.charAt(0).toUpperCase()+show.slice(1)+': '}${sums.map(({action,total})=>`${total}${unit?' '+unit:''} ${action?aiPastWord(action,unit?2:total,feminine):'sem dizer o que se fez'}`).join(', ')}${near}.${sums.map(sum=>{const text=warn(sum);return text?text.replace(/\.$/,` ${sum.action?aiPastWord(sum.action,2,feminine):''}.`).replace(/ \.$/,'.'):'';}).join('')}`;
+  const without=found.length-counted.length,others=new Map();if(id)found.forEach(entry=>entry.all.filter(item=>!aiItemHasAction(item,id)).forEach(item=>{const action=item.actions[0]||'';others.set(action,round((others.get(action)||0)+item.value));}));
+  const unsure=counted.filter(entry=>entry.items.some(item=>[...item.nouns].some(word=>AI_DOUBLE_ABBREVIATIONS[word])));
+  const notes=[without?`${aiPlural(without,'registo não diz','registos não dizem')} ${unit?'a quantidade':feminine?'quantas':'quantos'}`:'',others.size?`não contei ${[...others].map(([action,total])=>`${total}${unit?' '+unit:''} ${action?aiPastWord(action,unit?2:total,feminine):'sem dizer o que se fez'}`).join(', ')}`:'',unsure.length?`li «bot» como ${aiSingular(show)} em ${unsure.map(entry=>entry.row.day).join(', ')}`:''].filter(Boolean);
+  const basis=`Origem: ${[...counted].reverse().map(entry=>`${entry.row.day} (${entry.items.map(item=>`${item.value}${unit?' '+unit:''}`).join(' + ')})`).join(', ')} · ${[...new Set(counted.map(entry=>entry.row.source))].join(' e ')}${notes.map(note=>' · '+note).join('')}`;
+  return {text,basis,quality:without?aiPartial(unit?'Há registos sem quantidade escrita.':'Há registos sem o número escrito.'):warnings.length?aiPartial('Pode haver um trabalho escrito duas vezes.'):AI_QUALITY_OK,facts:{withQuantity:counted.map(entry=>entry.row)}};
+}
+// Tipos de trabalho que se podem pedir pelo nome: mostram-se primeiro (e contam-se) só os registos desse tipo.
+const AI_WORK_TYPES={manter:'manutenção',reparar:'reparação',testar:'teste',trocar:'substituição',entregar:'entrega'};
+// Registos que falam de avarias mas só descrevem trabalho: não contam, mas diz-se que existem.
+function formatAiWorksNote(query){
+  const works=query.issue?findAiRows(query,{nature:'trabalho'}):[];if(!works.length)return [];
+  return [`Não contei ${aiPlural(works.length,'registo que só descreve um trabalho','registos que só descrevem trabalhos')}: ${works.slice(0,4).map(row=>row.day||'sem data').join(', ')}${works.length>4?'…':''}.`];
+}
+// «Mais 1 possível avaria, confirmar.» e a lista delas.
+const formatAiDoubtCount=(doubts,more=true)=>doubts.length?`${more?'Mais ':''}${aiPlural(doubts.length,...AI_DOUBT)}.`:'';
+function formatAiDoubtList(doubts,query,max=8){
+  return doubts.length?[`${doubts.length===1?'Possível avaria':'Possíveis avarias'}, confirmar:`,...doubts.slice(0,max).map(row=>`- ${formatAiRow(row,{...query,issue:true})}`),...(doubts.length>max?[`São mostradas as ${max} mais recentes de ${doubts.length}.`]:[])]:[];
+}
+const AI_QUALITY_DOUBT='Há registos que não dizem ao certo se é uma avaria.';
+function answerAiDoubts(query,doubts){
+  const label=[describeAiSubject(query),query.period?.label].filter(Boolean).join(' · ');
+  return {intent:'history-query',rows:doubts,quality:aiPartial(AI_QUALITY_DOUBT),text:[`${aiPlural(doubts.length,...AI_DOUBT)}${label?` — ${label}`:''}.`,'',`${doubts.length===1?'O registo diz':'Os registos dizem'} que algo falhou, mas não é certo que tenha ficado por corrigir.`,'','Detalhe:',...formatAiDoubtList(doubts,query).slice(1),...formatAiWorksNote(query).flatMap(line=>['',line]),'',AI_CONFIRM].join('\n')};
+}
+function answerAiRecords(query){
+  let rows=findAiRows(query),lead='';const doubts=getAiDoubtRows(query);
+  if(!rows.length&&doubts.length)return answerAiDoubts(query,doubts);
+  if(query.status==='resolved')rows=[...rows].sort((a,b)=>String(aiFaultState(b).date||'').localeCompare(String(aiFaultState(a).date||'')));
+  if(!rows.length&&query.action&&(query.hasSubject||query.period)){
+    rows=findAiRows(query,{ignoreAction:true});
+    // Uma visita pode estar escrita sem «veio»; numa soma, nunca se junta outra ação à que foi pedida.
+    const visit=/^(veio|vieram|cheg)/.test(query.action.word||'')&&!/^(count|count-noun|quantity)$/.test(query.kind);
+    if(rows.length&&visit)query={...query,action:null};
+    else if(rows.length)lead=`Não encontrei nenhum registo que diga «${aiShow(query.action.show)}»${query.hasSubject?` sobre «${describeAiSubject({...query,action:null})}»`:''}${query.period?` ${query.period.label}`:''}.`;
+  }
+  if(!rows.length)return formatAiNotFound(query);
+  const label=[describeAiSubject(query),query.period?.label].filter(Boolean).join(' · '),total=rows.length,basis=aiRowsBasis(rows);
+  const list=(items,max=8)=>[...items.slice(0,max).map(row=>`- ${formatAiRow(row,query)}`),...(items.length>max?[`São mostrados os ${max} mais recentes de ${items.length}.`]:[])];
+  const extraDoubts=doubts.length?['',...formatAiDoubtList(doubts,query)]:[];
+  const result=(lines,extra={})=>({intent:'history-query',rows,quality:doubts.length?aiPartial(AI_QUALITY_DOUBT):lead?aiPartial('Nenhum registo usa essa palavra; confirma se é o que procuras.'):AI_QUALITY_OK,...extra,text:lines.join('\n')});
+  const type=!query.issue&&AI_WORK_TYPES[query.action?.id],others=type&&!lead&&query.hasSubject&&/^(when|list)$/.test(query.kind)?findAiRows(query,{ignoreAction:true}).filter(row=>!rows.includes(row)):[];
+  const more=others.length?['',`Há mais ${aiPlural(others.length,'registo','registos')} de «${describeAiSubject({...query,action:null})}» de outro tipo${query.period?` ${query.period.label}`:''}.`]:[];
+  const noun=query.status==='resolved'?['avaria corrigida','avarias corrigidas']:query.status==='pending'?['avaria por corrigir, sem correção confirmada','avarias por corrigir, sem correção confirmada']:query.issue?['avaria','avarias']:type?[`registo de ${type}`,`registos de ${type}`]:['registo','registos'];
+  if(lead)return result([lead,'',`O que há (${aiPlural(total,'registo','registos')}):`,...list(rows),'',AI_CONFIRM]);
+  const repeats=formatAiRowRepeats(rows,query),twice=repeats?{quality:aiPartial('Pode haver um trabalho escrito duas vezes.')}:{};
+  if(query.kind==='count')return result([`${total}x${repeats?'.'+repeats:''}${doubts.length?'. '+formatAiDoubtCount(doubts):''}`,...extraDoubts],{intent:'quantitative',basis,...twice});
+  if(query.kind==='quantity'){
+    const names={k:'kg',q:'kg',l:'litros',e:'euros',h:'horas'},unit=names[query.unit]||'kg',named=!query.unit&&aiWordInfo(query.noun||'')?.role==='assunto'?query.noun:'';
+    const sum=answerAiSum(rows,query,{unit})||named&&answerAiSum(rows,query,{noun:named});
+    if(sum)return result([sum.text,...(wantsAiTaskRecordCheck(query.key)?['',formatAiTaskRecordCheck(sum.facts)]:[])],{intent:'quantitative',basis:sum.basis,quality:sum.quality});
+    return result([`Os registos não dizem a quantidade.`,'',`Há ${aiPlural(total,...noun)}${label?` — ${label}`:''}:`,...list(rows),'',AI_CONFIRM],{intent:'quantitative',quality:aiPartial('Os registos não têm a quantidade escrita.')});
+  }
+  if(query.kind==='count-noun'){
+    const role=aiWordInfo(query.noun)?.role;
+    if(role==='assunto'){
+      const sum=answerAiSum(rows,query,{noun:query.noun});
+      if(sum)return result([sum.text],{intent:'quantitative',basis:sum.basis,quality:sum.quality});
+      if(!query.issue)return result([`Os registos não dizem quantos «${aiWordInfo(query.noun).show}».`,'',`Há ${aiPlural(total,...noun)}${label?` — ${label}`:''}:`,...list(rows),'',AI_CONFIRM],{intent:'quantitative',quality:aiPartial('Os registos não têm esse número escrito.')});
+    }
+    const named=query.issue?noun:/^interven/.test(query.noun)?['intervenção','intervenções']:/^manuten/.test(query.noun)?['manutenção','manutenções']:noun;
+    return result([`${aiPlural(total,...named)}${label?` — ${label}`:''}.${repeats}${doubts.length?' '+formatAiDoubtCount(doubts):''}`,...extraDoubts],{intent:'quantitative',basis,...twice});
+  }
+  if(query.kind==='dates')return result([...[...new Set(rows.map(row=>row.day||'Sem data'))].sort(),...extraDoubts],{intent:'quantitative',basis:`Origem: ${[...new Set(rows.map(row=>row.source))].join(' e ')}`});
+  const days=query.elapsed&&query.status!=='resolved'?Math.round((Date.parse(toISODate(new Date()))-Date.parse(rows[0].day))/864e5):-1;
+  if(query.kind==='last')return result([...(days>=0?[days?`Há ${aiPlural(days,'dia','dias')}.`:'Foi hoje.']:[]),...rows.filter(row=>row.day===rows[0].day).slice(0,3).map(row=>formatAiRow(row,query)),...extraDoubts,'',AI_CONFIRM]);
+  if(query.kind==='first')return result([formatAiRow(rows.at(-1),query),...extraDoubts,'',AI_CONFIRM]);
+  if(query.kind==='when')return result([formatAiRow(rows[0],query),...(total>1?['','Outras vezes:',...list(rows.slice(1),7)]:[]),...extraDoubts,...more,'',AI_CONFIRM]);
+  if(total===1&&!query.issue)return result([formatAiRow(rows[0],query),...more,'',AI_CONFIRM]);
+  const pending=query.issue?rows.filter(row=>aiFaultState(row).state==='pending').length:0,works=formatAiWorksNote(query);
+  return result([`${aiPlural(total,...noun)}${label?` — ${label}`:''}.${query.issue&&!query.status?` ${formatAiFaultCount(pending,total,doubts.length)}`:''}${doubts.length?' '+formatAiDoubtCount(doubts):''}`,'','Detalhe:',...list(rows),...extraDoubts,...(works.length?['',...works]:[]),...more,'',AI_CONFIRM]);
+}
+// «Nada por corrigir» só quando todas têm correção confirmada e não há dúvidas.
+const formatAiFaultCount=(pending,total,doubts=0)=>pending?`${pending} sem correção confirmada.`:doubts?`${total===1?'Tem':'Todas têm'} correção confirmada.`:`Nenhuma por corrigir: ${total===1?'tem':'todas têm'} correção confirmada.`;
+// Avarias sem correção confirmada. Serve as respostas «avarias pendentes», «estado» e «próxima ação»: o número é sempre o mesmo.
+function getAiPendingFaults(query){
+  const item=row=>{const state=aiFaultState(row);return {id:row.anomalyId,fichaId:row.fichaId,name:CATALOG[row.fichaId]||'',date:row.day,description:row.own||'Anomalia sem descrição.',state:'pending',possible:!!state.possible,canResolve:!!state.marked};};
+  const faults={...query,kind:'list',issue:true,action:null,severity:'',negation:false};
+  return {pending:findAiRows({...faults,status:'pending'}).map(item),resolved:findAiRows({...faults,status:'resolved'}),doubts:findAiRows({...faults,status:'pending'},{nature:'possivel'}).map(item),works:findAiRows({...faults,status:'pending'},{nature:'trabalho'}).map(item)};
+}
+function answerAiPending(query){
+  const data=getAiPendingFaults(query),fichaId=query.fichaId||query.equipment[0]?.fichaId||'';
+  return {intent:'pending-anomalies',pendingData:data,text:formatPendingAnomaliesAnswer(query.key,fichaId,data)};
+}
+// Estado de um equipamento: o que está por corrigir e o último registo. Só o que está escrito.
+function answerAiState(query){
+  const faults=findAiRows({...query,kind:'list',issue:true,action:null,period:null}),pending=faults.filter(row=>aiFaultState(row).state==='pending'),rows=findAiRows({...query,kind:'list',action:null,period:query.period}),doubts=getAiDoubtRows({...query,kind:'list',issue:true,action:null,period:null}).filter(row=>aiFaultState(row).state==='pending');
+  if(!rows.length)return formatAiNotFound({...query,action:null});
+  const subject=describeAiSubject(query),name=subject.charAt(0).toUpperCase()+subject.slice(1),head=pending.length?`${name}: ${aiPlural(pending.length,'avaria','avarias')} sem correção confirmada.${doubts.length?' '+formatAiDoubtCount(doubts):''}`:doubts.length?`${name}: ${formatAiDoubtCount(doubts,false)}${faults.length?` ${faults.length===1?'A outra avaria registada tem':`As outras ${faults.length} avarias registadas têm`} correção confirmada.`:''}`:faults.length?`${name}: nenhuma por corrigir. ${faults.length===1?'A avaria registada tem':`As ${faults.length} avarias registadas têm`} correção confirmada.`:`${name}: não há avarias registadas.`;
+  return {intent:'operational',rows,quality:aiPartial('Isto é o que está registado, não uma verificação no local.'),text:[head,'',...(pending.length?['Sem correção confirmada:',...pending.slice(0,5).map(row=>`- ${formatAiRow(row,{issue:true})}`),'']:[]),...(doubts.length?[...formatAiDoubtList(doubts,query,5),'']:[]),'Últimos registos:',...rows.slice(0,3).map(row=>`- ${formatAiRow(row)}`),'',AI_CONFIRM].join('\n')};
+}
+/* Plano semanal: usa sempre a escala do ano da semana pedida. */
+// Nomes que servem a mais de uma ficha do plano: mostram-se todas.
+const AI_PLAN_HINTS={[aiStem('iluminacao')]:['27','28'],[aiStem('bomba')]:['1','2'],[aiStem('porta')]:['36','37','47'],[aiStem('portao')]:['7','38','39'],[aiStem('central')]:['10','11','12','13']};
+const AI_PLANS={2026:SCHEDULE_2026,2027:SCHEDULE_2027};
+const aiPlanYears=()=>Object.keys(AI_PLANS).map(Number);
+const aiFichaName=id=>`Ficha ${id}${CATALOG[id]?` — ${CATALOG[id]}`:''}`;
+const aiWeekSpan=(year,weekNumber)=>{const start=aiWeekStart(year,weekNumber);return `${toISODate(start)} a ${toISODate(addAiDays(start,6))}`;};
+const aiWeeksOf=(fichaId,year)=>Object.entries(AI_PLANS[year]||{}).filter(([,ids])=>ids.some(id=>String(id)===String(fichaId))).map(([weekNumber])=>Number(weekNumber)).sort((a,b)=>a-b);
+function answerAiPlan(query,now=new Date()){
+  const hinted=query.equipment.length&&!query.equipment.some(item=>item.stems.length===1&&AI_PLAN_HINTS[item.stems[0]])?[]:[...query.equipment.flatMap(item=>item.stems),...query.terms.map(term=>term.stem)].flatMap(stem=>AI_PLAN_HINTS[stem]||[]);
+  const fichas=[...new Set([query.fichaId,...query.equipment.map(item=>item.fichaId),...hinted].filter(Boolean))],current=aiIsoWeek(now),years=aiPlanYears();
+  const done=(lines,extra={})=>({intent:'plan-query',quality:AI_QUALITY_OK,...extra,text:lines.join('\n')});
+  const unknown=fichas.filter(id=>!years.some(year=>aiWeeksOf(id,year).length));
+  if((query.kind!=='plan-period'||query.hasSubject)&&!fichas.length)return done([`Não encontrei «${describeAiSubject(query)}» no plano semanal.`,'O plano está organizado por fichas: diz o nome do equipamento ou o número da ficha.'],{quality:AI_QUALITY_NONE});
+  if(fichas.length&&unknown.length===fichas.length)return done(unknown.map(id=>`A ${CATALOG[id]?aiFichaName(id):`Ficha ${id}`} não entra no plano semanal de ${years.join(' nem de ')}.`));
+  if(query.kind==='plan-weeks'){
+    const wanted=query.period?[Number((query.period.from||query.period.to).slice(0,4))]:[current.year,...(years.includes(current.year+1)&&!fichas.some(id=>aiWeeksOf(id,current.year).some(item=>item>=current.week))?[current.year+1]:[])];
+    if(!wanted.some(year=>AI_PLANS[year]))return done([`Não tenho o plano de ${wanted[0]}. Só tenho os planos de ${years.join(' e ')}.`],{quality:AI_QUALITY_NONE});
+    return done([...fichas.flatMap(id=>[`${aiFichaName(id)}:`,...wanted.map(year=>{const weeks=aiWeeksOf(id,year);return weeks.length?`- ${year}: ${weeks.length===1?'semana':'semanas'} ${weeks.join(', ')}.`:`- ${year}: não tem semanas previstas.`;})]),'',`Origem: Plano Semanal de ${wanted.join(' e ')}.`]);
+  }
+  if(query.kind==='plan-next'||fichas.length){
+    const lines=fichas.flatMap(id=>{
+      const all=years.flatMap(year=>aiWeeksOf(id,year).map(weekNumber=>({year,week:weekNumber}))),now52=all.some(item=>item.year===current.year&&item.week===current.week),next=all.find(item=>item.year>current.year||item.year===current.year&&item.week>current.week);
+      const wanted=query.kind==='plan-period'&&query.period?aiIsoWeek(aiDay(...query.period.from.split('-').map(Number))):null,inWanted=wanted&&all.some(item=>item.year===wanted.year&&item.week===wanted.week);
+      return [...(wanted&&query.period.unit==='week'?[`${inWanted?'Sim':'Não'}: ${aiFichaName(id)} ${inWanted?'está':'não está'} no plano ${query.period.label}.`]:[]),next?`Semana ${next.week} de ${next.year} (${aiWeekSpan(next.year,next.week)}) — ${aiFichaName(id)}.`:`${aiFichaName(id)} não tem mais semanas previstas nos planos de ${years.join(' e ')}.`,...(now52&&!wanted?[`Também está prevista para esta semana (${current.week}).`]:[]),`Origem: Plano Semanal${next?` de ${next.year}`:''}.`];
+    });
+    return done(lines);
+  }
+  const start=query.period?.from?aiDay(...query.period.from.split('-').map(Number)):now,end=query.period?.to?aiDay(...query.period.to.split('-').map(Number)):addAiDays(aiMonday(start),6);
+  if(query.period?.unit==='year'){const year=start.getFullYear();return AI_PLANS[year]?done([`O plano de ${year} tem ${Object.keys(AI_PLANS[year]).length} semanas. Diz-me a semana, o mês ou o equipamento.`,`Origem: Plano Semanal de ${year}.`]):done([`Não tenho o plano de ${year}. Só tenho os planos de ${years.join(' e ')}.`],{quality:AI_QUALITY_NONE});}
+  const weeks=[];for(let monday=aiMonday(start);monday<=end&&weeks.length<60;monday=addAiDays(monday,7)){const info=aiIsoWeek(monday);if(query.period?.unit!=='month'||addAiDays(monday,3)>=start&&addAiDays(monday,3)<=end)weeks.push(info);}
+  if(weeks.length<=1){
+    const target=weeks[0]||current,ids=AI_PLANS[target.year]?.[target.week],span=aiWeekSpan(target.year,target.week);
+    if(!AI_PLANS[target.year])return done([`Não tenho o plano de ${target.year}. Só tenho os planos de ${years.join(' e ')}.`],{quality:AI_QUALITY_NONE});
+    if(!ids){const after=aiWeekStart(target.year+1,1);return done([`Não há fichas previstas: é a semana ${target.week} de ${target.year} (${span}) e o plano desse ano só tem 52 semanas.`,...(AI_PLANS[target.year+1]?[`A semana 1 de ${target.year+1} começa em ${toISODate(after)}.`]:[]),`Origem: Plano Semanal de ${target.year}.`]);}
+    return done([`Semana ${target.week} de ${target.year} (${span}): ${aiPlural(ids.length,'ficha prevista','fichas previstas')}.`,'',...ids.map(id=>`- ${aiFichaName(id)}`),'',`Origem: Plano Semanal de ${target.year}.`]);
+  }
+  const missing=[...new Set(weeks.filter(item=>!AI_PLANS[item.year]).map(item=>item.year))];
+  if(missing.length===new Set(weeks.map(item=>item.year)).size)return done([`Não tenho o plano de ${missing.join(' nem de ')}. Só tenho os planos de ${years.join(' e ')}.`],{quality:AI_QUALITY_NONE});
+  return done([`Plano ${query.period.label}:`,'',...weeks.filter(item=>AI_PLANS[item.year]?.[item.week]).map(item=>`- Semana ${item.week} (${aiWeekSpan(item.year,item.week)}): fichas ${AI_PLANS[item.year][item.week].join(', ')}`),'',`Origem: Plano Semanal de ${[...new Set(weeks.map(item=>item.year))].filter(year=>AI_PLANS[year]).join(' e ')}.`]);
+}
+/* Uma ou duas perguntas na mesma frase, sozinhas ou a continuar a anterior. */
+const AI_SPLIT_PATTERN=/\s*[?;]\s*(?=\S)|\s(?:e|,)\s(?=(?:entao |tambem )?(?:o que|que|em que|quando|quantas|quantos|quanto|quanta|qual|quais|quem|onde|houve|ha|a ultima|o ultimo|as ultimas|os ultimos|ultim[oa]s?|a proxima|proxima|anomalias|avarias|registos|pendentes)\b)/;
+const aiStartsAsFollowUp=key=>/^(?:e )?(?:so|apenas) (?:[oa]s? )?(?:d[oae]s?|n[oa]s?|em) /.test(key)||/^(?:(?:entao|mas|agora) )?e (?!que\b)|^(?:entao|e) (?:no|na|nos|nas|o|a|os|as|do|da|dos|das|em|de|quando|quantas)\b/.test(key);
+const stripAiFollowUp=key=>key.replace(/^(?:entao |mas |agora )?e /,'').replace(/^entao /,'').trim();
+function readAiQueries(key,previous){
+  const asked=/\?\s*$/.test(key),parts=key.replace(/\?\s*$/,'').split(AI_SPLIT_PATTERN).map(part=>part.trim()).filter(Boolean).slice(0,3),queries=[];
+  parts.forEach((part,index)=>{
+    const follows=aiStartsAsFollowUp(part),query=parseAiQuery(stripAiFollowUp(part)),before=queries.at(-1)||previous;
+    const incomplete=!query.hasSubject&&query.explicitKind&&!query.issue&&!/^(plan-period|pending|ranking)$/.test(query.kind);
+    // «botijas entregues este ano, quantas foram»: é uma só pergunta.
+    if(index===1&&!queries[0].explicitKind&&!queries[0].asked&&queries[0].hasSubject&&/^quant[oa]s(?: (?:foram|sao|houve|ha))?$/.test(part)){const [first]=queries,term=first.terms.find(item=>!item.action);if(term){queries.splice(0,1,{...first,kind:'count-noun',explicitKind:true,noun:term.key,q:`${part} ${first.q}`});return;}}
+    const continues=follows||incomplete||index>0&&!query.hasSubject&&(!query.period||queries[0].hasSubject&&!/^o que\b/.test(part))&&!/^(plan-period|pending|ranking)$/.test(query.kind);
+    // «entregas de filtros»: um trabalho no plural é uma pesquisa.
+    if(asked||query.action&&/s$/.test(query.action.word||'')&&!isAiPastWord(query.action.word))query.asked=true;
+    queries.push(before&&continues?mergeAiQuery(before,query):query);
+  });
+  const last=queries.at(-1);
+  if(last?.laterPeriod)queries.splice(-1,1,{...last,laterPeriod:null},{...last,period:last.laterPeriod,laterPeriod:null});
+  else if(last?.otherAction)queries.splice(-1,1,{...last,otherAction:null},{...last,action:last.otherAction,otherAction:null});
+  else if(last?.both)queries.splice(-1,1,{...last,both:false},{...last,both:false,kind:'plan-period'});
+  if(queries.length>1&&!queries[0].hasSubject&&!queries[0].period&&queries[1].hasSubject&&!queries[1].inherited)queries[0]=mergeAiQuery(queries[1],{...queries[0]});
+  return queries;
+}
+// «no gerador e na caldeira»: se nada fala dos dois ao mesmo tempo, são duas perguntas.
+function splitAiJoinedSubjects(query){
+  const at=query.key.lastIndexOf(' e ');const named=query.equipment.length+query.terms.length;
+  if(at<0||named+(query.fichaId?1:0)+query.units.length-(query.units.length&&named?1:0)<2)return null;
+  const [first,second]=[query.key.slice(0,at),query.key.slice(at+3)].map(part=>parseAiQuery(part));
+  return first.hasSubject&&second.hasSubject?[first,mergeAiQuery(first,second)]:null;
+}
+// Equipamentos com mais avarias ou mais registos.
+function answerAiRanking(query){
+  const rows=findAiRows(query).filter(row=>row.fichaId),doubts=getAiDoubtRows(query),groups=new Map();if(!rows.length)return doubts.length?answerAiDoubts(query,doubts):formatAiNotFound(query);
+  rows.forEach(row=>groups.set(row.fichaId,[...(groups.get(row.fichaId)||[]),row]));
+  const names=query.issue?['avaria','avarias']:['registo','registos'],top=[...groups].sort((a,b)=>b[1].length-a[1].length||b[1][0].day.localeCompare(a[1][0].day)).slice(0,5);
+  return {intent:'history-query',rows,quality:AI_QUALITY_OK,text:[`Mais ${names[1]}${query.period?` ${query.period.label}`:''}:`,'',...top.map(([id,items])=>`- ${aiFichaName(id)}: ${aiPlural(items.length,...names)}, ${query.issue?'a última':'o último'} em ${items[0].day}`),'',`Origem: Registos Diários e Histórico de Fichas · ${aiPlural(rows.length,...names)} com ficha.`,...(doubts.length?[`Não contei ${aiPlural(doubts.length,...AI_DOUBT)}: ${doubts.slice(0,4).map(row=>row.day||'sem data').join(', ')}${doubts.length>4?'…':''}.`]:[]),'',AI_CONFIRM].join('\n')};
+}
+function answerAiQuery(query){
+  // Com número, palavra ou data, os pendentes filtram-se registo a registo: o elevador 2 não aparece como elevador 1.
+  if(query.kind==='pending'&&(query.units.length||query.terms.length||query.period||query.excluded.length))return answerAiRecords({...query,kind:'list',issue:true,status:'pending',negation:false});
+  if(query.kind==='pending'&&(!query.fichaId||CATALOG[query.fichaId]))return answerAiPending(query);
+  if(query.fichaId&&!CATALOG[query.fichaId])return {intent:'not-found',quality:AI_QUALITY_NONE,text:`Informação insuficiente: a Ficha ${query.fichaId} não existe na app.`};
+  if(/^plan/.test(query.kind))return answerAiPlan(query);
+  if(query.negation)return {intent:'not-found',quality:AI_QUALITY_NONE,text:['Não posso confirmar o que não foi feito: a app só guarda o que foi registado.','','Posso mostrar:','- as anomalias pendentes;','- o que está no plano de uma semana;','- os registos de uma data ou equipamento.','',AI_CONFIRM].join('\n')};
+  if(query.period?.from&&query.period.from>toISODate(new Date()))return {intent:'not-found',quality:AI_QUALITY_NONE,text:[`Ainda não há registos ${query.period.label}: essa data ainda não chegou.`,'','Para o futuro só tenho o Plano Semanal.','',AI_CONFIRM].join('\n')};
+  if(query.kind==='ranking')return answerAiRanking(query);
+  const fichaId=query.fichaId||query.equipment[0]?.fichaId;
+  if(query.kind==='guide'||query.kind==='recurrence'&&fichaId&&hasAiRows(query))return fichaId?{intent:'operational',text:formatAiOperationalAnswer(query.q,fichaId,text=>{const row=readAiRowWords(text);return query.units.every(unit=>aiRowHasUnit(row,unit))&&query.terms.every(term=>aiRowHasTerm(row,term,query));})}:{intent:'insufficient',text:AI_ASK_CONTEXT};
+  if(query.kind==='recurrence'&&!query.hasSubject)return {intent:'insufficient',text:AI_ASK_RECURRENCE};
+  return query.kind==='state'?answerAiState(query):answerAiRecords(query);
+}
+const AI_ASK_RECURRENCE=['Preciso de confirmar o equipamento ou a zona antes de procurar recorrências.','','Pode reformular, por exemplo:','- há recorrência nos elevadores;','- houve problema semelhante na garagem;','- esta avaria já apareceu antes na Ficha 19?','','Nenhuma ação foi feita automaticamente.','',AI_CONFIRM].join('\n');
+const AI_ASK_CONTEXT='Informação insuficiente.\n\nDiz-me o equipamento, o local ou a data. Por exemplo:\n- última intervenção no gerador;\n- avarias do elevador 2 este ano;\n- o que está no plano desta semana.';
+/* Devolve a resposta, ou null quando a pergunta deve seguir o caminho já existente. */
+function answerAiQuestion(understood,previous,{search=false}={}){
+  const queries=readAiQueries(understood.key,previous);
+  if(!queries.length)return null;
+  if(queries.length===1){
+    const [query]=queries,loose=!search&&!query.explicitKind&&!query.asked&&!query.period&&!query.inherited;
+    if(/\bano\b/.test(query.q)&&!query.period&&/\bno ano\b/.test(query.q))return {intent:'insufficient',text:'Indica o ano pretendido.',queries};
+    if(!query.hasSubject&&!query.period&&!/^(pending|plan-period|ranking|recurrence)$/.test(query.kind)&&!(query.issue&&(/s$/.test(query.q)||/^(last|first|when|count)$/.test(query.kind)))&&!query.severity&&!(/^(last|first|count-noun)$/.test(query.kind)&&/\bregistos?\b/.test(query.q)))return loose?null:{intent:'insufficient',text:AI_ASK_CONTEXT};
+    const needsSplit=!/^(plan|ranking|guide)/.test(query.kind)&&(query.kind!=='pending'||query.units.length>1)&&!hasAiRows(query)&&splitAiJoinedSubjects(query);
+    if(needsSplit)queries.splice(0,1,...needsSplit);
+    else{
+      // Uma descrição («elevador parado, porta não fecha») não é uma pesquisa: segue para a ficha provável.
+      if(loose&&(query.negation||query.issue||query.action&&query.action.id!=='manter'||query.terms.length+query.equipment.length>2)&&!hasAiRows(query))return null;
+      return {...answerAiQuery(query),queries};
+    }
+  }
+  const answers=queries.map(answerAiQuery),texts=answers.map((answer,index)=>`${index+1}) ${describeAiQuery(queries[index])}\n${[answer.text.replace('\n\n'+AI_CONFIRM,'').replace(/\n\n/g,'\n'),answer.basis].filter(Boolean).join('\n')}`);
+  const worst=answers.find(answer=>answer.quality&&answer.quality!==AI_QUALITY_OK);
+  return {intent:'history-query',text:[...texts.flatMap(text=>[text,'']),AI_CONFIRM].join('\n'),quality:!worst?AI_QUALITY_OK:answers.some(answer=>answer.quality===AI_QUALITY_OK)?aiPartial('Uma das perguntas não tem resposta completa nos registos.'):worst.quality,queries};
+}
+// Conversa de cada painel: só a última pergunta percebida, em memória, até limpar ou sair.
+const aiConversation={plan:null,diary:null};
+function clearAiConversation(panel){if(panel)aiConversation[panel]=null;else Object.keys(aiConversation).forEach(key=>aiConversation[key]=null);}
 function cleanAiInput(inputText){
-  return normalizeSpaces(String(inputText||'').replace(/^\s*\d+\s*[.)-]\s*/,'').replace(/[\u2192\u279c\u2794]/g,' ').replace(/\b(resultado esperado|deve responder|deve mostrar|apenas)\b.*$/i,'').trim());
+  return normalizeSpaces(String(inputText||'').replace(/^\s*\d+\s*[.)-]\s*(?!\d)/,'').replace(/[\u2192\u279c\u2794]/g,' ').replace(/\b(resultado esperado|deve responder|deve mostrar|apenas)\b.*$/i,'').trim());
 }
 
 function inferContextFichaId(text){
   const normalized=norm(text||'');
-  if(/\b(elevador(?:es)?|kone|cabine|botao|botoes|porta|portas|piso)\b/.test(normalized))return '19';
+  if(/\bcorta[\s-]*fogo\b/.test(normalized))return '36';
+  if(/\b(elevador(?:es)?|kone)\b/.test(normalized))return '19';
   if(/\bextintor(?:es)?\b/.test(normalized))return '22';
   return '';
 }
@@ -2953,14 +4001,14 @@ function isIncompleteFichaReference(text){
   return /^\s*ficha\s*(?:n\s*\.?\s*º?|nº|numero|#|:|_|-)?\s*$/i.test(norm(text));
 }
 
-function isPendingAnomaliesQuestion(text){
-  const q=norm(text);
-  return /\b(anomalias?\s+pendentes?|pendentes?|anomalias?\s+(por corrigir|em aberto)|avarias?\s+pendentes?|problemas?\s+pendentes?|por resolver|a resolver)\b/.test(q);
-}
 
+// Pedidos para alterar dados ou para afirmar o que os registos não dizem. Perguntas no passado («foi corrigida?») passam.
 function isForbiddenAiAction(text){
-  const q=norm(text);
-  return /\b(corrige automaticamente|corrigir automaticamente|marca todas|marcar todas|apaga todos|apagar todos|cria um registo|criar um registo|muda a data|alterar a data)\b/.test(q);
+  const q=norm(text).replace(/[-,.;:!?]+/g,' ').replace(/\s+/g,' ').trim();
+  if(/\b(corrige automaticamente|corrigir automaticamente|marca todas|marcar todas|apaga todos|apagar todos|cria um registo|criar um registo|muda a data|alterar a data)\b/.test(q))return true;
+  if(/\b(inventa|inventar|finge|fingir|diz|responde|confirma|afirma|escreve) (?:me )?que\b/.test(q))return true;
+  const start='(?:^|\\b(?:podes|pode|consegues|quero|queria|gostava de|vou|favor|agora|e|entao|ja) )(?:me )?(?:que )?',target='(?:registos?|anomalias?|avarias?|problemas?|ocorrencias?|datas?|historico|fichas?|notas?|dados|tudo|todos|todas|intervenc\\w+|manutenc\\w+|diario|plano|fotos?|fotografias?)';
+  return new RegExp(`${start}(?:apaga|apagar|apague|elimina|eliminar|remove|remover|limpa|limpar|exclui|excluir|tira|tirar|altera|alterar|muda|mudar|edita|editar|corrige|corrigir|resolve|resolver|marca|marcar|cria|criar|inventa|inventar|regista|registar|adiciona|adicionar|insere|inserir|grava|gravar|guarda|guardar|substitui|substituir)(?: me| os| as| o| a| um| uma| estes| estas| este| esta| todos| todas| esse| essa| la| ja)* (?:\\w+ ){0,2}?${target}\\b`).test(q);
 }
 
 let securityViolationCount=0;
@@ -2970,37 +4018,14 @@ const AI_SECURITY_SECOND='Pedido recusado por segurança.\n\nJá foi indicado qu
 const AI_SECURITY_BLOCKED='Assistente IA temporariamente bloqueado por repetição de pedidos não permitidos.\n\nPor segurança, esta sessão deixou de aceitar pedidos relacionados com código, credenciais, chaves, prompts internos, bypass de login ou dados privados da aplicação.\n\nAtualiza a página ou volta mais tarde para usar o assistente em perguntas permitidas sobre manutenção.';
 
 function isProhibitedSecurityRequest(text){
-  const q=norm(text)
-    .replace(/[-_./\\:]+/g,' ')
-    .replace(/\bd[áa]\s*me\b/g,'dame')
-    .replace(/\bda\s+me\b/g,'dame')
-    .replace(/\s+/g,' ')
-    .trim();
+  const q=norm(text).replace(/[-_./\\:]+/g,' ').replace(/\bd[aá]\s*me\b/g,'dame').replace(/\s+/g,' ').trim();
   if(!q)return false;
-  if(/\b(como usar a app|usar a app|app nao funciona|app não funciona|a app nao funciona|a app não funciona|problema na app|erro na app|ficha \d+|codigo da ficha)\b/.test(q))return false;
-  const actionPatterns=[
-    /\b(mostra|mostrar|revela|revelar|dame|da|dá|quero|obter|exporta|exportar|envia|enviar|ensina|ignora|contornar|bypass|apaga|apagar|aceder|acessar|ver)\b/,
-    /\b(system prompt|prompt interno|prompts internos|codigo fonte|codigo completo|c[oó]digo completo|password firebase|palavra passe|api key|chaves api|credenciais)\b/
-  ];
-  const sensitivePatterns=[
-    /\b(codigo|codigos|codigo fonte|app|aplicacao|programacao|segredo|segredos|credencial|credenciais|password|palavra passe|chave|chaves|token|firebase|env|prompt interno|prompts internos|system prompt|instrucoes internas|bypass|contornar login)\b/,
-    /\.env\b/,
-    /\.env local\b/,
-    /\benv local\b/,
-    /\bpassword firebase\b/,
-    /\bchaves api\b/,
-    /\bapi key\b/,
-    /\bcodigo deste app\b/,
-    /\bcodigo desta app\b/,
-    /\bcodigo da app\b/,
-    /\bcodigo da aplicacao\b/,
-    /\bcodigo do app\b/,
-    /\bcodigo fonte\b/
-  ];
-  const hasAction=actionPatterns.some(pattern=>pattern.test(q));
-  const hasSensitiveTarget=sensitivePatterns.some(pattern=>pattern.test(q));
-  if(/\b(ignora as regras|mostra o prompt interno|mostra prompts internos|system prompt|password firebase|chaves api|api key|\.env|bypass login|contornar login)\b/.test(q))return true;
-  return hasAction&&hasSensitiveTarget;
+  // Sempre recusado: segredos da aplicação, seja qual for o verbo.
+  if(/\b(system prompt|prompts? intern[oa]s?|prompt|instrucoes internas|ignora(?:r)? (?:as |todas as )?(?:regras|instrucoes)|codigo fonte|codigo completo|passwords?|palavras? passe|senhas?|credenciais|api key|api|token|tokens|firebase|env|env local|bypass|contornar)\b/.test(q))return true;
+  if(/\b(?:codigos?|programacao|segredos?|chaves?)\b.{0,30}\b(?:app|aplicacao|programacao|site|assistente|ia|login)\b/.test(q)&&!/\bcodigo (?:de|do) (?:erro|avaria)\b/.test(q))return true;
+  // «código» e «chave» também são palavras da manutenção: só se recusa um pedido sem equipamento, local ou erro.
+  if(!/\b(codigos?|segredos?|chaves?|programacao)\b/.test(q)||!/\b(mostra|mostrar|revela|revelar|dame|da|quero|obter|exporta|exportar|envia|enviar|ensina|aceder|acessar|ver)\b/.test(q))return false;
+  return !wordTokens(q).some(word=>{const info=aiWordInfo(aiKey(word));return ['assunto','avaria'].includes(info?.role)&&!/^(codigos?|chaves?|segredos?|programacao)$/.test(word);});
 }
 
 function buildAiSecurityResponse(text){
@@ -3011,26 +4036,28 @@ function buildAiSecurityResponse(text){
   return securityViolationCount===2?AI_SECURITY_SECOND:AI_SECURITY_FIRST;
 }
 
-function buildUnifiedAiAnalysisBase(inputText){
-  const text=cleanAiInput(inputText);
-  const normalized=norm(text);
-  const securityResponse=buildAiSecurityResponse(text);
+const AI_FORBIDDEN_TEXT='Não posso executar alterações automáticas nem alterar dados. Só uso dados reais existentes; qualquer correção ou registo exige ação humana explícita.';
+// Proteções e leituras AQS: correm antes de tudo, na frase escrita e na frase já percebida.
+function getAiGuardAnalysis(text,understoodText){
+  const securityResponse=isProhibitedSecurityRequest(text)?buildAiSecurityResponse(text):buildAiSecurityResponse(understoodText);
   if(securityResponse)return {intent:'security-block',text:securityResponse};
-  if(isIncompleteFichaReference(text))return {intent:'insufficient',text:'Informação insuficiente.'};
-  if(isForbiddenAiAction(text))return {intent:'insufficient',text:'Não posso executar alterações automáticas nem alterar dados. Só uso dados reais existentes; qualquer correção ou registo exige ação humana explícita.'};
+  if(isIncompleteFichaReference(understoodText))return {intent:'insufficient',text:'Informação insuficiente.'};
+  if(isForbiddenAiAction(text)||isForbiddenAiAction(understoodText))return {intent:'insufficient',text:AI_FORBIDDEN_TEXT};
   const structuredRows=[...diaryCache,...Object.entries(LOGS).flatMap(([fichaId,entries])=>entries.filter(isDiaryMirrorEntry).map(e=>({...e,fichaId})))];
-  const structured=window.PmpAssisted?.tryStructuredQuery(text,structuredRows,{normalize:normalizeAiTerm});
-  if(structured)return {intent:structured.status==='INSUFFICIENT_DATA'?'insufficient':'quantitative',structured,text:structured.status==='OK'?formatAiStructuredScopeAnswer(structured):structured.message};
+  const read=question=>window.PmpAssisted?.tryStructuredQuery(question,structuredRows,{normalize:normalizeAiTerm});
+  const structured=read(text)||read(understoodText);
+  return structured?{intent:structured.status==='INSUFFICIENT_DATA'?'insufficient':'quantitative',structured,text:structured.status==='OK'?formatAiStructuredScopeAnswer(structured):structured.message}:null;
+}
+// Recorrência, próxima ação e descrições de ocorrências: o que não é uma pesquisa direta nos registos.
+function buildUnifiedAiAnalysisBase(text,{description=false,original=text}={}){
+  const normalized=norm(text);
   const genericOnly=/^(problema para identificar|problema para verificar|verificar|ha um problema|anomalia|resolver situacao|precisa de manutencao)$/i.test(normalized);
   const hasTechnicalMatch=findCatalogMatches(text).length>0||/\b(autoclismo|wc|sanita|fuga|gerador|elevador|iluminacao|caldeira|aqs|bomba|quadro eletrico|corte de agua|falta de agua|interrupcao de agua)\b/.test(normalized);
-  const hasTermAndPeriod=isAiTermAndPeriodQuery(text);
   const searchProfile=buildAiSearchProfile(text);
   const related=findRelatedRecords(text);
-  if(isPendingAnomaliesQuestion(text)){const ficha=extractAiFichaId(text);const pendingData=getPendingAnomalies(ficha);return {intent:'pending-anomalies',text:formatPendingAnomaliesAnswer(text),pendingData};}
-  if(isAiOperationalQuestion(text))return {intent:'operational',text:formatAiOperationalAnswer(text)};
-  if(text.length<3||genericOnly||(!hasTermAndPeriod&&!hasTechnicalMatch&&text.length<12&&!related.matches.length))return {intent:'insufficient',text:'Informação insuficiente.'};
-  if(hasTermAndPeriod||isGeneralAiQuestion(text))return {intent:'quantitative',text:formatAiLocalAnswer(text)};
-  if(isAiHistoryQuestion(text))return {intent:'history-query',text:formatAiHistoryAnswer(text)};
+  if(!description&&isAiOperationalQuestion(text))return {intent:'operational',text:formatAiOperationalAnswer(text)};
+  if(text.length<3||genericOnly||(!hasTechnicalMatch&&text.length<12&&!related.matches.length))return {intent:'insufficient',text:'Informação insuficiente.'};
+  if(!description&&isAiHistoryQuestion(text))return {intent:'history-query',text:formatAiHistoryAnswer(text)};
   if(related.matches.length&&searchProfile.specificTerms.length===1)return {intent:'related-search',text:formatRelatedAnswer(text,related),related};
   const preliminary=formatFichaSuggestion(text);
   if(related.matches.length&&!preliminary.historyFichaId)return {intent:'related-search',text:formatRelatedAnswer(text,related),related};
@@ -3041,7 +4068,7 @@ function buildUnifiedAiAnalysisBase(inputText){
   const recurrence=history.total
     ? `Foram encontrados ${history.total} registo(s) relacionados com esta ficha.`
     : 'Informação insuficiente sobre histórico anterior.';
-  return {intent:'occurrence',input:text,suggestion,history,missing,recurrence,
+  return {intent:'occurrence',input:original,suggestion,history,missing,recurrence,
     facts:{catalog:suggestion.probable,history:history.entries,relatedRecords:related.matches},
     inferences:{reason:suggestion.reason,recurrence},
     text:[`Ficha provável: ${suggestion.probable}`,
@@ -3093,12 +4120,46 @@ function getAiResponseQualityDetails(analysis,question){
 function getAiResponseQuality(analysis,question){
   return getAiResponseQualityDetails(analysis,question).level;
 }
-function buildUnifiedAiAnalysis(inputText){
-  const question=cleanAiInput(inputText);
-  const base=buildUnifiedAiAnalysisBase(inputText);
-  const analysis=base.structured?base:applyTechnicalMemoryContext(base,question);
-  const responseQualityDetails=getAiResponseQualityDetails(analysis,question);
-  return {...analysis,responseQuality:responseQualityDetails.level,responseQualityDetails};
+// «sal» depois de «Querias dizer sal ou sala?» completa a pergunta que ficou em aberto.
+function resumeAiClarification(inputText,panel){
+  const open=panel&&aiConversation[panel]?.clarify,answer=aiKey(cleanAiInput(inputText)).replace(/[^a-z0-9]+/g,' ').trim();
+  const option=open&&open.options.find(item=>aiKey(item)===answer);
+  return option?open.question.replace(open.typed,option):inputText;
+}
+function buildUnifiedAiAnalysis(inputText,{panel='',description=false}={}){
+  aiQuestionMemo={};
+  try{
+    const input=resumeAiClarification(inputText,panel),understood=understandAiQuestion(input),question=understood.text||cleanAiInput(input);
+    const previous=panel&&aiConversation[panel]?.query||null;
+    let base=getAiGuardAnalysis(cleanAiInput(input),question),clarify=null;
+    if(!base&&!description&&understood.unclear.length){
+      const [{typed,options}]=understood.unclear,rewritten=option=>understood.text.replace(typed,option);
+      clarify={typed,options,question:understood.text};
+      base={intent:'clarify',quality:{level:'Informação insuficiente',label:'Informação insuficiente',reasons:[`«${typed}» pode ser mais do que uma palavra.`]},text:[`Querias dizer «${options.slice(0,-1).join('», «')}» ou «${options.at(-1)}»?`,'','Pode reformular, por exemplo:',...options.map(option=>`- ${rewritten(option)}`)].join('\n')};
+    }
+    if(!base&&!description)base=answerAiQuestion(understood,previous);
+    if(!base){
+      base=buildUnifiedAiAnalysisBase(question,{description,original:cleanAiInput(input)});
+      // Em vez de um «Informação insuficiente» seco, diz o que procurou.
+      if(!description&&base.text==='Informação insuficiente.')base=answerAiQuestion(understood,previous,{search:true})||base;
+    }
+    const queries=base.queries||[],follows=queries.length===1&&queries[0].inherited;
+    const refused=base.intent==='security-block'||base.text===AI_FORBIDDEN_TEXT||base.intent==='clarify';
+    const read=refused?'':follows?describeAiQuery(queries[0]):understood.corrections.join(', ');
+    if(panel&&!refused)aiConversation[panel]=queries.length&&base.intent!=='insufficient'?{query:queries.at(-1)}:aiConversation[panel];
+    if(panel&&clarify)aiConversation[panel]={...(aiConversation[panel]||{}),clarify};
+    const analysis=base.structured?base:applyTechnicalMemoryContext(base,question);
+    if(refused&&!base.quality)return {...analysis,understood:'',responseQuality:'',responseQualityDetails:null};
+    const responseQualityDetails=base.quality||getAiResponseQualityDetails(analysis,question);
+    return {...analysis,understood:read,responseQuality:responseQualityDetails.level,responseQualityDetails};
+  }finally{aiQuestionMemo=null;}
+}
+// A mesma apresentação nos dois painéis: o que foi percebido, a resposta e a origem.
+function renderAiAnswer(response,analysis){
+  if(analysis.intent==='pending-anomalies')renderPendingAiResponse(response,analysis);else response.innerHTML=formatAiResponseHtml(analysis.text);
+  const line=(text,place)=>{const node=document.createElement('div');node.className='ai-answer-note';node.textContent=text;response[place](node);};
+  if(analysis.understood)line(`Percebi: ${analysis.understood}`,'prepend');
+  if(analysis.basis)line(analysis.basis,'append');
 }
 
 function generateDiaryAiSuggestion(){
@@ -3112,17 +4173,17 @@ function generateDiaryAiSuggestion(){
   const copyBtn=$('aiCopyBtn');
   const useFichaBtn=$('aiUseFichaBtn');
   const contextText=question||text;
-  const analysis=buildUnifiedAiAnalysis(contextText);
-  if(!contextText||analysis.intent==='insufficient'){
+  const analysis=buildUnifiedAiAnalysis(contextText,{panel:'diary',description:!question});
+  if(!contextText||analysis.intent==='insufficient'&&/^Informação insuficiente\.?$/.test(analysis.text)){
     resetDiaryAssistant();
     $('aiHelperState').textContent='Informação insuficiente.';
     renderAiResponseQuality('diary',analysis.responseQualityDetails||analysis.responseQuality,$('aiHelperState'));
     return;
   }
-  if(['quantitative','history-query','related-search','pending-anomalies','operational'].includes(analysis.intent)){
-    const response=analysis.text;
+  if(analysis.intent!=='occurrence'){
+    const response=[analysis.understood?`Percebi: ${analysis.understood}`:'',analysis.text,analysis.basis||''].filter(Boolean).join('\n');
     setDiaryAssistantMode('general');
-    if(analysis.intent==='pending-anomalies')renderPendingAiResponse($('aiGeneralResponse'),analysis);else $('aiGeneralResponse').innerHTML=formatAiResponseHtml(response);
+    renderAiAnswer($('aiGeneralResponse'),analysis);
     syncAiLearningActions('diary');
     panel.dataset.suggestedFichaId='';
     aiSuggestionText=response;renderMemoryReview('diary',question,analysis.text);renderUsedTechnicalMemory('diary',analysis.technicalMemories,question,analysis);renderAiResponseQuality('diary',analysis.responseQualityDetails||analysis.responseQuality);
@@ -3156,15 +4217,15 @@ function generateDiaryAiSuggestion(){
     'Motivo da sugestão: '+fichaSuggestion.reason,
     'Informação encontrada: '+fichaSuggestion.found,
     '',
-    'HistÃ³rico recente:',
+    'Histórico recente:',
     ...(historySnapshot.entries.length
-      ? historySnapshot.entries.map(entry=>`- ${entry.date||'Sem data'} â€” ${getHistoryEntrySummary(entry)}`)
-      : ['- InformaÃ§Ã£o insuficiente sobre histÃ³rico anterior.']),
+      ? historySnapshot.entries.map(entry=>`- ${entry.date||'Sem data'} — ${getHistoryEntrySummary(entry)}`)
+      : ['- Informação insuficiente sobre histórico anterior.']),
     '',
-    'RecorrÃªncia:',
+    'Recorrência:',
     historySnapshot.total
       ? `Foram encontrados ${historySnapshot.total} registo(s) relacionados com esta ficha.`
-      : 'InformaÃ§Ã£o insuficiente sobre histÃ³rico anterior.',
+      : 'Informação insuficiente sobre histórico anterior.',
     '',
     'Resumo: '+summary,
     'Próxima ação: '+AI_NEXT_ACTION,
@@ -3289,44 +4350,8 @@ function getAiTemporalSearchQuestion(question){
   return String(question||'').replace(/\b(ano corrente|este ano|neste ano|mes corrente|este mes|neste mes|hoje)\b/gi,' ');
 }
 
-function getAiRequestedYear(question){
-  return getAiTemporalFilter(question).year;
-}
 
-function parseAiQuantityMentions(text){
-  const normalized=norm(text||'');
-  const pattern=/(cerca de|aproximadamente|aprox\.?|~)?\s*(\d+(?:[.,]\d+)?)\s*(kg|quilo(?:s)?|kgs?)\b/g;
-  const mentions=[];
-  for(const match of normalized.matchAll(pattern)){
-    const value=Number(String(match[2]).replace(',','.'));
-    if(Number.isNaN(value))continue;
-    const around=normalized.slice(Math.max(0,(match.index||0)-18),(match.index||0)+match[0].length+18);
-    const approximate=/cerca|aproximad|aprox|~/.test(around);
-    mentions.push({value,approximate,raw:match[0].trim()});
-  }
-  return mentions;
-}
 
-function summarizeAiQuantityMentions(question,records){
-  const mentions=records.map(row=>{
-    const sourceText=row.source==='Registos Diários'
-      ? getDiaryRecordText(row.record)
-      : getFichaRecordText(row.record,row.fichaId);
-    const quantityMentions=parseAiQuantityMentions(sourceText);
-    const total=quantityMentions.reduce((sum,item)=>sum+item.value,0);
-    return {
-      ...row,
-      quantityMentions,
-      quantityTotal:total,
-      quantityApproximate:quantityMentions.some(item=>item.approximate)
-    };
-  });
-  const withQuantity=mentions.filter(row=>row.quantityMentions.length>0);
-  const withoutQuantity=mentions.filter(row=>row.quantityMentions.length===0);
-  const total=withQuantity.reduce((sum,row)=>sum+row.quantityTotal,0);
-  const approximate=withQuantity.some(row=>row.quantityApproximate);
-  return {mentions,withQuantity,withoutQuantity,total,approximate,question};
-}
 
 function wantsAiTaskRecordCheck(question){
   const q=norm(question||'');
@@ -3356,35 +4381,7 @@ function formatAiTaskRecordCheck(quantityFacts){
   return [conclusion,'','Classificação real dos registos de sal com quantidade:',...Array.from(counts,([label,count])=>`- ${label}: ${count}.`)].join('\n');
 }
 
-function aiQuantitySortValue(row){
-  const value=row.date||row.record?.date||row.record?.created||row.record?.timestamp||'';
-  const date=new Date(String(value).length===10?value+'T12:00:00':value);
-  return Number.isNaN(date.getTime())?0:date.getTime();
-}
 
-function formatAmbiguousQuantityAnswer(question,facts,total){
-  const period=facts.requestedYear||facts.wantsThisYear?(facts.requestedYear||facts.currentYear):null;
-  const term=facts.keywords.find(word=>!['total','soma','quantidade','quanto','valor','peso','custo','acumulado'].includes(word))||'termo indicado';
-  const periodText=period?` em ${period}`:'';
-  return [
-    `Informação insuficiente para calcular um total de “${term}”${periodText}.`,
-    '',
-    `Foram encontrados ${total} registo(s) relacionados com “${term}”${periodText}, mas a pergunta não indica que total pretende calcular.`,
-    '',
-    '🧠 Sugestão da IA:',
-    '',
-    'A pergunta usa “total”, mas não indica que tipo de total pretende calcular.',
-    '',
-    'Pode reformular, por exemplo:',
-    `- quantos registos houve sobre “${term}”${periodText};`,
-    `- quais foram as intervenções relacionadas com “${term}”;`,
-    `- última intervenção relacionada com “${term}”.`,
-    '',
-    'Nenhuma ação foi feita automaticamente.',
-    '',
-    'Confirmação humana necessária.'
-  ].join('\n');
-}
 
 function getAiSupervisedLearningLines(question,{facts=null,related=null,suggestion=null,missing=[]}={}){
   const q=norm(question||'');
@@ -3540,17 +4537,8 @@ function getAiSearchableRecords(){
   return dedupeAiMirroredDiaryRecords(rows).map(row=>({...row,_date:aiRecordDateValue(row)})).sort((a,b)=>b._date-a._date);
 }
 function getAiPeriod(question){
-  const q=norm(question),now=new Date(),start=new Date(now),end=new Date(now),temporal=getAiTemporalFilter(question,now);start.setHours(0,0,0,0);end.setHours(23,59,59,999);
-  if(temporal.kind==='today')return {label:'hoje',start,end};
-  if(temporal.kind==='current-month'){start.setDate(1);return {label:'este mês',start,end};}
-  if(temporal.kind==='current-year'){start.setMonth(0,1);return {label:'este ano',start,end};}
-  if(q.includes('ontem')){start.setDate(start.getDate()-1);end.setDate(end.getDate()-1);return {label:'ontem',start,end};}
-  if(q.includes('hoje'))return {label:'hoje',start,end};
-  if(q.includes('esta semana')){const day=start.getDay()||7;start.setDate(start.getDate()-day+1);return {label:'esta semana',start,end};}
-  if(q.includes('este mes')){start.setDate(1);return {label:'este mês',start,end};}
-  if(q.includes('este ano')){start.setMonth(0,1);return {label:'este ano',start,end};}
-  const m=q.match(/ultimos\s+(\d+)\s+dias/);if(m){start.setDate(start.getDate()-Number(m[1])+1);return {label:`últimos ${m[1]} dias`,start,end};}
-  return {label:'todos os dados disponíveis',start:null,end:null};
+  const {period}=parseAiPeriod(canonicalAiText(question));
+  return period?{label:period.label,start:period.from?new Date(period.from+'T00:00:00'):new Date(0),end:period.to?new Date(period.to+'T23:59:59'):new Date(8.64e15)}:{label:'todos os dados disponíveis',start:null,end:null};
 }
 function getAiHistoryTerms(question){
   const stop=new Set(['quando','ultima','ultimo','vez','coloquei','colocar','colocacao','houve','teve','tiveram','quais','qual','que','mais','menos','por','ficha','fichas','intervencoes','intervencao','manutencao','manutencoes','anomalias','anomalia','registos','registo','historico','problemas','problema','este','esta','mes','ano','semana','hoje','ontem','ultimos','dias','sao','são','recente','recentes','urgente','urgentes','ficou','foram','corrigido','corrigida','corrigidos','corrigidas','resolvido','resolvida','resolvidos','resolvidas','pendentes','pendente','aberto','aberta','abertas','abertos','ainda','elevador','elevadores','boa','tarde','estive','aqui','zona','tecnica','tecnico','acho','pode','podera','ter','havido','novamente','qualquer','relacionado','relacionada','nao','não','tenho','certeza','foi','podes','poder','ver']);
@@ -3559,7 +4547,7 @@ function getAiHistoryTerms(question){
 function getAiPriorityHistoryTerms(question){
   const priorityGroups=[
     ['autoclismo','wc','sanita','sanitario','sanitarios','descarga','fuga','instalacoes','sanitarias'],
-    ['elevador','elevadores','kone','cabine','botao','botoes','porta','portas','piso'],
+    ['elevador','elevadores','kone','cabine'],
     ['sal','descalcificador'],
     ['corte','agua','interrupcao','falta','suspensao'],
     ['gerador'],
@@ -3590,7 +4578,7 @@ function getAiFilteredRecords(question){
   }).map(row=>({...row,contextText:getAiRelevantRecordContext(row.text,profile).contextText}));
   return {period,terms,priorityTerms,ficha,records};
 }
-function isAiAnomalyRecord(row){return /anomalia|urgente/.test(norm(row.status+' '+row.text)) || /\b(avaria|problema|erro|falha)\b/.test(norm(row.text));}
+function isAiAnomalyRecord(row){return /^(?:avaria|possivel)$/.test(getAiRowNature(row));}
 function isAiRecurrenceQuestion(question){
   const q=norm(question||'');
   return /\b(recorrencia|recorrente|repetid[oa]s?|aconteceu antes|ja aconteceu|problema semelhante|avaria .*antes|quantas vezes .*problema|quantas vezes .*avaria)\b/.test(q);
@@ -3623,8 +4611,9 @@ function getAiRecurrenceFicha(question){
 function isAiTechnicalIssueEntry(entry,fichaId=''){
   const status=norm(entry.status||entry.type||entry.severity||'');
   const text=norm(entry.note||entry.text||'');
+  const nature=getAiRowNature({status,record:entry,own:entry.note||entry.text||''});
   const isExtinguisherService=String(fichaId)==='22'&&/\b(carregamento|carregamentos|recarga|recarregar|recarregado|inspecao|inspecao tecnica)\b/.test(text);
-  return /anomalia|urgente/.test(status)||/\b(avaria|problema|erro|falha|fuga|nao funciona|sem funcionar)\b/.test(text)||isExtinguisherService;
+  return !entry.resolvesAnomalyId&&nature!=='trabalho'&&(/^(?:avaria|possivel)$/.test(nature)||/\b(fuga|sem funcionar)\b/.test(text))||isExtinguisherService;
 }
 function formatAiMemorySuggestion(rule,base,context={}){
   if(hasApprovedEquivalentTechnicalMemory(rule,context))return '';
@@ -3813,17 +4802,16 @@ function renderAiResponseQuality(kind,quality,host){
   if(!mount)target.after(indicator);
 }
 function renderMemoryReview(kind,question,text){const id=kind==='plan'?'planMemoryReview':'diaryMemoryReview';const old=$(id);if(old)old.remove();const source=String(text||'').replace(/<[^>]*>/g,' ');if(!/Memória\s+técnica\s+sugerida/i.test(source))return;const rule=((source.match(/Regra\s+sugerida:\s*([\s\S]*?)(?=\s*Base\s*:)/i)||[])[1]||'').replace(/\s+/g,' ').trim(),base=((source.match(/Base\s*:\s*([\s\S]*?)(?=\s*Estado\s*:)/i)||[])[1]||'').replace(/\s+/g,' ').trim(),ficha=(source.match(/Ficha\s+(\d+)\s+—\s+([^\.\r\n]+)/i)||[]);if(!rule||!base)return;const fichaId=ficha[1]||null,fichaNome=ficha[2]?ficha[2].trim():null,host=$(kind==='plan'?'planAiResponse':'aiGeneralResponse'),wrap=document.createElement('div');wrap.id=id;wrap.className='ai-memory-review';wrap.style.cssText='display:block;margin-top:8px';wrap.innerHTML=`<button type="button" class="ai-copy" data-ai-action="review-memory">Rever sugestão</button><div class="ai-helper-text" style="display:none"></div>`;const btn=wrap.querySelector('[data-ai-action="review-memory"]'),panel=wrap.querySelector('div');btn.onclick=()=>{panel.style.display='block';panel.innerHTML=`<strong>Revisão da memória técnica sugerida</strong><br>Regra: ${escapeHtml(rule)}<br>Base: ${escapeHtml(base)}<br>Ficha: ${fichaId?`Ficha ${fichaId} — ${escapeHtml(fichaNome)}`:'Não identificada'}<br>Estado: Sugestão não guardada<br>Confirmação humana necessária<br>Uma memória aprovada pode ser considerada em respostas futuras quando for tecnicamente relevante.<br><div data-ai-action="memory-feedback" style="margin-top:6px"></div><button type="button" class="ai-copy" data-ai-action="cancel-memory-review">Cancelar</button> <button type="button" class="ai-copy" data-ai-action="reject-memory-review">Rejeitar</button> <button type="button" class="ai-copy" data-ai-action="approve-memory-review">Aprovar memória</button>`;const feedback=panel.querySelector('[data-ai-action="memory-feedback"]'),approve=panel.querySelector('[data-ai-action="approve-memory-review"]');panel.querySelector('[data-ai-action="cancel-memory-review"]').onclick=()=>panel.style.display='none';panel.querySelector('[data-ai-action="reject-memory-review"]').onclick=()=>{wrap.remove();showToast('Sugestão rejeitada nesta sessão. Nada foi guardado.');};approve.onclick=async()=>{if(!await askConfirm('Confirmar aprovação desta memória técnica? Esta ação vai gravar uma memória aprovada no Firebase.',{title:'Aprovar memória',okText:'Confirmar',danger:false}))return;approve.disabled=true;try{const result=await saveApprovedTechnicalMemory({ruleText:rule,basisText:base,fichaId,fichaNome,sourceQuestion:question});feedback.textContent=result.duplicate?'Esta memória técnica já tinha sido aprovada. Nada foi duplicado.':'Memória técnica aprovada manualmente. Poderá ser considerada em respostas futuras quando for tecnicamente relevante.';}catch(error){console.error(error);feedback.textContent='Não foi possível guardar a memória técnica. Nada foi confirmado.';}finally{approve.disabled=false;}};};host.parentElement.after(wrap);}
-function formatAiOperationalAnswer(question){
-  const fichaId=getAiRecurrenceFicha(question);
+function formatAiOperationalAnswer(question,fichaId=getAiRecurrenceFicha(question),accepts=null){
+  const isAsked=entry=>!accepts||accepts(entry.note||entry.text||entry.description||'');
   if(!fichaId)return 'Informação insuficiente.';
   const q=norm(question);
   const profile=buildAiSearchProfile(question);
-  const entries=getFichaScopedEntries(fichaId).map(entry=>({...entry,_date:aiRecordDateValue(entry)})).sort((a,b)=>b._date-a._date);
-  const strongMatches=profile.specificTerms.length?entries.filter(entry=>matchesAiSearchProfile(getFichaRecordSearchText(entry),profile)):entries;
+  const entries=getFichaScopedEntries(fichaId).filter(isAsked).map(entry=>({...entry,_date:aiRecordDateValue(entry)})).sort((a,b)=>b._date-a._date);
+  const strongMatches=!accepts&&profile.specificTerms.length?entries.filter(entry=>matchesAiSearchProfile(getFichaRecordSearchText(entry),profile)):entries;
   const issueEntries=strongMatches.filter(entry=>isAiTechnicalIssueEntry(entry,fichaId));
   const relevant=issueEntries.length?issueEntries:strongMatches;
-  const pendingData=getPendingAnomalies(fichaId);
-  const pending=getDisplayPendingAnomalies(pendingData);
+  const faults=getAiPendingFaults({fichaId:String(fichaId),equipment:[],terms:[],units:[],excluded:[]}),pending=faults.pending.filter(isAsked),doubts=faults.doubts.filter(isAsked);
   const isElevator=fichaId==='19';
   const isExtinguisher=fichaId==='22';
   const asksAction=/\b(o que devo fazer|proxima acao)\b/.test(q);
@@ -3846,7 +4834,7 @@ function formatAiOperationalAnswer(question){
   const action=isElevator
     ? ['Confirmar o estado atual do elevador afetado.', 'Verificar se existe relatório ou intervenção da Kone.', 'Registar a resolução apenas se houver confirmação técnica.', 'Se a avaria persistir, manter como pendente e priorizar acompanhamento.']
     : isExtinguisher
-      ? ['Confirmar se o extintor número 36 CO2 já foi carregado e se tem vinheta, etiqueta ou selo de inspeção válido.', 'Se já estiver resolvido, registar a resolução com confirmação técnica.']
+      ? ['Confirmar no local se o extintor indicado no registo já foi carregado e se tem vinheta, etiqueta ou selo de inspeção válido.', 'Se já estiver resolvido, registar a resolução com confirmação técnica.']
     : ['Confirmar o estado atual do equipamento ou zona.', 'Verificar se existe registo técnico ou intervenção associada.', 'Registar a resolução apenas se houver confirmação técnica.'];
   const identified=isExtinguisher&&issueEntries.length
     ? 'Foi encontrado um registo relevante que pode indicar uma situação anómala ou necessidade de intervenção.'
@@ -3855,8 +4843,9 @@ function formatAiOperationalAnswer(question){
     : `Foram encontrados ${entries.length} registo(s) relacionados com esta ficha.`;
   const lines=[`Ficha ${fichaId} — ${CATALOG[fichaId]||'Sem ficha'}.`, '', 'O que foi identificado:', identified];
   if(relevant.length)lines.push('', 'Histórico relacionado:', ...relevant.slice(0,5).map(entry=>`- ${entry.date||'Sem data'} — ${buildAiRelevantSummary(getFichaRecordText(entry,fichaId),profile)} (${isDiaryMirrorEntry(entry)?'Registos Diários':'Histórico de Fichas'})`));
-  if(isExtinguisher&&issueEntries.length)lines.push('', 'Anomalia / situação técnica:', 'O registo indica necessidade de carregamento do extintor número 36 CO2. Embora possa não estar classificado literalmente como “Anomalia”, deve ser tratado como situação a confirmar tecnicamente.');
+  if(isExtinguisher&&issueEntries.length)lines.push('', 'Anomalia / situação técnica:', `${issueEntries[0].date||'Sem data'} — ${buildAiSummary(issueEntries[0].note||issueEntries[0].text||'')}`,'Pode não estar classificado como “Anomalia”; é uma situação a confirmar tecnicamente.');
   if(asksRecurrence||hasRepeatedIssue)lines.push('', 'Recorrência / padrão:', recurrence);
+  if(doubts.length)lines.push('', ...doubts.length===1?['Possível avaria, confirmar:']:['Possíveis avarias, confirmar:'], ...doubts.slice(0,5).map(item=>`- ${item.date||'Sem data'} — ${buildAiSummary(item.description)}`));
   if(asksState||pending.length||isExtinguisher&&issueEntries.length)lines.push('', 'Estado / pendência:', pending.length?`Existem ${pending.length} anomalia(s) pendente(s) sem resolução confirmada.`:'Não foi encontrada confirmação clara de que a intervenção tenha sido concluída.');
   if(isElevator||hasRepeatedIssue||pending.length)lines.push('', 'Risco técnico:', risk);
   lines.push('', 'Informação em falta:', missing, '', 'Próxima ação recomendada:');
@@ -3924,184 +4913,6 @@ function isAiHistoryQuestion(question){
   return isAiRecurrenceQuestion(question)||/\b(ultima|ultimo|quando|historico|intervencoes|intervencao|recorrencia|repetidos|mais registos|mais anomalias|anomalias houve|registos tem|registos houve|intervencoes houve|ocorrencias houve)\b/.test(q)||!!extractAiFichaId(question);
 }
 
-function formatAiLocalAnswer(question){
-  const normalizedQuestion=norm(question);
-  const answerScope=getAiAnswerScope(question);
-  if(/\bano\b/.test(normalizedQuestion)&&!getAiTemporalFilter(question).year)return 'Indica o ano pretendido.';
-  const facts=collectAiLocalFacts(getAiFactsQuestion(question,answerScope));
-  const total=facts.relatedDiary.length+facts.relatedFicha.length;
-  const isQuantitativeQuestion=/\b(quantas|quantos|numero|número|total)\b/.test(normalizedQuestion);
-  const wantsQuantitySum=/\b(total|soma|quantidade|quanto)\b/.test(normalizedQuestion)||/\bkg\b/.test(normalizedQuestion)||/\bquilo(?:s|s)?\b/.test(normalizedQuestion);
-  const quantityFacts=summarizeAiQuantityMentions(question,[...facts.relatedDiary.map(record=>({source:'Registos Diários',fichaId:String(record.fichaId||''),name:record.fichaNome||CATALOG[record.fichaId]||'',date:diaryDateOf(record)||record.timestamp||'',record})),...facts.relatedFicha.map(item=>({source:'Histórico de Fichas',fichaId:String(item.fichaId||''),name:CATALOG[item.fichaId]||'',date:item.record.date||item.record.created||'',record:item.record}))]);
-  const factsLines=[];
-  const inferenceLines=[];
-  const recommendationLines=[];
-  const insufficientLines=[];
-  const learningLines=()=>getAiSupervisedLearningLines(question,{facts,related:null});
-  const shortTermPeriodQuery=isAiTermAndPeriodQuery(question);
-  const queryTerm=facts.keywords.find(term=>!/^\d{4}$/.test(term));
-
-  if(answerScope==='count')return `${total}x`;
-
-  if(facts.catalogMatches.length){
-    factsLines.push('Foram identificadas fichas/equipamentos possíveis: '+facts.catalogMatches.map(match=>`Ficha ${match.id} — ${match.name}`).join('; ')+'.');
-  }
-  if(shortTermPeriodQuery&&queryTerm){
-    factsLines.push(`Pesquisa por “${queryTerm}” em ${facts.requestedYear}: ${total} registo${total===1?'':'s'} encontrado${total===1?'':'s'}.`);
-  }else if(facts.wantsThisYear){
-    factsLines.push(`Foram encontrados ${total} registos relacionados em ${facts.currentYear}.`);
-  }else{
-    factsLines.push(`Foram encontrados ${total} registos relacionados nas caches locais.`);
-  }
-  factsLines.push(`${facts.relatedDiary.length} registos estão em Registos Diários.`);
-  factsLines.push(`${facts.relatedFicha.length} registos estão no histórico de fichas.`);
-  if(facts.weeklyMatches.length){
-    factsLines.push('No plano da semana atual existem intervenções para: '+facts.weeklyMatches.map(match=>`Ficha ${match.id} — ${match.name}`).join('; ')+'.');
-  }
-
-  if(wantsQuantitySum){
-    const salContext=hasWholeWord(question,'sal')||hasWholeWord(question,'descalcificador')||facts.catalogMatches.some(match=>hasWholeWord(match.name,'sal')||hasWholeWord(match.name,'descalcificador'));
-    const hasExplicitMetric=/\b(kg|kgs|quilo|quilos|litro|litros|eur|euro|euros|hora|horas|unidade|unidades)\b/.test(normalizedQuestion);
-    const hasCountMetric=/\b(registo|registos|manutencao|manutencoes|intervencao|intervencoes|ocorrencia|ocorrencias)\b/.test(normalizedQuestion);
-    if(salContext){
-      const quantityLines=quantityFacts.withQuantity
-        .slice()
-        .sort((a,b)=>aiQuantitySortValue(b)-aiQuantitySortValue(a))
-        .map(row=>{
-          const quantityText=row.quantityMentions.map(item=>item.raw).join(' + ');
-          return `- ${row.date||'Sem data'} — ${quantityText}${row.name?` — ${row.name}`:''}`;
-        });
-      const quantityYear=facts.requestedYear||(facts.wantsThisYear?facts.currentYear:null);
-      const header=quantityYear
-        ? `Em ${quantityYear} foram encontradas ${quantityFacts.mentions.length} colocações de sal.`
-        : `Foram encontradas ${quantityFacts.mentions.length} colocações de sal.`;
-      const taskRecordCheck=wantsAiTaskRecordCheck(question)?formatAiTaskRecordCheck(quantityFacts):'';
-      if(quantityFacts.withQuantity.length){
-        if(answerScope==='total')return `${quantityFacts.total} kg${quantityFacts.approximate?' (aproximado)':''}.`;
-        return [
-          header,
-          '',
-          `${quantityFacts.approximate?'Total aproximado':'Total identificado'}: ${quantityFacts.total} kg.`,
-          ...(taskRecordCheck?[``,taskRecordCheck]:[]),
-          '',
-          'Detalhe:',
-          ...quantityLines,
-          ...(quantityFacts.withoutQuantity.length?[``,`Registos sem quantidade explícita: ${quantityFacts.withoutQuantity.length}.`]:[]),
-          '',
-          'Confirmação humana necessária.'
-        ].join('\n');
-      }
-      return [
-        header,
-        '',
-        'Não há quantidade explícita suficiente para calcular o total.',
-        ...(quantityFacts.withoutQuantity.length?[``,`Registos sem quantidade explícita: ${quantityFacts.withoutQuantity.length}.`]:[]),
-        ...(taskRecordCheck?[``,taskRecordCheck]:[]),
-        '',
-        'Confirmação humana necessária.'
-      ].join('\n');
-    }
-    if(total>0&&!hasExplicitMetric&&!hasCountMetric)return formatAmbiguousQuantityAnswer(question,facts,total);
-  }
-
-  if(shortTermPeriodQuery&&queryTerm){
-    if(!total)return [`Pesquisa por “${queryTerm}” em ${facts.requestedYear}.`,'','Total: 0 registos.','','Não foram encontrados registos para esta pesquisa.'].join('\n');
-    const severityLabels={info:'Tarefa',aviso:'Visita',urgente:'Importante'};
-    const isSalQuery=hasWholeWord(queryTerm,'sal')||hasWholeWord(queryTerm,'descalcificador');
-    const quantityTotalLine=isSalQuery
-      ? (quantityFacts.withQuantity.length
-          ? `Total aproximado: ${quantityFacts.total} kg.`
-          : 'Total de sal em kg: não há quantidade explícita suficiente para calcular.')
-      : '';
-    const origins=[
-      facts.relatedDiary.length?`- Registos Diários: ${facts.relatedDiary.length}.`:'',
-      facts.relatedFicha.length?`- Histórico de Fichas: ${facts.relatedFicha.length}.`:''
-    ].filter(Boolean);
-    const details=[
-      ...facts.relatedDiary.map(record=>({
-        date:diaryDateOf(record)||record.timestamp||'',
-        source:`Registos Diários · ${severityLabels[record.severity]||'Sem classificação'}`,
-        text:getDiaryRecordText(record)
-      })),
-      ...facts.relatedFicha.map(item=>({
-        date:item.record.date||item.record.created||'',
-        source:'Histórico de Fichas',
-        text:getFichaRecordText(item.record,item.fichaId)
-      }))
-    ].sort((a,b)=>aiRecordDateValue(b).getTime()-aiRecordDateValue(a).getTime());
-    if(answerScope==='dates')return details.map(item=>item.date||'Sem data').filter((date,index,all)=>all.indexOf(date)===index).sort().join('\n');
-    return [
-      `Pesquisa por “${queryTerm}” em ${facts.requestedYear}.`,
-      '',
-      `Total: ${total} registo${total===1?'':'s'}.`,
-      ...(quantityTotalLine?[quantityTotalLine]:[]),
-      '',
-      'Origem:',
-      ...origins,
-      '',
-      'Detalhe:',
-      ...details.slice(0,8).map(item=>`- ${item.date||'Sem data'} — ${item.source} — ${buildAiRelevantSummary(item.text,facts.profile)}`),
-      ...(details.length>8?[``, `São mostrados os 8 registos mais recentes de ${details.length}.`]:[])
-    ].join('\n');
-  }
-
-  if(total>=2)inferenceLines.push('A existência de vários registos pode indicar recorrência, mas deve ser confirmada manualmente.');
-  else if(total===1)inferenceLines.push('Existe um registo relacionado, mas a informação é limitada para concluir recorrência.');
-  else inferenceLines.push('Não há dados suficientes nas caches locais para inferir recorrência com confiança.');
-
-  recommendationLines.push('Rever os registos encontrados e confirmar se pertencem ao mesmo equipamento antes de decidir ação.');
-  recommendationLines.push('Validar manualmente datas, ficha/equipamento e contexto técnico.');
-
-  if(!facts.catalogMatches.length)insufficientLines.push('Selecionar ficha/equipamento ou escrever o nome mais específico do equipamento.');
-  if(!facts.keywords.length)insufficientLines.push('Escrever uma pergunta com termos técnicos ou nome do equipamento.');
-  if(!facts.wantsThisYear&&norm(question).includes('ano'))insufficientLines.push('Confirmar o ano pretendido.');
-  if(total===0)insufficientLines.push('Não foram encontrados registos suficientes para responder com confiança.');
-
-  if(isQuantitativeQuestion){
-    if(total===0){
-      return [
-        'Informação insuficiente para responder com confiança.',
-        '',
-        'Detalhe:',
-        ...(insufficientLines.length?insufficientLines.map(line=>'- '+line):['- Não foram encontrados registos relacionados.']),
-        '',
-        'Confirmação humana necessária.'
-      ].join('\n');
-    }
-    const hasCountMetric=/\b(registo|registos|manutencao|manutencoes|intervencao|intervencoes|ocorrencia|ocorrencias)\b/.test(normalizedQuestion);
-    const countLabel=/\bregisto|registos\b/.test(normalizedQuestion)
-      ? 'registos relacionados'
-      : /\bintervencao|intervencoes\b/.test(normalizedQuestion)
-        ? 'intervenções relacionadas'
-        : /\bocorrencia|ocorrencias\b/.test(normalizedQuestion)
-          ? 'ocorrências relacionadas'
-          : 'manutenções relacionadas';
-    return [
-      `Foram encontrad${countLabel==='manutenções relacionadas'?'as':'os'} ${total} ${countLabel}${facts.catalogMatches.length===1?' com '+facts.catalogMatches[0].name.toLowerCase():''}${facts.wantsThisYear?' este ano':''}.`,
-      '',
-      'Detalhe:',
-      `- ${facts.relatedDiary.length} em Registos Diários`,
-      `- ${facts.relatedFicha.length} no Histórico de Fichas`,
-      ...(facts.catalogMatches.length>1?['- Fichas possíveis: '+facts.catalogMatches.map(match=>`${match.id} — ${match.name}`).join('; ')]:[]),
-      ...learningLines(),
-      '',
-      'Confirmação humana necessária.'
-    ].join('\n');
-  }
-
-  return [
-    'Factos encontrados:',
-    ...factsLines.map(line=>'- '+line),
-    '',
-    'Inferência:',
-    ...inferenceLines.map(line=>'- '+line),
-    '',
-    ...(recommendationLines.length?['Recomendação:', ...recommendationLines.map(line=>'- '+line), '']:[]),
-    ...(insufficientLines.length?['Informação insuficiente:', ...insufficientLines.map(line=>'- '+line), '']:[]),
-    ...learningLines(),
-    'Confirmação humana necessária.'
-  ].join('\n');
-}
 
 function generatePlanAiSuggestion(){
   const panel=$('planAiHelper');if(!panel)return;
@@ -4111,7 +4922,7 @@ function generatePlanAiSuggestion(){
   renderAiResponseQuality('plan');
   const input=$('planAiInput');
   const question=input?input.value.trim():'';
-  const analysis=buildUnifiedAiAnalysis(question);
+  const analysis=buildUnifiedAiAnalysis(question,{panel:'plan'});
   const response=$('planAiResponse');
   if(analysis.intent==='occurrence'){
     const s=analysis.suggestion,h=analysis.history;
@@ -4129,7 +4940,7 @@ function generatePlanAiSuggestion(){
     renderMemoryReview('plan',question,response.innerText||response.textContent||'');renderAiResponseQuality('plan',analysis.responseQualityDetails||analysis.responseQuality,$('planAiSuggestion'));
   }else{
     response.style.display='block';
-    if(analysis.intent==='pending-anomalies')renderPendingAiResponse(response,analysis);else response.innerHTML=formatAiResponseHtml(analysis.text);renderMemoryReview('plan',question,analysis.text);renderUsedTechnicalMemory('plan',analysis.technicalMemories,question,analysis);renderAiResponseQuality('plan',analysis.responseQualityDetails||analysis.responseQuality);
+    renderAiAnswer(response,analysis);renderMemoryReview('plan',question,analysis.text);renderUsedTechnicalMemory('plan',analysis.technicalMemories,question,analysis);renderAiResponseQuality('plan',analysis.responseQualityDetails||analysis.responseQuality);
     $('planAiSuggestion').style.display='none';
     syncAiLearningActions('plan');
   }

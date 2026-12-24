@@ -1,6 +1,6 @@
 # PMP — Contexto de continuidade para Code / Claude Code / Codex
 
-Atualizado em 2026-12-23 (secção 11). Ler integralmente antes de intervir.
+Atualizado em 2026-12-24 (secção 13). Ler integralmente antes de intervir.
 Este documento transmite contexto e restrições; não autoriza trabalho novo,
 chamadas externas, alterações de dados, commit, push ou deploy por si só.
 O pedido atual do titular define o bloco a executar.
@@ -119,11 +119,13 @@ O código deteta duplicados e preserva o original.
 - Memória técnica exige confirmação; histórico real tem prioridade sobre memória.
 - Assistente responde só à intenção: contagem → «2x», quantidade → quantidade,
   datas → datas, detalhe apenas quando pedido. Não inventar valores em falta.
+  A origem (registos, ficha e datas) aparece numa linha própria (`basis`), fora de `text`.
 - «Ano corrente», «este ano», «neste ano», mês corrente e hoje usam o relógio
   atual, não um ano hardcoded. Fixar relógio nos testes que esperam 2026.
 - Separar ação principal de local/contexto. «Colocar sal na cozinha» não conta
   manutenção de cozinha sem evidência de colocação de sal.
-- Ausência/ambiguidade real → «Informação insuficiente» ou clarificação pertinente.
+- Ausência/ambiguidade real → «Não encontrei…» (diz o que procurou e em que período),
+  «Informação insuficiente» ou clarificação pertinente. Nunca apresentar ausência como zero.
 
 ## 5. PHOTO-AI e privacidade
 
@@ -217,6 +219,7 @@ Outras suites disponíveis no repositório, sem atribuir aqui um resultado P08:
 | `tests/diary-classification.test.js` | Classificação determinística do Diário. |
 | `tests/photo-ai-assisted-core.test.js` | Núcleo de validação e preparação dos dados ASSISTED. |
 | `tests/anomaly-dates-report.spec.js` | Resolução de anomalias, datas locais e relatório (Firebase simulado). |
+| `tests/ai-understanding.spec.js` | Compreensão do Assistente no `index.html` verdadeiro (Firebase simulado, dados fictícios em `tests/assistente/`). |
 
 Comandos úteis (confirmar ambiente e escopo antes de executar):
 
@@ -339,8 +342,81 @@ Origem: AUDIT-CODE-001 (relatório local, fora do Git), pontos 4 e 5.
   apanharem os botões do relatório.
 - **Validação local:** `tests/anomaly-dates-report.spec.js` 12/12 (9 falham na
   versão anterior); restantes suites locais sem regressões.
-  `auth-session-cleanup.spec.js` tem uma data fixa (22/09/2026) e falha 1/2 desde
-  que o registo passou os 7 dias; com data atual passa 2/2. Não foi alterado.
+  `auth-session-cleanup.spec.js` usa um registo de 22/09/2026 e falhava 1/2 desde que
+  passaram os 7 dias em que se pode editar. Em 2026-12-24 o relógio do teste ficou fixo
+  em 23/09/2026 (2/2). O prazo de 7 dias da app não mudou.
+
+## 13. Compreensão do Assistente — ASSISTENTE-001 (2026-12-24, Claude)
+
+**Estado: publicado em 2026-12-24**, com autorização do titular e depois de passarem todos os
+testes locais. As respostas não foram conferidas com registos reais nem no telemóvel.
+
+- **Uma só camada de compreensão** em `index.html`: `understandAiQuestion` corre antes
+  de qualquer deteção de intenção (abreviaturas, «n» = não/número, erros de escrita,
+  palavras coladas ou partidas, diminutivos, ditado, números por extenso). Uma regra
+  nova de escrita entra aqui e só aqui. `resolveAiStrongTerm` já só aceita a palavra exata.
+- **Correção de escrita:** `resolveAiTypo` corrige só com um candidato claro; com dois
+  próximos, `unclear` gera «Querias dizer «A» ou «B»?» com botões. Números nunca são
+  corrigidos. `AI_PLAIN_WORDS` são palavras correntes certas, só para não serem
+  «corrigidas»; as palavras já usadas nos registos também ficam protegidas.
+- **Consulta:** `parseAiQuery` → `answerAiQuestion`. Períodos em `parseAiPeriod` (único
+  leitor de datas), plano em `answerAiPlan`, seguimento em `mergeAiQuery`, duas perguntas
+  em `readAiQueries`. O que não é pesquisa (descrição de ocorrência, próxima ação) segue
+  para o caminho anterior, `buildUnifiedAiAnalysisBase`.
+- **Plano:** `AI_PLANS` junta `SCHEDULE_2026` e `SCHEDULE_2027`. Ao acrescentar o plano
+  de 2028, acrescentá-lo também aqui. A semana ISO 53 de 2026 responde «sem fichas previstas».
+- **Conversa:** `aiConversation` guarda só em memória a última pergunta percebida de cada
+  painel; Limpar e sair da sessão apagam-na.
+- **Proteções:** correm primeiro, na frase escrita e na frase percebida. «Código» e
+  «chave» só são recusados sem equipamento, local ou erro. Uma recusa não mostra qualidade.
+- **Erros da auditoria (secção 8) corrigidos:** texto fixo do extintor 36, «porta»
+  tratada como elevador, recusas de «código de erro» e «chave», letras estragadas ao copiar.
+- **Estado das avarias:** `getAiRowNature` diz se um registo é `avaria`, `possivel`,
+  `trabalho` ou nada, e `aiFaultState` se tem correção confirmada (`resolvesAnomalyId`).
+  Um registo que diga que algo falhou («não arrancou», «não funciona», «problemas no…»,
+  «erro», «disparou») é avaria, mesmo que também descreva trabalho ou uma visita
+  (`readAiFailure`). Se a frase também diz que se mexeu nisso («Reparação do portão, não
+  abria»), é `possivel`: mostra-se à parte como «possível avaria, confirmar» e nunca em
+  «só descreve um trabalho». «Reparação da anomalia…» é trabalho.
+  Só se diz «Nenhuma por corrigir» quando todas a têm; senão, «N sem correção confirmada».
+  «avarias», «estado», «avarias pendentes» e «próxima ação» usam as mesmas funções, por
+  isso o número é o mesmo. Inclui avarias sem ficha ou registadas como Tarefa/Visita, que
+  `getPendingAnomalies` (Plano e Histórico) não conta: aparecem sem o botão «Corrigir».
+  Um «Importante» que só descreve um trabalho não conta como avaria no Assistente, mas a
+  app continua a mostrá-lo como ANOMALIA; a resposta indica-o à parte. Numa ficha, o
+  estado «Anomalia» escolhido por uma pessoa conta sempre.
+- **Abreviaturas nos registos:** `expandAiShortForm` é a mesma regra para a pergunta e
+  para o texto guardado (`readAiRowWords`): subs/subst, bat, bot, maq, ilum, q/qto+número,
+  wc… Serve só para pesquisar; o registo mostra-se e guarda-se como foi escrito. «bot» é
+  botija ou botão conforme a palavra ao lado; sem ela, pergunta-se.
+- **Tipo de trabalho:** manutenção, reparação, teste, substituição e entrega
+  (`AI_WORK_TYPES`) mostram primeiro só os registos desse tipo e dizem quantos há de outro.
+  Se não houver nenhum, di-lo antes de mostrar outros. Trabalho anunciado («aguarda
+  reparação», «por substituir») não conta como feito (`isAiWorkAhead`), nem o que só foi
+  pedido, encomendado ou solicitado (`isAiOrdered`); uma encomenda que chegou é uma entrega.
+- **Somas:** `readAiSteps` divide o registo em passos (pontuação e «e») e `readAiItems` liga
+  cada quantidade à ação da sua frase: «substituição de 4 botijas, encomenda de 8» são 4
+  substituídas e 8 encomendadas. Sem ação na pergunta, `answerAiSum` mostra cada ação à
+  parte, sem as somar. Números de quartos, pisos ou equipamentos não são quantidades.
+- **Possível repetição:** `findAiRepeats` junta registos do mesmo dia com a mesma ação, o
+  mesmo material e a mesma quantidade. Conta todos e avisa: «26 botijas. Atenção: 17/06 tem
+  dois registos iguais de 8; se for a mesma entrega, são 18.» Nunca se escolhe em silêncio.
+- **«k» por «q»** no início da palavra (kuantas, kuando) resolve-se em `expandAiShortForm`.
+- **Medição (dados fictícios):** 258 perguntas em 44 famílias: 43 → 258. 30 perguntas
+  separadas, corridas só no fim: 3 → 27 à primeira; as 3 falhas foram corrigidas depois
+  (30/30). Os 3 padrões acima: 174 perguntas em 34 famílias (`padroes.js`); das 154 escritas
+  antes da correção, a versão anterior acertava 34. Avaria descrita com trabalho, somas e
+  repetição: 175 perguntas em 35 famílias (`frases.js`), 42 → 175; mais 99 frases de registo
+  e 77 somas soltas. Duas expectativas passaram de `trabalho` para `possivel`, por decisão do
+  titular («não fechava», «estava avariado»). Tempo com 200 registos: 235 → 56 ms
+  (mediana); com 1000: 813 → cerca de 135 ms.
+- **`tests/ai-regression.spec.js`:** 4 expectativas mudaram: «Não encontrei» conta como
+  ausência (2 casos), «Autoclismo» aceita a linha datada do registo, «ficha vinte» passa a
+  ser lida como Ficha 20 com «Percebi». Só foi corrido localmente com dados fictícios
+  (127/127), nunca contra o site.
+- **Limites conhecidos:** não interpreta feriados nem estações («no Natal»), não diz custos
+  nem quantidades que não estejam escritas, não confirma o que não foi feito, e uma palavra
+  rara e correta pode ser trocada por outra parecida (aparece sempre em «Percebi»).
 
 ## Prompt de arranque
 

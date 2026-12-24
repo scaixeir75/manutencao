@@ -119,6 +119,19 @@ Devem ser mantidas regressões para, pelo menos:
 - pedidos ambíguos;
 - ausência de dados e prevenção de invenções.
 
+## Compreensão por famílias (ASSISTENTE-001)
+
+- `tests/ai-understanding.spec.js` abre o `index.html` verdadeiro com Firebase simulado.
+- Cada família em `tests/assistente/familias.js` tem 5 ou mais formas da mesma pergunta e uma só resposta esperada.
+- `tests/assistente/padroes.js` segue o mesmo formato, com outros dados: estado das avarias, abreviaturas nos registos e tipo de trabalho.
+- `tests/assistente/frases.js`: avaria descrita com trabalho, ação certa nas somas e possível repetição. Tem também frases soltas de registo (`registos`) e somas com várias ações na mesma frase (`somas`).
+- Quem diz que algo falhou nunca aparece como «só descreve um trabalho»: é avaria ou «possível avaria, confirmar».
+- Um pedido, encomenda ou solicitação não é entrega nem substituição; cada quantidade é da ação da sua frase.
+- Registos iguais no mesmo dia contam-se todos, com aviso e com o total alternativo.
+- O número de avarias «sem correção confirmada» tem de ser igual ao de «avarias pendentes».
+- Um erro novo entra como família (padrão), não como frase solta.
+- Dados sempre fictícios (`tests/assistente/dados.js`); nunca copiar registos nem nomes reais de pessoas ou empresas.
+
 ## Regras para futuras correções
 
 - nunca corrigir apenas o exemplo isolado;

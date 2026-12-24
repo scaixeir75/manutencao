@@ -16,3 +16,7 @@ server/photo-ai-cloudflare/integration/.tmp/
 Downloads/
 database-debug.log
 tests/manual/photo-ai/
+Docs/Planos/
+output/
+.codex-attachments/
+frigorifico-medidas.png
