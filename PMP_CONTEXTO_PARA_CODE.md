@@ -1,6 +1,6 @@
 # PMP — Contexto de continuidade para Code / Claude Code / Codex
 
-Atualizado em 2026-12-24 (secção 13). Ler integralmente antes de intervir.
+Atualizado em 2026-12-24 (secção 14). Ler integralmente antes de intervir.
 Este documento transmite contexto e restrições; não autoriza trabalho novo,
 chamadas externas, alterações de dados, commit, push ou deploy por si só.
 O pedido atual do titular define o bloco a executar.
@@ -219,6 +219,8 @@ Outras suites disponíveis no repositório, sem atribuir aqui um resultado P08:
 | `tests/diary-classification.test.js` | Classificação determinística do Diário. |
 | `tests/photo-ai-assisted-core.test.js` | Núcleo de validação e preparação dos dados ASSISTED. |
 | `tests/anomaly-dates-report.spec.js` | Resolução de anomalias, datas locais e relatório (Firebase simulado). |
+| `tests/sem-rede/sem-rede.spec.js` | Registos por enviar, rascunhos e estado da ligação (servidor simulado fora da página). |
+| `tests/sem-rede/emulador.js` | O mesmo com SDK, regras e `sw.js` verdadeiros, em emuladores locais. Correr com `node tests/sem-rede/emulador.js`. |
 | `tests/ai-understanding.spec.js` | Compreensão do Assistente no `index.html` verdadeiro (Firebase simulado, dados fictícios em `tests/assistente/`). |
 
 Comandos úteis (confirmar ambiente e escopo antes de executar):
@@ -417,6 +419,52 @@ testes locais. As respostas não foram conferidas com registos reais nem no tele
 - **Limites conhecidos:** não interpreta feriados nem estações («no Natal»), não diz custos
   nem quantidades que não estejam escritas, não confirma o que não foi feito, e uma palavra
   rara e correta pode ser trocada por outra parecida (aparece sempre em «Percebi»).
+
+## 14. Registos sem rede — SEM-REDE-001 (2026-12-24, Claude)
+
+**Estado: publicado em 2026-12-24**, com autorização do titular e depois de passarem todos os
+testes locais. Não foi experimentado no telemóvel nem com registos reais. Tudo está em `index.html`, no bloco «SEM REDE».
+
+- **Fila «Por enviar»:** um registo novo (Diário, ficha, «Corrigir», folha da Ficha 44) passa
+  por `saveNewRecord`. Fica primeiro em IndexedDB (`pmp-local`, `outbox`) e só sai depois de o
+  servidor confirmar. O ID, a data e a hora são os do momento em que foi escrito.
+- **Nunca duplica:** `createOnServer` usa `runTransaction` e só cria se o registo não existir.
+  Se a resposta se perdeu, a repetição encontra-o e não lhe toca, mesmo que outro aparelho já o
+  tenha editado. Não trocar por `set`: apagaria essa edição. `saveDiaryCanonical` só ganhou a
+  opção `{create:true}`; as edições continuam com `set`.
+- **Resultados:** `sent`, `waiting` (sem rede), `refused` (motivo + tentar, copiar, eliminar).
+  Perante recusa de permissão, renova-se a sessão e tenta-se uma vez antes de a dar por recusada.
+- **Conta:** fila e rascunhos têm `uid`; outra conta não os vê nem envia. No ecrã de entrada
+  só aparece a quantidade. Ao sair com algo por enviar: ficar, guardar ou apagar (`confirmLogout`).
+  `clearLocalSession` corre dentro da limpeza P04.
+- **Rascunhos** (`drafts`): Diário com fotografias e ficha. Registo e rascunho trocam na mesma escrita.
+- **Estado:** `refreshSyncStatus` é o único sítio que decide o texto. «Sincronizado» exige
+  ligação (`.info/connected`), listas recebidas, nada por enviar e nenhuma escrita por confirmar.
+- **Sem espaço:** só diz que guardou se o servidor confirmar; senão avisa e o texto fica no ecrã.
+- **Atualização da app:** espera se houver edição ou folha aberta, ou escrita por confirmar
+  (`prepareAppReload`). `sw.js`, regras Firebase, 7 dias e limites das fotos não mudaram.
+- **Cópias nas fichas:** `syncDiaryEntriesToFichaHistory` espera pelos diários e pelas fichas.
+  Antes, ao abrir, podia comparar com a lista das fichas ainda vazia e reescrever as cópias todas.
+- **Assistente:** `splitAiGluedNumbers` separa «8bot», «6lâmpadas», «2x botijas» («25kg» fica
+  igual). Havia uma segunda causa: sem vírgula nem «e», a segunda ação ficava dentro do pedido;
+  `isAiOrdered` agora separa-a se cada uma tiver a sua quantidade. «8 para substituição de 4»
+  continua a ser só pedido.
+- **Testes existentes adaptados, sem baixar a exigência:** 4 listeners em vez de 3 (o novo é o da
+  ligação), `runTransaction` no Firebase simulado, e espera pelo registo em `photo-limits`. Em
+  `auth-session-cleanup` a simulação passou a entregar a lista completa a quem a escuta, como o
+  Firebase verdadeiro (antes entregava só o registo gravado, e a reconciliação nunca acabava). O
+  teste corrigido também passa na versão anterior da app.
+- **Validação:** versão final de `index.html`: `sem-rede.spec.js` 21/21, `emulador.js` 11/11, `ai-understanding`
+  23/23, sessão, cópias, fotos, XSS, ASSISTED e anomalias 39/39, mobile, desempenho e backtest 8/8,
+  `photo-ai` 20/20, regras no emulador 19/19, Node 94/94, sintaxe válida. Os casos de
+  `ai-regression.spec.js` só localmente, com dados fictícios (127/127).
+- **Limites:** aberta sem rede, a app só entra se o navegador ainda tiver guardado o SDK do Firebase
+  (o `sw.js` não o guarda); se não tiver, fica no ecrã de entrada, com a quantidade por enviar, e não
+  se pode escrever. Em qualquer caso não mostra os registos já enviados. Entrar, editar,
+  eliminar, importar e memória técnica precisam de rede. O Assistente não conta os registos por
+  enviar. Uma edição a meio e a folha da Ficha 44 por confirmar perdem-se se a app fechar. Um
+  registo apagado noutro aparelho antes de este saber que foi gravado pode voltar a aparecer.
+  O emulador correu com o SDK 12.19.0; a app usa o 10.12.2.
 
 ## Prompt de arranque
 

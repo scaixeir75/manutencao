@@ -13,6 +13,7 @@ const firebase=`
   const check=value=>{if(value===undefined||typeof value==='number'&&!Number.isFinite(value))throw Error('Invalid Firebase value');if(value instanceof Blob)throw Error('Blob cannot be persisted');if(value&&typeof value==='object')Object.values(value).forEach(check);};check(v);
   window.writes.push({path:r.path,data:structuredClone(v)});if(window.failNext){window.failNext=false;throw Error('Simulated persistence failure');}const parts=r.path.split('/');let node=window.testDb;for(const k of parts.slice(0,-1))node=node[k]||=( {} );node[parts.at(-1)]=structuredClone(v);emit(r.path);
  }
+ export async function runTransaction(r,update){const value=update(structuredClone(read(r.path)));if(value===undefined)return {committed:false};await set(r,value);return {committed:true};}
  export async function remove(r){const parts=r.path.split('/');const node=parts.slice(0,-1).reduce((n,k)=>n?.[k],window.testDb);if(node)delete node[parts.at(-1)];emit(r.path);}
  export const onValue=(r,cb)=>{const list=window.listeners.get(r.path)||[];list.push(cb);window.listeners.set(r.path,list);queueMicrotask(()=>cb({val:()=>structuredClone(read(r.path))}));},get=async r=>({val:()=>read(r.path)});
  window.testAuth ||= {currentUser:{uid:'synthetic',email:'test@example.invalid'}};

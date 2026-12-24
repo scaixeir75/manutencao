@@ -9,8 +9,8 @@ const firebase = `
   window.listeners ||= new Map();
   const read=p=>p.split('/').reduce((node,key)=>node?.[key],window.testDb) ?? null;
   const snap=value=>({val:()=>structuredClone(value)});
-  const emit=(path,value=read(path))=>{for(const [key,callbacks] of window.listeners)if(path===key||path.startsWith(key+'/'))for(const callback of [...callbacks])callback(snap(value));};
-  window.emitFirebase=(path,value)=>emit(path,value);window.listenerCount=()=>[...window.listeners.values()].reduce((n,set)=>n+set.size,0);window.captureFirebaseCallback=path=>[...(window.listeners.get(path)||[])][0];
+  const emit=path=>{for(const [key,callbacks] of window.listeners)if(path===key||path.startsWith(key+'/'))for(const callback of [...callbacks])callback(snap(read(key)));}; // como o Firebase: cada um recebe tudo o que está a escutar
+  window.emitFirebase=emit;window.listenerCount=()=>[...window.listeners.values()].reduce((n,set)=>n+set.size,0);window.captureFirebaseCallback=path=>[...(window.listeners.get(path)||[])][0];
   export const initializeApp=()=>({}),getDatabase=()=>({}),ref=(db,path)=>({path}),push=r=>({key:'generated',path:r.path+'/generated'});
   export async function set(r,value){const keys=r.path.split('/');let node=window.testDb;for(const key of keys.slice(0,-1))node=node[key]||={};node[keys.at(-1)]=structuredClone(value);emit(r.path);}
   export async function remove(r){const keys=r.path.split('/');const node=keys.slice(0,-1).reduce((value,key)=>value?.[key],window.testDb);if(node)delete node[keys.at(-1)];emit(r.path);}
@@ -33,7 +33,7 @@ async function open(page) {
     return route.abort();
   });
   await page.goto('http://pmp.test/');
-  await expect.poll(() => page.evaluate(() => listenerCount())).toBe(3);
+  await expect.poll(() => page.evaluate(() => listenerCount())).toBe(4); // diário, fichas, memória e estado da ligação
   await expect(page.locator('#loginScreen')).toHaveClass(/hidden/);
 }
 
@@ -62,7 +62,7 @@ test('cleanup repetido é seguro e novo login cria apenas uma geração de liste
   await page.evaluate(() => { authCallback(null); cleanupAuthenticatedSession(); cleanupAuthenticatedSession(); });
   await expect.poll(() => page.evaluate(() => listenerCount())).toBe(0);
   await page.evaluate(() => { testAuth.currentUser={uid:'session-user',email:'session@example.invalid'};authCallback(testAuth.currentUser); });
-  await expect.poll(() => page.evaluate(() => listenerCount())).toBe(3);
+  await expect.poll(() => page.evaluate(() => listenerCount())).toBe(4); // diário, fichas, memória e estado da ligação
   const state = await page.evaluate(() => ({diary:diaryCache.length,logs:Object.keys(LOGS).length,active:!!activeAuthSession,generation:authSessionGeneration,loginHidden:$('loginScreen').classList.contains('hidden')}));
   expect(state.diary).toBe(1);expect(state.logs).toBe(1);expect(state.active).toBe(true);expect(state.generation).toBeGreaterThan(0);expect(state.loginHidden).toBe(true);
 });

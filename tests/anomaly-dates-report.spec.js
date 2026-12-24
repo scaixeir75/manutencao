@@ -9,6 +9,7 @@ const firebase=`
  const emit=p=>{for(const [key,list] of window.listeners)if(p===key||p.startsWith(key+'/'))for(const cb of list)cb({val:()=>structuredClone(read(key))});};
  export const initializeApp=()=>({}),getDatabase=()=>({}),ref=(db,path)=>({path}),push=r=>{const key='test'+(++window.sequence);return {key,path:r.path+'/'+key};};
  export async function set(r,v){const parts=r.path.split('/');let node=window.testDb;for(const k of parts.slice(0,-1))node=node[k]||={};node[parts.at(-1)]=structuredClone(v);emit(r.path);}
+ export async function runTransaction(r,update){const value=update(structuredClone(read(r.path)));if(value===undefined)return {committed:false};await set(r,value);return {committed:true};}
  export async function remove(r){const parts=r.path.split('/');const node=parts.slice(0,-1).reduce((n,k)=>n?.[k],window.testDb);if(node)delete node[parts.at(-1)];emit(r.path);}
  export const onValue=(r,cb)=>{const list=window.listeners.get(r.path)||[];list.push(cb);window.listeners.set(r.path,list);queueMicrotask(()=>cb({val:()=>structuredClone(read(r.path))}));},get=async r=>({val:()=>read(r.path)});
  const auth={currentUser:{uid:'anomaly-dates-report'}};

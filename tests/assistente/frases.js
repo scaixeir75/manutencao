@@ -176,6 +176,20 @@ const somas=[
   ['Colocação de sal, 2 sacos de 25 kg',['quantos sacos coloquei',/^2 sacos/]],
   ['Foram pedidas 6 botijas e chegaram 4',['quantas botijas chegaram',/^4 botijas/],['quantas botijas foram pedidas',/^6 botijas/]],
   ['Substituição do filtro 3 da hotte',['quantos filtros foram substituídos',/^Os registos não dizem/]],
-  ['Reposição de 3 extintores após recarga',['quantos extintores foram repostos',/^3 extintores/]]
+  ['Reposição de 3 extintores após recarga',['quantos extintores foram repostos',/^3 extintores/]],
+  // Número colado à palavra e duas ações seguidas, com ou sem vírgula
+  ['Solicitação de 8bot de O2 à Fictigás substituição de quatro botijas de O2',['quantas botijas foram substituídas',/^4 botijas/],['quantas botijas foram solicitadas',/^8 botijas/],['quantas botijas este ano',/8 encomendadas, 4 substituídas/]],
+  ['Solicitação de 8bot de O2, substituição de quatro botijas de O2',['quantas botijas foram substituídas',/^4 botijas/],['quantas botijas foram encomendadas',/^8 botijas/]],
+  ['Solicitação de 8 bot de O2 e realizada a substituição de quatro botijas de O2',['quantas botijas foram substituídas',/^4 botijas/],['quantas botijas foram encomendadas',/^8 botijas/]],
+  ['Substituição de 4bot de O2 solicitação de 8bot',['quantas botijas foram substituídas',/^4 botijas/],['quantas botijas foram pedidas',/^8 botijas/]],
+  ['Pedido de 10filtros com substituição de um filtro',['quantos filtros foram substituídos',/^1 filtro/],['quantos filtros foram pedidos',/^10 filtros/]],
+  ['Trocadas 6lâmpadas no corredor e 2bat do comando',['quantas lâmpadas foram trocadas',/^6 lâmpadas/],['quantas baterias foram trocadas',/^2 baterias/]],
+  ['Substituídas 2x botijas no piso 1',['quantas botijas foram substituídas',/^2 botijas/]],
+  ['Solicitação de 8bot de O2 para substituição de 4 botijas',['quantas botijas foram substituídas',/^Não encontrei/]],
+  ['Pedido à Fictigás substituição de 4bot de O2',['quantas botijas foram substituídas',/^Não encontrei/]],
+  ['Colocados 25kg de sal e 12,5kg de cloro',['quanto sal coloquei',/^25 kg/],['quanto cloro coloquei',/^12.5 kg/]],
+  ['Colocados 25kgs de sal',['quanto sal coloquei',/^25 kg/]],
+  ['Medida a tensão de 230vac em 3 quadros',['quantos quadros este ano',/^(?!230)/]],
+  ['Limpeza de 2 filtros, 3x por semana',['quantos filtros foram limpos',/^2 filtros/]]
 ];
 module.exports={frases,registos,somas};

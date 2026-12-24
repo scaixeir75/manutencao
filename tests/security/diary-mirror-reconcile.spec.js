@@ -26,7 +26,7 @@ async function open(page) {
     return route.abort();
   });
   await page.goto('http://pmp.test/');
-  await expect.poll(() => page.evaluate(() => firebaseSessionUnsubscribers.size)).toBe(3);
+  await expect.poll(() => page.evaluate(() => firebaseSessionUnsubscribers.size)).toBe(4); // diário, fichas, memória e estado da ligação
 }
 
 const diary = (text, fichaId = '44') => ({ text, severity: 'info', date: '2026-09-22', timestamp: '2026-09-22T10:00:00.000Z', fichaId, fichaNome: 'Rotina Diária', structuredData: { templateId: 'daily', source: 'assisted_form', measurements: [], checks: [], reportItems: [] } });
@@ -88,7 +88,7 @@ test('falha do mirror preserva o canónico, informa e logout cancela retry e blo
   await page.waitForTimeout(1600);
   expect(await page.evaluate(()=>writes.length)).toBe(writesBeforeLogout);
   await page.evaluate(() => { testAuth.currentUser={uid:'mirror-test'};authCallback(testAuth.currentUser); });
-  await expect.poll(() => page.evaluate(() => firebaseSessionUnsubscribers.size)).toBe(3);
+  await expect.poll(() => page.evaluate(() => firebaseSessionUnsubscribers.size)).toBe(4); // diário, fichas, memória e estado da ligação
   await page.evaluate(records => {
     failMirror=false;pauseMirror=true;mirrorStarted=false;releaseMirror=null;
     diaryCache=records;
