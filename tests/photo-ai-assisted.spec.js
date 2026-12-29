@@ -29,6 +29,7 @@ test.beforeEach(async({page})=>{
    const file=u.pathname==='/'?'index.html':u.pathname.slice(1);
    if(['index.html','photo-ai-contract.js','photo-ai-config.js','photo-ai-assisted-core.mjs','photo-ai-assisted-form.mjs','diary-classification.mjs'].includes(file))return route.fulfill({contentType:file.endsWith('.html')?'text/html':'text/javascript',body:fs.readFileSync(path.join(root,file),'utf8')});
   }
+  if(u.origin==='http://pmp.test'&&u.pathname==='/leitor-folha44/leitor.worker.mjs')return route.fulfill({contentType:'text/javascript',body:naoLe});
   return route.abort();
  });
  await page.goto('http://pmp.test/');await expect(page.locator('#loginScreen')).toHaveClass(/hidden/);
@@ -42,14 +43,15 @@ test.beforeEach(async({page})=>{
 test.afterEach(()=>expect(errors).toEqual([]));
 const field=(page,id)=>page.locator(`[data-assisted="${id}"]`);
 const action=(page,id)=>page.locator(`[data-assisted-action="${id}"]`);
+const naoLe=`onmessage=()=>postMessage({ok:true,resultado:{erro:'nao-encontrada'}});`; // leitor simulado: aqui só interessa a limpeza da fotografia
 async function open(page){await page.evaluate(()=>openModal('44'));await page.locator('#photoAiOpenBtn').click();await expect(field(page,'aqs1')).toBeVisible();}
-async function save(page){await action(page,'confirm').click();await expect(page.locator('#confirmOk')).toHaveText('Guardar');await page.locator('#confirmOk').click();await expect(page.locator('#assistedRoutineModal')).toHaveCount(0);}
+async function save(page){if(await action(page,'date').isVisible())await action(page,'date').click();await action(page,'confirm').click();await expect(page.locator('#assistedRoutineModal')).toHaveCount(0);}
 async function seed(page,data){await page.evaluate(async data=>{await fb.set(fb.ref(fb.db,'registos_diarios/abc123'),{text:'Original',date:new Date().toISOString().slice(0,10),timestamp:new Date().toISOString(),severity:'info',fichaId:'44',fichaNome:CATALOG['44'],...data});},data);await expect.poll(()=>page.evaluate(()=>!!testDb.registos_fichas?.['44']?.diary_abc123)).toBe(true);await page.evaluate(()=>{writes.length=0;canonicalCalls.length=0;switchView('diary');});}
 
-test('real UI: preview/back/correction/save → canonical diary → exactly one mirror',async({page})=>{
+test('real UI: photo/correction/save in a single screen → canonical diary → exactly one mirror',async({page})=>{
  await open(page);await field(page,'generator').selectOption('3/4');await field(page,'aqs1').fill('50,5');await field(page,'aqs1Status').selectOption('NOK');await field(page,'vacuum').fill('-400');await field(page,'vacuumUnit').fill('mBar');await field(page,'reportItems').fill('Assunto um\nAssunto dois');
- await page.locator('[data-assisted-photo]').setInputFiles(png);await action(page,'preview').click();await expect(page.locator('[data-assisted-preview]')).toContainText('3/4');await expect(page.locator('[data-assisted-preview]')).toContainText('NOK');expect(await page.evaluate(()=>writes)).toEqual([]);
- await action(page,'back').click();await field(page,'aqs1').fill('55');await action(page,'preview').click();await save(page);
+ await page.locator('[data-assisted-photo]').setInputFiles(png);await expect(page.locator('[data-assisted-reading]')).toContainText('Não encontrei a folha');await expect(field(page,'generator')).toHaveValue('3/4');await expect(page.locator('[data-assisted-nok]')).toContainText('AQS 01');expect(await page.evaluate(()=>writes)).toEqual([]);
+ await field(page,'aqs1').fill('55');await save(page);
  await expect.poll(()=>page.evaluate(()=>writes.length)).toBe(2);
  const state=await page.evaluate(()=>({calls:canonicalCalls.length,db:testDb,writes,revoked,created,logs:logsFor('44'),pending:pendingPhotos}));
  expect(state.calls).toBe(1);expect(state.writes.map(w=>w.path)).toEqual(['registos_diarios/test1','registos_fichas/44/diary_test1']);
@@ -95,7 +97,7 @@ test('CASE B: real assisted editor changes AQS 01 only, preserving every other f
  await page.getByRole('button',{name:'Dados da folha'}).click();
  await expect(field(page,'generator')).toHaveValue('3/4');await expect(field(page,'aqs1')).toHaveValue('55');await expect(field(page,'aqs2')).toHaveValue('60');
  await expect(field(page,'aqs1Status')).toHaveValue('NOK');await expect(field(page,'vacuumUnit')).toHaveValue('mBar');
- await field(page,'aqs1').fill('56');await action(page,'preview').click();await save(page);
+ await field(page,'aqs1').fill('56');await expect(page.locator('[data-change]')).toHaveText(['AQS 01: 55 → 56']);await save(page);
  const after=await page.evaluate(()=>testDb.registos_diarios.abc123);
  expect(after.editedAt).toBeTruthy();delete after.editedAt;
  before.structuredData.measurements[0].value=56;
@@ -106,21 +108,26 @@ test('CASE B: real assisted editor changes AQS 01 only, preserving every other f
 });
 
 for(const closing of ['cancel','backdrop','escape','replace','pagehide','logout'])test('photo replacement and cleanup without persistence: '+closing,async({page})=>{
- await open(page);await field(page,'aqs1').fill('55');await page.locator('[data-assisted-photo]').setInputFiles(png);await page.locator('[data-assisted-photo]').setInputFiles({...png,name:'second.png'});await expect(page.locator('[data-assisted-photo-preview]')).toHaveAttribute('src',/^blob:/);expect(await page.evaluate(()=>revoked.length)).toBe(1);await action(page,'preview').click();
- if(closing==='cancel')await action(page,'cancel').click();
- if(closing==='backdrop')await page.locator('#assistedRoutineModal').click({position:{x:2,y:2}});
- if(closing==='escape')await page.keyboard.press('Escape');
+ await open(page);await field(page,'aqs1').fill('55');await page.locator('[data-assisted-photo]').setInputFiles(png);await page.locator('[data-assisted-photo]').setInputFiles({...png,name:'second.png'});await expect(page.locator('[data-assisted-reading]')).toContainText('Não encontrei a folha');
+ // A fotografia nunca é mostrada: nem inteira, nem num endereço temporário, nem a tabela quando a folha não é encontrada.
+ await expect(page.locator('#assistedRoutineModal img')).toHaveCount(0);await expect(page.locator('.folha-ver')).toBeHidden();expect(await page.evaluate(()=>created)).toEqual([]);
+ const sair=page.locator('#confirmOk'); // com dados escritos, fechar pede confirmação
+ if(closing==='cancel'){await action(page,'cancel').click();await sair.click();}
+ if(closing==='backdrop'){await page.locator('#assistedRoutineModal').click({position:{x:2,y:2}});await sair.click();}
+ if(closing==='escape'){await page.keyboard.press('Escape');await sair.click();}
+ if(['cancel','backdrop','escape'].includes(closing))await expect(page.locator('#assistedRoutineModal')).toHaveCount(0);
  if(closing==='replace')await page.evaluate(()=>openAssistedRoutineForm('44'));
  if(closing==='pagehide')await page.evaluate(()=>dispatchEvent(new Event('pagehide')));
  if(closing==='logout')await page.evaluate(()=>{testAuth.currentUser=null;authCallback(null);});
  expect(await page.evaluate(()=>revoked)).toEqual(await page.evaluate(()=>created));expect(await page.evaluate(()=>writes)).toEqual([]);expect(await page.evaluate(()=>canonicalCalls)).toEqual([]);
- if(closing==='replace'){await expect(field(page,'aqs1')).toHaveValue('');await action(page,'cancel').click();}
+ if(closing==='replace'){await expect(field(page,'aqs1')).toHaveValue('');await action(page,'cancel').click();await expect(page.locator('#assistedRoutineModal')).toHaveCount(0);}
 });
 
-test('invalid number rejected; refused or stale confirmation never writes; retry keeps ID',async({page})=>{
- await open(page);await field(page,'aqs1').fill('0x20');await action(page,'preview').click();await expect(page.locator('[data-assisted-error]')).toContainText('Valor inválido');await field(page,'aqs1').fill('55');await action(page,'preview').click();await action(page,'confirm').click();await page.locator('#confirmCancel').click();expect(await page.evaluate(()=>writes)).toEqual([]);
- await action(page,'confirm').click();await page.evaluate(()=>document.getElementById('assistedRoutineModal').closeAssisted());await page.locator('#confirmOk').click();expect(await page.evaluate(()=>canonicalCalls)).toEqual([]);
- await open(page);await action(page,'preview').click();await page.evaluate(()=>window.failNext=true);await action(page,'confirm').click();await page.locator('#confirmOk').click();await expect(page.locator('[data-assisted-error]')).toContainText('Não foi possível guardar');await save(page);const ids=await page.evaluate(()=>writes.filter(w=>w.path.startsWith('registos_diarios')).map(w=>w.path));expect(ids).toEqual(['registos_diarios/test1','registos_diarios/test1']);
+test('invalid number and unconfirmed date never write; retry keeps ID',async({page})=>{
+ await open(page);await field(page,'aqs1').fill('55');await action(page,'confirm').click();await expect(page.locator('[data-assisted-error]')).toContainText('Confirma primeiro a data');
+ await action(page,'date').click();await field(page,'aqs1').fill('0x20');await action(page,'confirm').click();await expect(page.locator('[data-assisted-error]')).toContainText('Valor inválido');expect(await page.evaluate(()=>writes)).toEqual([]);
+ await field(page,'aqs1').fill('55');await action(page,'cancel').click();await page.locator('#confirmCancel').click();await expect(field(page,'aqs1')).toHaveValue('55');expect(await page.evaluate(()=>canonicalCalls)).toEqual([]);
+ await page.evaluate(()=>window.failNext=true);await action(page,'confirm').click();await expect(page.locator('[data-assisted-error]')).toContainText('Não foi possível guardar');await expect(field(page,'aqs1')).toHaveValue('55');await save(page);const ids=await page.evaluate(()=>writes.filter(w=>w.path.startsWith('registos_diarios')).map(w=>w.path));expect(ids).toEqual(['registos_diarios/test1','registos_diarios/test1']);
 });
 
 test('normal Diary remains canonical; locked assisted edits and wrong ficha are blocked',async({page})=>{
@@ -198,7 +205,7 @@ test('contagem separa a ação explícita do contexto comprovado',async({page})=
  expect(result.ids).toEqual(['sal-cozinha-1','sal-cozinha-2']);
 });
 
-test('mobile 390: form, preview and back fit the viewport',async({page})=>{await page.setViewportSize({width:390,height:844});await open(page);expect(await page.locator('#assistedRoutineModal .confirm-box').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);await field(page,'aqs1').fill('55');await action(page,'preview').click();await action(page,'back').click();await expect(field(page,'aqs1')).toHaveValue('55');});
+test('mobile 390: the single screen fits the viewport',async({page})=>{await page.setViewportSize({width:390,height:844});await open(page);expect(await page.locator('#assistedRoutineModal .confirm-box').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);await field(page,'aqs1').fill('55');await expect(field(page,'aqs1')).toHaveValue('55');});
 
 test('descrição no Diário sugere categoria sem alterar a seleção humana',async({page})=>{
  await page.evaluate(()=>switchView('diary'));

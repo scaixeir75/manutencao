@@ -21,7 +21,7 @@ const sdk=`
   addEventListener('offline',()=>s.estado(false));
  }
  const s=window.__sdk;
- export const initializeApp=()=>({}),getDatabase=()=>({}),ref=(_,p)=>({path:p}),get=async r=>s.foto(s.ler(r.path));
+ export const initializeApp=()=>({}),getDatabase=()=>({}),ref=(_,p)=>({path:p}),get=async r=>{if(s.escutas.has(r.path.split('/')[0]))return s.foto(s.ler(r.path));if(!s.ligado)throw Error('Client is offline.');await s.ligar();return s.foto(s.ler(r.path));}; // um caminho sem escuta vai mesmo ao servidor
  export const push=r=>{const key='-T'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);return {key,path:r.path+'/'+key};};
  export const onValue=(r,cb)=>{const l=s.escutas.get(r.path)||new Set();l.add(cb);s.escutas.set(r.path,l);
   if(r.path==='.info/connected'){cb(s.foto(s.ligado));if(!s.ligado)s.ligar();}else if(s.recebeu)queueMicrotask(()=>l.has(cb)&&cb(s.foto(s.ler(r.path))));
@@ -46,7 +46,7 @@ const sdk=`
 class Servidor{
   constructor(dados={}){
     this.dados={registos_diarios:{},registos_fichas:{},memoria_tecnica:{},...dados};
-    this.ligado=true;this.sdkDisponivel=true;this.sdkEmCache=true;
+    this.ligado=true;this.sdkDisponivel=true;this.sdkEmCache=true;this.leitor='';
     this.criacoes=[];this.pedidos=[];this.gravacoes=[];this.proximo=[];this.revogadas=new Set();this.renovar=new Set();this.paginas=new Set();
   }
   ler(p){return p.split('/').reduce((n,k)=>n?.[k],this.dados)??null;}
@@ -83,6 +83,7 @@ async function preparar(context,servidor,{html=path.join(root,'index.html')}={})
   await context.route('**/*',route=>{
     const url=new URL(route.request().url());
     if(url.hostname==='www.gstatic.com')return servidor.ligado||servidor.sdkEmCache?route.fulfill({contentType:'text/javascript',body:sdk}):route.abort();
+    if(url.pathname==='/leitor-folha44/leitor.worker.mjs'&&servidor.leitor)return route.fulfill({contentType:'text/javascript',body:servidor.leitor});
     const nome=url.pathname==='/'?'index.html':url.pathname.slice(1);
     if(url.origin==='http://pmp.test'&&ficheiros.includes(nome))return route.fulfill({contentType:nome.endsWith('.html')?'text/html':'text/javascript',body:fs.readFileSync(nome==='index.html'?html:path.join(root,nome),'utf8')});
     return route.abort();

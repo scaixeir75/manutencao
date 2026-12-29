@@ -129,9 +129,15 @@ O código deteta duplicados e preserva o original.
 
 ## 5. PHOTO-AI e privacidade
 
-Leitura automática da Ficha 44 NÃO está implementada como função aprovada.
-ASSISTED é fallback humano: «Preencher dados da folha», preview editável,
-confirmação e aplicação explícita. Não o apresentar como OCR/IA automática.
+**Regra absoluta do titular (2026-12-29), para o passado e o futuro: logótipos, nomes de empresas e
+rodapés ou avisos impressos nas folhas nunca podem ser mostrados nem guardados** em ecrãs, ficheiros,
+código, testes, documentação, capturas, relatórios, cache, IndexedDB, Firebase, site ou Git. Quando
+aparecerem, ignorar ou remover, sem perguntar e sem os citar. Os registos e fotografias já no Firebase e o
+histórico do Git não se alteram sem novo pedido do titular.
+
+A Ficha 44 tem um leitor local e gratuito, sempre com confirmação humana (secção 15). O PHOTO-AI
+automático (serviço externo) continua desativado. O painel antigo `openPhotoAiPanel` não tem botão que o
+abra; mostra a fotografia inteira, por isso não pode ser reativado sem cumprir a regra do logótipo.
 
 Linhas encerradas: MOBILE-001 Tesseract rejeitado; MOBILE-002 SmolVLM rejeitado
 por timeout >45 s; MOBILE-003 Paddle rejeitado; MOBILE-004 Tesseract crops 0/13;
@@ -168,7 +174,7 @@ Não reabrir sem evidência nova de regressão. Manter:
   limpos; geração de sessão bloqueia callbacks obsoletos e listeners duplicados.
 - P06: 4 fotos; 10 MiB por input; 1 MiB por Data URL processada;
   3 MiB agregado; PNG/JPEG/WebP/GIF; validação também na gravação/edição.
-- P07: allowlist pública, `pmp-public-shell-v13`, network-first, exclusões
+- P07: allowlist pública, `pmp-public-shell-v14`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
   runtime privadas/autenticadas e limpeza explícita dos caches legacy conhecidos.
   Não restaurar cache genérico nem eliminar caches desconhecidos.
 
@@ -221,6 +227,10 @@ Outras suites disponíveis no repositório, sem atribuir aqui um resultado P08:
 | `tests/anomaly-dates-report.spec.js` | Resolução de anomalias, datas locais e relatório (Firebase simulado). |
 | `tests/sem-rede/sem-rede.spec.js` | Registos por enviar, rascunhos e estado da ligação (servidor simulado fora da página). |
 | `tests/sem-rede/emulador.js` | O mesmo com SDK, regras e `sw.js` verdadeiros, em emuladores locais. Correr com `node tests/sem-rede/emulador.js`. |
+| `tests/folha44/nucleo.test.mjs` | Campos, cloro por data, contadores e montagem dos dados da folha 44. |
+| `tests/folha44/ecra.spec.js` | Ecrã da folha 44 com leitor e servidor simulados: dúvidas, datas, mesma data, sem rede. |
+| `tests/folha44/anexos.spec.js` | Fotografias anexadas: a folha 44 entra só com a tabela (folha inventada). |
+| `tests/folha44/assistente.spec.js` | Perguntas sobre os valores da folha 44. |
 | `tests/ai-understanding.spec.js` | Compreensão do Assistente no `index.html` verdadeiro (Firebase simulado, dados fictícios em `tests/assistente/`). |
 
 Comandos úteis (confirmar ambiente e escopo antes de executar):
@@ -297,13 +307,12 @@ reais e aguardar o bloco concreto. Não criar trabalho novo para ocupar a sessã
 
 - `index.html` passou a ter `SCHEDULE_2026`/`MONTHS_2026` (plano anterior,
   inalterado) e `SCHEDULE_2027`/`MONTHS_2027` (folha «Plano Manutenção
-  Preventivo 2027» da emeis). `PLAN_YEAR` é o ano ISO da semana atual;
+  Preventivo 2027»). `PLAN_YEAR` é o ano ISO da semana atual;
   `SCHEDULE` e `MONTHS` apontam para o plano desse ano. A troca é automática
   na semana 1 de 2027 (segunda, 04/01/2027); a semana ISO 53 de 2026 continua
   no plano 2026 (o `isoWeek` existente limita a 52).
-- Fonte: `Docs/Planos/Plano_Manutencao_Preventivo_2027.jpg`, só local e não
-  versionada: a folha indica «Não Divulgar» e o repositório é público. Não a
-  adicionar ao Git. Leitura célula a
+- Fonte: `Docs/Planos/Plano_Manutencao_Preventivo_2027.jpg`. A fotografia do plano é privada e
+  nunca vai para o Git. Leitura célula a
   célula da fotografia, sem células duvidosas, confirmada visualmente sobre a
   grelha. Fichas 34, 35, 42 e 44 continuam fora do Plano Semanal (como antes);
   ficha 7 (linha cinzenta em 2027) fica sem semanas em 2027.
@@ -442,7 +451,7 @@ testes locais. Não foi experimentado no telemóvel nem com registos reais. Tudo
   ligação (`.info/connected`), listas recebidas, nada por enviar e nenhuma escrita por confirmar.
 - **Sem espaço:** só diz que guardou se o servidor confirmar; senão avisa e o texto fica no ecrã.
 - **Atualização da app:** espera se houver edição ou folha aberta, ou escrita por confirmar
-  (`prepareAppReload`). `sw.js`, regras Firebase, 7 dias e limites das fotos não mudaram.
+  (`prepareAppReload`). Regras Firebase, 7 dias e limites das fotos não mudaram.
 - **Cópias nas fichas:** `syncDiaryEntriesToFichaHistory` espera pelos diários e pelas fichas.
   Antes, ao abrir, podia comparar com a lista das fichas ainda vazia e reescrever as cópias todas.
 - **Assistente:** `splitAiGluedNumbers` separa «8bot», «6lâmpadas», «2x botijas» («25kg» fica
@@ -458,13 +467,66 @@ testes locais. Não foi experimentado no telemóvel nem com registos reais. Tudo
   23/23, sessão, cópias, fotos, XSS, ASSISTED e anomalias 39/39, mobile, desempenho e backtest 8/8,
   `photo-ai` 20/20, regras no emulador 19/19, Node 94/94, sintaxe válida. Os casos de
   `ai-regression.spec.js` só localmente, com dados fictícios (127/127).
-- **Limites:** aberta sem rede, a app só entra se o navegador ainda tiver guardado o SDK do Firebase
-  (o `sw.js` não o guarda); se não tiver, fica no ecrã de entrada, com a quantidade por enviar, e não
+- **Limites:** aberta sem rede, a app só entra se o SDK do Firebase estiver guardado (desde a secção 15
+  o `sw.js` guarda-o); se não estiver, fica no ecrã de entrada, com a quantidade por enviar, e não
   se pode escrever. Em qualquer caso não mostra os registos já enviados. Entrar, editar,
   eliminar, importar e memória técnica precisam de rede. O Assistente não conta os registos por
   enviar. Uma edição a meio e a folha da Ficha 44 por confirmar perdem-se se a app fechar. Um
   registo apagado noutro aparelho antes de este saber que foi gravado pode voltar a aparecer.
   O emulador correu com o SDK 12.19.0; a app usa o 10.12.2.
+
+## 15. Folha 44 por fotografia — FOTO-FOLHA-001 (2026-12-29, Claude)
+
+**Estado: feito localmente, sem commit, push nem deploy.** Não foi experimentado no telemóvel.
+
+- **Leitor:** `leitor-folha44/` (4 ficheiros entregues prontos; não reescrever nem treinar outro). Corre
+  num Worker, só quando se escolhe uma fotografia. Lê contadores, AQS, lava-loiça, vácuo, cloro, pH e as
+  marcas OK/NOK. Não lê data, gasóleo, nome, hora nem relatório.
+- **Logótipo:** a fotografia nunca aparece no ecrã. Mostram-se os recortes dos valores e, a pedido, a
+  tabela endireitada sem cabeçalho (`folha44-tabela.worker.mjs`, que usa as funções do leitor). Tudo em
+  memória, apagado ao fechar, cancelar, gravar, sair ou sair da página.
+- **Fotografias anexadas ao Diário:** `compressPhotoWithoutHeader` procura a folha 44 antes de guardar. Se
+  a encontrar, fica só a tabela; se parecer a folha mas tremida, ou se não der para verificar, a fotografia
+  não é junta. Guardar espera por isto (`diaryPhotosBusy`).
+- **Ecrã único** (`photo-ai-assisted-form.mjs`): data confirmada por quem grava, dúvidas primeiro com o
+  motivo, NOK em destaque, «Sem marca» quando não há marca, gasóleo sem sugestão, relatório livre e um só
+  «Confirmar e gravar». Mostra-se sempre: escrito pela pessoa, senão lido, senão já gravado.
+- **Campos** (`sheetLines` em `photo-ai-assisted-core.mjs`): chaves antigas iguais; os estados novos vão
+  para `checks` (`generator/unit`, `racks/it`, `counters/*`, `vacuum/central`, `fire-pumps/*`, `water/*`,
+  `detection/*`, `hvac/pumping`, `boilers/all`, `irrigation/garden`, `notebook/requests`). AQS e lava-loiça
+  continuam em `measurements` (tipo `check`). Desde 2026-11-16 a segunda linha do cloro é `water/combined`;
+  antes é `water/total`. Registos antigos não são convertidos.
+- **Listas vazias:** o Firebase apaga-as e as regras exigem as três; `buildSheetData` nunca as envia vazias.
+  Antes disto, uma folha sem relatório seria recusada. As regras não mudaram.
+- **Contadores:** anterior = último registo estruturado antes da data da folha; limites iguais aos do leitor
+  (há um teste que os compara). Avisa se recuar ou saltar; grava-se depois de confirmar.
+- **Mesma data:** atualiza o registo existente e mostra antigo → novo; com vários, pergunta qual. Uma folha
+  por enviar só segue depois de a lista do Diário estar atualizada (`diaryListIsFresh`); se outra já existir
+  nessa data, fica em «Por enviar» com «Comparar e atualizar». O `get` a um caminho vazio serve só para
+  esperar pela lista: não o retirar, senão podem ficar duas folhas da mesma data.
+- **Sem rede:** `sw.js` v14 guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
+  de abrir) e completa-os quando a app abre com rede. Ao mudar o leitor ou o SDK, subir a versão da cache.
+- **Assistente:** `answerSheetQuestion` responde só com registos gravados: última, num dia, média, mínimo,
+  máximo, consumos (com datas e valores usados), NOK, gasóleo e relatório. Diz o que falta e não estima.
+  Devolve `null` quando a pergunta não é sobre a folha, e segue o caminho normal.
+- **Limites:** o leitor pode errar sem avisar, por isso todos os valores têm recorte. Logótipos noutras
+  fotografias, ou numa folha 44 que o leitor não reconheça (cortada, tapada, de longe), não são
+  removidos. Fotografias já gravadas no Firebase não foram alteradas. Uma tabela anexada não leva o relatório
+  escrito por baixo dela. Atualizar uma folha já gravada precisa de rede. Só se anexam fotografias se o
+  verificador da folha estiver disponível.
+- **Nomes de empresas:** retirados do código e da documentação. O fornecedor dos elevadores reconhece-se por
+  um código da palavra (`isLiftSupplier`), para os registos antigos continuarem associados à Ficha 19.
+- **Estado da ligação:** «Sincronizado» passou a esperar também pela leitura da fila (`outboxRead`); antes
+  podia aparecer por um instante ao entrar, com registos ainda por enviar.
+- **Testes adaptados ao ecrã novo, sem baixar a exigência:** `photo-ai-assisted.spec.js`, a folha 44 em
+  `sem-rede.spec.js`, a lista da cache em `pwa-cache.test.js`. No `emulador.spec.js` o SDK é servido pelo
+  próprio computador, porque o `sw.js` passou a pedi-lo e não pode sair para a internet.
+- **Validação (versão final, 2026-12-29):** sintaxe 12 scripts; Node 105/105; `tests/folha44` 28/28 no navegador;
+  `ai-understanding` 23/23; `sem-rede` 21/21; `emulador.js` 14/14 (inclui modo de avião com o leitor
+  verdadeiro e uma folha inventada); regras no emulador 20/20; sessão, cópias, fotos, XSS, ASSISTED e anomalias
+  39/39; mobile, desempenho e backtest 8/8; `photo-ai` 20/20; casos antigos do Assistente, só localmente,
+  127/127. As 30 fotografias privadas foram passadas pela app só neste computador: todas lidas, e todos os
+  anexos ficaram só com a tabela.
 
 ## Prompt de arranque
 

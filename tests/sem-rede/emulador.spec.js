@@ -2,7 +2,8 @@
 const {test,expect}=require('@playwright/test');
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const root=path.resolve(__dirname,'..','..'),sdk=path.join(root,'node_modules','firebase');
-const versao=require(path.join(sdk,'package.json')).version,cdn=`https://www.gstatic.com/firebasejs/${versao}/`;
+const versao=require(path.join(sdk,'package.json')).version,cdn='/sdk-verdadeiro/',GSTATIC=/https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\//g;
+const {folhaInventada,VALORES_INVENTADOS}=require('../folha44/leitor-simulado');
 const BASE='http://127.0.0.1:9000',NS='demo-pmp-default-rtdb',AUTH='http://127.0.0.1:9099';
 test.skip(!process.env.PMP_EMULADOR,'Precisa dos emuladores: node tests/sem-rede/emulador.js');
 test.use({channel:process.env.PMP_PLAYWRIGHT_CHANNEL||(process.platform==='win32'?'msedge':undefined),trace:'off',serviceWorkers:'allow',viewport:{width:390,height:844}});
@@ -14,15 +15,19 @@ const pontes={
   'firebase-auth.js':`export * from "${cdn}firebase-auth.js";import {getAuth as g,connectAuthEmulator as c} from "${cdn}firebase-auth.js";export const getAuth=a=>{const d=g(a);c(d,'${AUTH}',{disableWarnings:true});return d;};`
 };
 // A app é servida por um servidor local verdadeiro, para o sw.js guardar a página e a app poder abrir sem rede.
-const tipos={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.webmanifest':'application/manifest+json','.png':'image/png'};
-const publicos=new Set(['index.html','sw.js','manifest.webmanifest','icon-192.png','icon-512.png','photo-ai-contract.js','photo-ai-config.js','photo-ai-assisted-core.mjs','photo-ai-assisted-form.mjs','diary-classification.mjs']);
+const tipos={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.webmanifest':'application/manifest+json','.png':'image/png','.bin':'application/octet-stream'};
+const publicos=new Set(['index.html','sw.js','manifest.webmanifest','icon-192.png','icon-512.png','photo-ai-contract.js','photo-ai-config.js','photo-ai-assisted-core.mjs','photo-ai-assisted-form.mjs','diary-classification.mjs','folha44-tabela.worker.mjs',...['leitor.worker.mjs','folha44-leitor.mjs','modelo.bin','referencia.bin'].map(n=>'leitor-folha44/'+n)]);
+// O SDK é servido por este servidor e os endereços do Google são trocados: assim nem a página nem o sw.js saem do computador.
+const semGoogle=texto=>texto.replace(GSTATIC,'/sdk/').replace(/const SDK_ASSETS = .*;/,()=>`const SDK_ASSETS = ['sdk','sdk-verdadeiro'].flatMap(p => ['app','auth','database'].map(n => self.location.origin + '/' + p + '/firebase-' + n + '.js'));`);
+const lerSdk=nome=>{const [pasta,ficheiro]=nome.split('/');if(!/^firebase-(app|auth|database)\.js$/.test(ficheiro||''))return null;return pasta==='sdk'?pontes[ficheiro]:pasta==='sdk-verdadeiro'?fs.readFileSync(path.join(sdk,ficheiro),'utf8').replace(GSTATIC,'/sdk-verdadeiro/'):null;};
 let app,APP,ligada=true,versaoSw='';
 test.beforeAll(async()=>{
   app=http.createServer((pedido,resposta)=>{
     const nome=pedido.url==='/'?'index.html':pedido.url.slice(1).split('?')[0];
     if(!ligada){pedido.socket.destroy();return;}
+    const doSdk=lerSdk(nome);if(doSdk){resposta.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-cache'}).end(doSdk);return;}
     if(!publicos.has(nome)){resposta.writeHead(404).end();return;}
-    resposta.writeHead(200,{'Content-Type':tipos[path.extname(nome)],'Cache-Control':'no-cache'}).end(Buffer.concat([fs.readFileSync(path.join(root,nome)),Buffer.from(nome==='sw.js'?versaoSw:'')]));
+    resposta.writeHead(200,{'Content-Type':tipos[path.extname(nome)],'Cache-Control':'no-cache'}).end(['index.html','sw.js'].includes(nome)?semGoogle(fs.readFileSync(path.join(root,nome),'utf8'))+(nome==='sw.js'?versaoSw:''):fs.readFileSync(path.join(root,nome)));
   });
   await new Promise(f=>app.listen(0,'127.0.0.1',f));APP=`http://127.0.0.1:${app.address().port}`;
 });
@@ -38,7 +43,7 @@ const apagarContas=()=>fetch(`${AUTH}/emulator/v1/projects/demo-pmp/accounts`,{m
 
 // A rede entre a app e o servidor: pode estar desligada, cortar a meio de um envio ou perder a resposta.
 class Rede{
-  constructor(context){this.context=context;this.ligada=ligada=true;versaoSw='';this.corte='';this.semSdk=false;this.ligacoes=new Set();this.envios=0;this.escritas=0;}
+  constructor(context){this.context=context;this.ligada=ligada=true;versaoSw='';this.corte='';this.ligacoes=new Set();this.envios=0;this.escritas=0;}
   async preparar(){
     await this.context.routeWebSocket(/127\.0\.0\.1:9000/,ws=>{
       if(!this.ligada){ws.close();return;}
@@ -55,12 +60,7 @@ class Rede{
       const fim=()=>this.ligacoes.delete(ligacao);ws.onClose(()=>{fim();servidor.close();});servidor.onClose(()=>{fim();ws.close();});
     });
     await this.context.route('**/*',async route=>{
-      const url=new URL(route.request().url()),nome=url.pathname.split('/').pop();
-      if(url.hostname==='www.gstatic.com'){
-        if(!this.ligada&&this.semSdk)return route.abort('internetdisconnected');
-        if(url.href.startsWith(cdn))return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(sdk,nome),'utf8')});
-        return pontes[nome]?route.fulfill({contentType:'text/javascript',body:pontes[nome]}):route.abort();
-      }
+      const url=new URL(route.request().url());
       // BASE por http: depois de uma falha, o SDK volta a ligar-se primeiro por pedidos simples.
       if([APP,AUTH,BASE].includes(url.origin))return this.ligada?route.continue():route.abort('internetdisconnected');
       return route.abort();
@@ -160,8 +160,10 @@ test('recusado pelas regras: fica no telemóvel com o motivo e não chega ao ser
 });
 
 test('abrir sem rede e sem o Firebase guardado: a página abre, explica e diz quantos registos faltam enviar',async({context})=>{
-  const page=await abrirApp(context);await entrar(page);await rede.desligar();await guardar(page,'Escrito sem rede');await expect(cartoes(page)).toHaveCount(1);await page.close();
-  rede.semSdk=true;const outra=await abrirApp(context);
+  const page=await abrirApp(context);await entrar(page);await rede.desligar();await guardar(page,'Escrito sem rede');await expect(cartoes(page)).toHaveCount(1);
+  // Como num telemóvel que só guardou a página: o SDK não chegou a ficar na cache.
+  const limparSdk=()=>page.evaluate(async()=>{for(const nome of await caches.keys()){const c=await caches.open(nome);for(const r of await c.keys())if(r.url.includes('/sdk'))await c.delete(r);}});await limparSdk();await page.close();
+  const outra=await abrirApp(context);
   await expect(outra.locator('#loginNotice')).toContainText('Sem rede: não é possível entrar agora.');await expect(outra.locator('#loginNotice')).toContainText('1 registo por enviar');await expect(outra.locator('#loginBtn')).toBeDisabled();
   await rede.ligar();await sincronizado(outra);expect((await diario()).map(r=>r.text)).toEqual(['Escrito sem rede']);
 });
@@ -184,4 +186,42 @@ test('abrir a app com tudo em dia não escreve nada no servidor',async({context}
   const quando=new Date().toISOString();for(let i=0;i<5;i++)await gravar('registos_diarios/r'+i,{text:'Registo '+i,severity:'info',date:quando.slice(0,10),timestamp:quando,fichaId:'5',fichaNome:'Caldeiras'});
   let page=await abrirApp(context);await entrar(page);await expect.poll(async()=>Object.keys(await ler('registos_fichas/5')||{}).length).toBe(5);await sincronizado(page);await page.close();
   rede.escritas=0;page=await abrirApp(context);await sincronizado(page);await page.waitForTimeout(1500);expect(rede.escritas).toBe(0);
+});
+
+// ── FOTO-FOLHA-001: leitor verdadeiro, regras verdadeiras e modo de avião. A folha é inventada.
+const naFolha=(page,id)=>page.locator(`[data-assisted="${id}"]`),acao=(page,id)=>page.locator(`[data-assisted-action="${id}"]`);
+const novaFolha=page=>page.evaluate(folhaInventada,{referencia:fs.readFileSync(path.join(root,'leitor-folha44/referencia.bin')).toString('base64'),valores:VALORES_INVENTADOS});
+const ficheiro=base64=>({name:'folha.jpg',mimeType:'image/jpeg',buffer:Buffer.from(base64,'base64')});
+const confirmar=async page=>{for(const b of await page.locator('[data-seen]:visible').all())await page.locator('[data-seen]:visible').first().click();await acao(page,'confirm').click();await expect(page.locator('#assistedRoutineModal')).toHaveCount(0);};
+const valorDe=(r,s,i)=>r.structuredData.measurements.find(m=>m.section===s&&m.item===i&&m.type!=='check')?.value;
+
+test('modo de avião depois de abrir uma vez: abrir, ler a folha, corrigir e gravar; segue uma vez quando há rede',async({context})=>{
+  let page=await abrirApp(context);await entrar(page);const imagem=await novaFolha(page);
+  await expect.poll(()=>page.evaluate(async()=>(await (await caches.open('pmp-public-shell-v14')).keys()).filter(r=>/leitor-folha44|folha44-tabela|\/sdk/.test(r.url)).length)).toBe(11);
+  await page.close();await rede.desligar();page=await abrirApp(context);await expect(page.locator('#syncText')).toHaveText('Sem rede');
+  await page.evaluate(()=>openModal('44'));await page.locator('#folhaFotoBtn').click();await page.locator('[data-assisted-photo]').setInputFiles(ficheiro(imagem));
+  await expect(page.locator('[data-assisted-reading]')).toContainText('Folha lida',{timeout:40000});await expect(naFolha(page,'aqs1')).toHaveValue('60');await expect(naFolha(page,'ph')).toHaveValue('7,49');
+  await page.locator('.folha-ver summary').click();await expect(page.locator('[data-assisted-table]')).toBeVisible();
+  await naFolha(page,'electricity').fill('1033100');await naFolha(page,'water').fill('20561');await acao(page,'date').click();await confirmar(page);
+  await expect(page.locator('#syncText')).toHaveText('Sem rede · 1 por enviar');await page.close();
+  await rede.ligar();page=await abrirApp(context);await sincronizado(page);const registos=await diario();expect(registos).toHaveLength(1);
+  expect(valorDe(registos[0],'counters','electricity')).toBe(1033100);expect(valorDe(registos[0],'water','ph')).toBe(7.49);expect(JSON.stringify(registos)).not.toContain('data:image');
+  await expect.poll(async()=>(await ler('registos_fichas/44/diary_'+registos[0].id))?.structuredData).toEqual(registos[0].structuredData);
+});
+
+test('folha preenchida à mão: as regras aceitam-na, a atualização muda só um valor e não cria outro registo',async({context})=>{
+  const page=await abrirApp(context);await entrar(page);
+  for(const [ph,agua] of [['7,1','20000'],['7,2','20000']]){
+    await page.evaluate(()=>{closeModal();openModal('44');});await page.locator('#photoAiOpenBtn').click();await acao(page,'date').click();await naFolha(page,'ph').fill(ph);await naFolha(page,'water').fill(agua);await confirmar(page);await sincronizado(page);
+  }
+  const [r,...resto]=await diario();expect(resto).toEqual([]);expect(valorDe(r,'water','ph')).toBe(7.2);expect(valorDe(r,'counters','water')).toBe(20000);
+});
+
+test('duas folhas da mesma data, uma sem rede e outra noutro aparelho: nunca ficam duas',async({context})=>{
+  const page=await abrirApp(context);await entrar(page);await rede.desligar();await expect(page.locator('#syncText')).toHaveText('Sem rede');
+  await page.evaluate(()=>openModal('44'));await page.locator('#photoAiOpenBtn').click();await acao(page,'date').click();await naFolha(page,'ph').fill('7,2');await confirmar(page);
+  const minha=await page.evaluate(()=>outboxItems[0].entry);const outra=JSON.parse(JSON.stringify(minha));outra.structuredData.measurements.find(m=>m.type==='ph').value=6.9;await gravar('registos_diarios/outro',outra);
+  await rede.ligar();await expect(page.locator('#syncText')).toContainText('recusado');expect((await diario()).map(r=>r.id)).toEqual(['outro']);
+  await page.evaluate(()=>{closeModal();switchView('diary');});await cartoes(page).getByRole('button',{name:'Comparar e atualizar'}).click();await expect(page.locator('[data-change="ph"]')).toHaveText('pH: 6,9 → 7,2');
+  await acao(page,'date').click();await confirmar(page);await sincronizado(page);const fim=await diario();expect(fim).toHaveLength(1);expect(valorDe(fim[0],'water','ph')).toBe(7.2);
 });

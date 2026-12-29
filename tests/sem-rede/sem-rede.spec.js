@@ -267,7 +267,7 @@ test('sem espaço no telemóvel: sem rede não finge que guardou; com rede guard
 test('folha da Ficha 44 preenchida sem rede: fica por enviar e chega uma vez',async({context})=>{
   const s=await novo(context),page=await pronta(await abrirApp(context,s));
   await semRede(context,s);await page.evaluate(()=>openModal('44'));await page.locator('#photoAiOpenBtn').click();await page.locator('[data-assisted="aqs1"]').fill('55');
-  await page.locator('[data-assisted-action="preview"]').click();await page.locator('[data-assisted-action="confirm"]').click();await page.locator('#confirmOk').click();
+  await page.locator('[data-assisted-action="date"]').click();await page.locator('[data-assisted-action="confirm"]').click();
   await expect(page.locator('#assistedRoutineModal')).toHaveCount(0);await expect(page.locator('#toast')).toContainText('Sem rede: guardado no telemóvel');await expect(page.locator('#logList .outbox-item')).toHaveCount(1);
   await comRede(context,s);await umSo(page,s,'Preenchimento assistido da Rotina Diária');expect(s.diario[0].structuredData.measurements.find(m=>m.item==='01'&&m.type==='temperature').value).toBe(55);
 });

@@ -234,3 +234,21 @@ test('userB tem acesso autenticado partilhado, sem isolamento por UID', async ()
   await assertSucceeds(userB.ref('registos_diarios/shared').once('value'));
   await assertSucceeds(userB.ref('registos_diarios/shared').update({ text: 'Alterado por B' }));
 });
+
+test('folha 44: tudo o que a app monta passa nas regras atuais; listas vazias são recusadas', async () => {
+  const core = await import('../../photo-ai-assisted-core.mjs');
+  const date = '2026-12-01', empty = core.sheetValues(null, date);
+  const full = { ...empty, reportItems: 'Um\nDois', vacuumUnit: 'mbar', generator: '3/4' };
+  for (const line of core.sheetLines(date)) { full[line.state] = line.reader === 'gerador' ? 'NOK' : 'OK'; if (line.input && line.input !== 'generator') full[line.input] = line.input === 'vacuum' ? '-720' : '62'; }
+  const entry = values => diary({ fichaId: '44', fichaNome: 'Rotina Diária', date, structuredData: core.buildSheetData(null, values, date) });
+  for (const [id, values] of Object.entries({ full, onlyPh: { ...empty, ph: '7,2' }, onlyReport: { ...empty, reportItems: 'Texto' } })) {
+    const record = entry(values);
+    await assertSucceeds(userA.ref(`registos_diarios/folha_${id}`).set(record));
+    await assertSucceeds(userA.ref(`registos_fichas/44/diary_folha_${id}`).set(mirror({ id: `diary_folha_${id}`, diaryId: `folha_${id}`, date, structuredData: record.structuredData })));
+    const saved = (await userA.ref(`registos_diarios/folha_${id}/structuredData`).once('value')).val();
+    assert.deepEqual(core.sheetValues(saved, date), core.sheetValues(record.structuredData, date));
+    await assertSucceeds(userA.ref(`registos_diarios/folha_${id}`).set({ ...record, editedAt: '2026-12-01T11:00:00.000Z', structuredData: core.buildSheetData(saved, { ...core.sheetValues(saved, date), ph: '7,3' }, date) }));
+  }
+  // O Firebase apaga listas vazias e as regras exigem as três: por isso a app nunca as envia vazias.
+  for (const list of ['checks', 'reportItems', 'measurements']) await assertFails(userA.ref('registos_diarios/folha_vazia').set(diary({ structuredData: { ...structuredData, [list]: [] } })));
+});

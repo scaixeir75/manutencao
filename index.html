@@ -194,6 +194,7 @@ h1 .hl{color:var(--accent)}
 .confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;
   align-items:center;justify-content:center;z-index:300;padding:20px}
 .confirm-overlay.open{display:flex}
+#confirmOverlay{z-index:310} /* as perguntas ficam por cima da folha 44 */
 .confirm-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;
   max-width:380px;width:100%;padding:22px;box-shadow:0 12px 50px rgba(0,0,0,.6)}
 .confirm-box .ct{font-size:16px;font-weight:800;margin-bottom:8px}
@@ -229,6 +230,63 @@ h1 .hl{color:var(--accent)}
 .photo-ai-field label{font-size:11px;font-weight:700;color:var(--muted)}
 .photo-ai-note{margin:9px 0 0;color:var(--muted);font-size:12px;line-height:1.4}
 @media(max-width:390px){.photo-ai-preview{grid-template-columns:78px 1fr}.photo-ai-preview img{width:78px;height:78px}.photo-ai-field{grid-template-columns:1fr}.photo-ai-field select{max-width:none}}
+.photo-ai-section.vazia{border:0;padding:0;margin:0;background:none}
+.folha-entrada{display:flex;gap:8px;flex-wrap:wrap}
+.folha-entrada button{flex:1 1 150px;min-height:48px}
+.folha-entrada .savebtn{margin:0}
+.folha .folha-box{width:min(620px,100vw);max-width:none;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;text-align:left;padding:16px 14px 0}
+.folha section{margin:0 0 14px}
+.folha h4{margin:0 0 8px;font-size:13px;letter-spacing:.3px}
+.folha button{min-height:46px;border-radius:9px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:inherit;font-size:14px;font-weight:700;padding:9px 12px;cursor:pointer}
+.folha button.folha-principal{background:var(--accent);border-color:var(--accent);color:#000}
+.folha button:disabled{opacity:.55;cursor:default}
+.folha [hidden]{display:none!important}
+.folha input,.folha select,.folha textarea{box-sizing:border-box;min-width:0;background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text);font:inherit;font-size:16px;padding:10px;min-height:46px}
+.folha textarea{width:100%;resize:vertical;line-height:1.45}
+.folha-par{display:flex;gap:8px;flex-wrap:wrap}
+.folha-par>*{flex:1 1 140px}
+.folha-titulo{display:block;font-size:15px;font-weight:800;margin-bottom:8px}
+.folha-data{border:2px solid var(--accent);border-radius:12px;padding:12px;background:rgba(240,165,0,.08)}
+.folha-data input{font-size:19px;font-weight:800}
+.folha-data.confirmada{border-color:var(--ok)}
+.folha-nota{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
+.folha-registo{border:1px solid var(--warn);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45}
+.folha-registo p{margin:0 0 6px}
+.folha-registo select{width:100%}
+.folha-foto.a-ler .folha-nota::before{content:'';display:inline-block;width:12px;height:12px;margin-right:8px;border:2px solid var(--accent);border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:folhaGira .9s linear infinite}
+@keyframes folhaGira{to{transform:rotate(360deg)}}
+.folha-foto [data-assisted-action="stop"]{margin-top:8px}
+.folha-ver{margin-top:10px;font-size:13px}
+.folha-ver canvas{display:block;max-width:100%;margin-top:8px;border-radius:8px}
+.folha-campos{min-width:0;border:0;padding:0;margin:0}
+.folha-duvidas{border:2px solid var(--warn);border-radius:12px;padding:10px;background:rgba(210,153,34,.08)}
+.folha-linha{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:6px 10px;align-items:center;border-top:1px solid var(--border);padding:10px 4px}
+.folha-linha>.folha-nome{grid-column:1/-1;font-size:14px;font-weight:700}
+.folha-linha>canvas{width:100%;max-height:64px;object-fit:contain;background:#fff;border-radius:6px}
+.folha-valores{display:flex;gap:6px;min-width:0;grid-column:1/-1}
+.folha-linha>canvas:not([hidden])+.folha-valores{grid-column:2}
+.folha-valores>*{flex:1 1 0;width:0}
+.folha-valores select[data-assisted$="Status"]{flex:0 0 104px;width:104px;font-size:14px;padding:8px 4px}
+.folha-linha>canvas:not([hidden])+.folha-valores{flex-wrap:wrap}
+.folha-linha>canvas:not([hidden])+.folha-valores>input{flex:1 1 78px;width:0;padding:8px}
+.folha-linha>canvas:not([hidden])+.folha-valores>select{flex:0 0 96px;width:96px;font-size:13px;padding:8px 2px}
+.folha-aviso{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--warn);font-size:13px;line-height:1.4}
+.folha-aviso p{margin:0;flex:1 1 180px}
+.folha-aviso button{border-color:var(--warn);color:var(--warn)}
+.folha-linha.duvida .folha-valores input,.folha-linha.duvida .folha-valores>select:first-child{border-color:var(--warn);box-shadow:0 0 0 2px rgba(210,153,34,.25)}
+.folha-linha.visto .folha-aviso{color:var(--muted)}
+.folha-linha.nok{background:rgba(248,81,73,.1);border-radius:8px}
+.folha-linha.nok select[data-assisted$="Status"]{border-color:var(--bad);color:var(--bad);font-weight:800}
+.folha-nok{margin:0 0 12px;color:var(--bad);font-weight:800;font-size:14px;line-height:1.4}
+.folha-mudancas{border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:14px}
+.folha-mudancas ul{margin:0;padding-left:18px;line-height:1.5;overflow-wrap:anywhere}
+.folha-erro{color:var(--bad);font-weight:700;font-size:14px;line-height:1.4}
+.folha-rodape{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;background:var(--surface);border-top:1px solid var(--border);margin:0 -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.folha-rodape button{flex:1 1 0}
+.folha-rodape .folha-erro{flex:1 0 100%;margin:0}
+.folha-rodape .folha-erro:empty{display:none}
+.folha-rodape .folha-principal{flex:1.7 1 0}
+@media(max-width:560px){.folha{padding:0}.folha .folha-box{border-radius:0;border-left:0;border-right:0;height:100vh;height:100dvh;max-height:none}}
 .mhead{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--border)}
 .mhead .badge{flex-basis:42px;height:42px;font-size:15px}
 .mhead .nome{font-weight:700;font-size:15px}
@@ -957,7 +1015,7 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
           <button type="button" class="ai-copy" id="aiUseFichaBtn" style="display:none">Usar ficha sugerida</button>
           <button type="button" class="ai-copy" id="aiDictateBtn">🎙️ Ditar</button>
           <button type="button" class="ai-copy" id="aiGenerateBtn">Perguntar à IA</button>
-        <button type="button" class="ai-copy" id="diaryOcrSimulateBtn">Preencher dados da folha</button>
+        <button type="button" class="ai-copy" id="diaryOcrSimulateBtn">Folha 44: fotografar ou preencher</button>
           <button type="button" class="ai-copy" id="aiCopyBtn" style="display:none">Copiar sugestão</button>
           <button type="button" class="ai-copy" id="aiClearBtn">Limpar</button>
         </div>
@@ -1066,7 +1124,10 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
         <button class="savebtn" type="submit">GUARDAR REGISTO</button>
       </form>
       <section class="photo-ai-section" id="photoAiSection">
-        <button type="button" class="ghostbtn" id="photoAiOpenBtn">📝 Preencher dados da folha</button>
+        <div class="folha-entrada" id="folhaEntrada">
+          <button type="button" class="savebtn" id="folhaFotoBtn">📷 Fotografar folha</button>
+          <button type="button" class="ghostbtn" id="photoAiOpenBtn">📝 Preencher dados da folha</button>
+        </div>
         <div id="photoAiPanel" hidden>
           <p class="photo-ai-note">A fotografia nunca é guardada pelo PMP. É descartada após a análise ou ao cancelar. O processamento externo depende da política de retenção verificada para a conta.</p>
           <div class="photo-ai-actions">
@@ -1282,7 +1343,7 @@ if(window.fbAuth)initAuthGate();
 const CATALOG={"1":"Bombas (Hidropressoras, Circuladoras,…)","3":"Botoneiras (Incêndio, Portas e Energia)","8":"Carreteis e Hidrantes de Incêndio","13":"Central Gases Medicinais","22":"Extintores","43":"Registo Anual Consumos (mapa ano anterior)","19":"Elevadores","27":"Iluminação de Emergência [Blocos Aut.]","33":"Pavimentos (PVC, Madeira, Betão, Asfalto)","40":"Postos Transformação e Quadro Geral Baixa Tensão","5":"Caldeiras","20":"Equipamentos de Cozinha","30":"Jardins e Mobiliário de Exterior","36":"Portas Corta-Fogo","37":"Portas e Saídas de Emergência","38":"Portões Corta-Fogo (Cortina Cozinha)","4":"Caixas Esgotos / Pluviais","9":"Carro de Serviço","14":"Chamada Enfermeiro/ Emergência","25":"Gerador de Emergência","29":"Instalações Sanitárias","45":"Sistema CCTV","2":"Bombas de Incêndio","10":"Central Detecção CO (Monóxido Carbono)","11":"Central Detecção de Gás","12":"Central Detecção Incêndio","15":"Chillers e Bombas de Calor","21":"Equipamentos de Lavandaria","28":"Iluminação Geral Edificio (Interior e Exterior)","41":"Quadros Eléctricos","47":"Tectos Falsos, Portas e Janelas","48":"UPS","6":"Caleiras e Ralos (Águas Pluviais)","18":"Controlo de Acessos","24":"Gases Fluorados","31":"Máquinas Dispensadoras de Água","32":"Paineis Solares AQS","23":"Extracção Cozinha (Hotte)","16":"Clarabóias e Clarabóias Desenfumagem","17":"Coberturas, Terraços, Varandas e Fachadas","26":"Gestão Técnica Centralizada","46":"Sistema Automática de Rega","7":"Cancelas e Portões Parques Estacionamento","39":"Portões Garagens"};
 const SCHEDULE_2026={"1":[1,3,8,13,22,43],"2":[19,27,33,40,43],"3":[5,13,20,30,36,37,38],"4":[4,9,14,25,29,45],"5":[2,10,11,12,15,21,28,41,47,48],"6":[1,3,6,8,13,18,22,24,31],"7":[6,19,20,24,27,32,33,40],"8":[4,5,9,13,14,25,29,30,36,37,38,45],"9":[2,10,11,12,21,23,28,47,48],"10":[1,3,8,13,16,17,22],"11":[19,20,26,27,33,40,46],"12":[4,5,9,13,14,25,29,30,36,37,38,45],"13":[2,10,11,12,21,28,47,48],"14":[1,3,8,13,22],"15":[19,27,33,40,46],"16":[5,13,20,30],"17":[7,9,14,25,29,36,37,38,39,45],"18":[2,10,11,12,21,23,28,41,47,48],"19":[1,3,8,13,17,22,31],"20":[19,20,27,32,33,40,46],"21":[4,5,9,13,14,25,29,30,36,37,38,45],"22":[2,10,11,12,21,28,47,48],"23":[1,3,8,13,22],"24":[19,20,26,27,33,40,46],"25":[5,9,13,14,25,29,30,36,37,38,45],"26":[2,10,11,12,21,23,28,47,48],"27":[1,3,8,13,22],"28":[19,33,40,46],"29":[5,13,20,27,30],"30":[4,9,14,25,29,36,37,38,45],"31":[2,10,11,12,15,21,28,41,47,48],"32":[1,3,8,13,18,22,31],"33":[19,20,27,32,33,40,46],"34":[5,9,13,14,25,29,30,36,37,38,45],"35":[2,10,11,12,21,23,28,47,48],"36":[1,3,8,13,16,17,22],"37":[19,20,26,27,33,40,46],"38":[4,5,9,13,14,25,29,30,36,37,38,45],"39":[2,10,11,12,21,28,47,48],"40":[1,3,6,8,13,22],"41":[6,19,20,27,33,40],"42":[5,7,9,13,14,25,29,30,36,37,38,39,45],"43":[2,10,11,12,23,28,47,48],"44":[1,3,8,18,21,31,41],"45":[13,22,27,32,33],"46":[5,19,30,40],"47":[9,13,14,20,25,29,36,37,38,45],"48":[2,10,11,12,21,28,47,48],"49":[1,3,8,13,22],"50":[27,33,40],"51":[5,9,13,14,19,20,25,26,29,30,36,37,38,45],"52":[2,10,11,12,21,23,28,47,48]};
 const MONTHS_2026=[['JAN',1,4],['FEV',5,8],['MAR',9,13],['ABR',14,17],['MAI',18,22],['JUN',23,26],['JUL',27,31],['AGO',32,35],['SET',36,39],['OUT',40,44],['NOV',45,48],['DEZ',49,52]];
-/* Plano Manutenção Preventivo 2027 (folha emeis; fotografia em Docs/Planos/). */
+/* Plano Manutenção Preventivo 2027. */
 const SCHEDULE_2027={"1":[1,3,8,13,22,43],"2":[19,27,40,43],"3":[5,13,20,30,36,37,38],"4":[4,9,14,25,45],"5":[2,10,11,12,15,21,28,41,48],"6":[3,6,8,13,18,22,24,31],"7":[19,20,27,32,40],"8":[5,9,13,14,25,29,30,36,37,38,45],"9":[2,10,11,12,21,23,47,48],"10":[3,8,13,16,17,22],"11":[19,20,26,27,33,40,46],"12":[4,5,9,13,14,25,30,36,37,38,45],"13":[2,10,11,12,21,48],"14":[1,3,8,13,22],"15":[19,27,40,46],"16":[5,13,20,30],"17":[9,14,25,36,37,38,39,45],"18":[2,10,11,12,21,23,28,41,48],"19":[3,8,13,18,22,31],"20":[19,20,27,32,40,46],"21":[4,5,9,13,14,25,29,30,36,37,38,45],"22":[2,10,11,12,21,47,48],"23":[3,8,13,22],"24":[19,20,26,27,33,40,46],"25":[5,9,13,14,25,30,36,37,38,45],"26":[2,10,11,12,21,23,48],"27":[1,3,8,13,22],"28":[19,27,40,46],"29":[5,13,20,30],"30":[4,9,14,25,36,37,38,45],"31":[2,10,11,12,15,21,28,41,48],"32":[3,8,13,18,22,31],"33":[19,20,27,32,40,46],"34":[5,9,13,14,25,29,30,36,37,38,45],"35":[2,10,11,12,21,23,47,48],"36":[3,8,13,16,17,22],"37":[19,20,26,27,33,40,46],"38":[4,5,9,13,14,25,30,36,37,38,45],"39":[2,10,11,12,21,48],"40":[1,3,6,8,13,22],"41":[19,20,27,40],"42":[5,9,13,14,25,30,36,37,38,39,45],"43":[2,10,11,12,21,23,28,41,48],"44":[3,8,13,18,22,31],"45":[19,27,32,40],"46":[5,13,20,30],"47":[4,9,14,25,29,36,37,38,45],"48":[2,10,11,12,21,47,48],"49":[3,8,13,22],"50":[19,20,26,27,33,40],"51":[5,9,13,14,25,30,36,37,38,45],"52":[2,10,11,12,21,23,48]};
 const MONTHS_2027=[["JAN",1,5],["FEV",6,9],["MAR",10,13],["ABR",14,18],["MAI",19,22],["JUN",23,26],["JUL",27,31],["AGO",32,35],["SET",36,39],["OUT",40,44],["NOV",45,48],["DEZ",49,52]];
 /* Plano em vigor pelo ano ISO da semana atual: 2027 começa na semana 1 (segunda, 04/01/2027). */
@@ -1593,7 +1654,7 @@ function setSyncStatus(state,text){
    Tudo o que aqui fica pertence a uma conta (uid): outra conta não o vê nem o envia. */
 const LOCAL_DB='pmp-local',OUTBOX='outbox',DRAFTS='drafts',SAVE_WAIT_MS=4000,OFFLINE_GRACE_MS=4000,OUTBOX_RETRY_MS=30000;
 let localDb=null,persistAsked=false;
-let outboxItems=[],outboxFlushing=false,outboxFlushAgain=false,outboxRetryTimer=null,unsavedAttempt=null;
+let outboxItems=[],outboxRead=false,outboxFlushing=false,outboxFlushAgain=false,outboxRetryTimer=null,unsavedAttempt=null;
 const outboxSends=new Map(),outboxSent=new Set();
 let serverConnected=false,offlineConfirmed=false,offlineTimer=null,serverWrites=0;
 let diaryLoaded=false,fichasLoaded=false,serverReadError=false;
@@ -1647,6 +1708,12 @@ async function discardLocalData(uid){
 /* ── Envio ── */
 // Cria só se ainda não existir. Se a resposta do servidor se perdeu, a repetição encontra o registo e não lhe toca.
 async function createOnServer(target,value){await window.fb.runTransaction(target,current=>current===null?value:undefined,{applyLocally:false});}
+const isSheetItem=item=>item.kind==='diary'&&!!item.entry.structuredData&&String(item.entry.fichaId||'')==='44';
+// Uma folha 44 por dia: se outra já foi gravada nessa data, esta não cria uma segunda. Quem decide o que muda é a pessoa.
+const hasSheetConflict=item=>isSheetItem(item)&&!diaryCache.some(e=>e.id===item.id)&&diaryCache.some(e=>e.structuredData&&String(e.fichaId||'')==='44'&&diaryDateOf(e)===item.entry.date);
+/* Quando a rede volta, o Firebase pede primeiro as listas e só depois atende o resto, por ordem. Um pedido a um sítio vazio
+   só tem resposta depois de a lista do Diário estar atualizada: só então se sabe se outro aparelho já gravou esta data. */
+const diaryListIsFresh=()=>Promise.race([window.fb.get(window.fb.ref(window.fb.db,'historico_tecnico_diario/_ordem')).then(()=>true),new Promise(done=>setTimeout(done,15000,false))]);
 async function writeNewRecord(item){
   if(item.kind==='diary')await saveDiaryCanonical(item.entry,item.id,{create:true});
   else await createOnServer(window.fb.ref(window.fb.db,`registos_fichas/${item.fichaId}/${item.id}`),item.entry);
@@ -1669,9 +1736,13 @@ async function renewSessionToken(){
 async function deliverOutboxItem(item){
   const session=activeAuthSession;
   const allowed=()=>serverConnected&&isActiveAuthSession(session)&&session.uid===item.uid&&window.fbAuth?.auth.currentUser?.uid===item.uid;
-  if(!allowed())return 'waiting';
-  let patch=null;
-  try{
+  if(!allowed()||isSheetItem(item)&&!diaryLoaded)return 'waiting';
+  if(isSheetItem(item)){
+    try{if(!await diaryListIsFresh())return 'waiting';}catch(error){console.warn('Folha 44 à espera da lista do Diário:',error?.message);return 'waiting';}
+    if(!allowed())return 'waiting';
+  }
+  let patch=hasSheetConflict(item)?{state:'refused',conflict:true,reason:'Já há uma folha gravada nesta data. Compara as duas e atualiza a que existe: assim não ficam duas.'}:null;
+  if(!patch)try{
     try{await writeNewRecord(item);}
     catch(error){
       if(!isPermissionError(error))throw error;
@@ -1760,15 +1831,17 @@ async function reloadOutbox(session=activeAuthSession,{fresh=false}={}){
     if(fresh)items.forEach(item=>{if(item.state==='session')Object.assign(item,{state:'waiting',reason:''});});
     outboxItems=items.filter(item=>!outboxSent.has(item.id)).sort((a,b)=>a.createdAt-b.createdAt);
   }catch(error){console.error(error);}
-  renderOutbox();
+  outboxRead=true;renderOutbox();
 }
 async function retryOutboxItem(item){
-  Object.assign(item,{state:'waiting',reason:''});
-  try{await patchOutboxItem(item.id,{state:'waiting',reason:''});}catch(error){console.error(error);}
+  Object.assign(item,{state:'waiting',reason:'',conflict:false});
+  try{await patchOutboxItem(item.id,{state:'waiting',reason:'',conflict:false});}catch(error){console.error(error);}
   announceSave(await sendOutboxItem(item),'Registo enviado');
 }
+const outboxItemText=item=>isSheetItem(item)&&window.PmpAssisted?.describeSheet(item.entry.structuredData,item.entry.date)||item.entry.text||item.entry.note||'';
+const compareOutboxSheet=item=>openAssistedRoutineForm('44',null,{preset:{id:item.id,date:item.entry.date,timestamp:item.entry.timestamp,structuredData:item.entry.structuredData}});
 async function copyOutboxItem(item){
-  const text=item.entry.text||item.entry.note||'';
+  const text=outboxItemText(item);
   try{await writeTextToClipboard(text);showToast(item.entry.photos?.length?'Texto copiado. As fotografias não vão na cópia.':'Texto copiado.');}
   catch(error){alert('Não foi possível copiar. Texto do registo:\n\n'+text);}
 }
@@ -1780,7 +1853,7 @@ async function deleteOutboxItem(item){
 
 /* ── O que aparece no ecrã ── */
 function outboxItemState(item){
-  if(item.state==='refused')return ['refused','RECUSADO'];
+  if(item.state==='refused')return ['refused',item.conflict?'JÁ EXISTE':'RECUSADO'];
   return outboxSends.has(item.id)&&serverConnected?['sending','A ENVIAR…']:['waiting','POR ENVIAR'];
 }
 function buildOutboxCard(item){
@@ -1792,7 +1865,7 @@ function buildOutboxCard(item){
   card.appendChild(top);
   const fichaId=item.fichaId||entry.fichaId;
   if(fichaId)card.appendChild(node('div','outbox-ficha',`📋 Ficha ${fichaId} — ${CATALOG[fichaId]||entry.fichaNome||''}`));
-  card.appendChild(node('div','outbox-text',entry.text||entry.note||'Sem observações.'));
+  card.appendChild(node('div','outbox-text',outboxItemText(item)||'Sem observações.'));
   const photos=(entry.photos||[]).filter(isSafePhotoSrc);
   if(photos.length){
     const wrap=node('div','de-photos');
@@ -1803,7 +1876,7 @@ function buildOutboxCard(item){
   if(item.reason)card.appendChild(node('div','outbox-reason',item.reason));
   if(state==='refused'){
     const actions=node('div','outbox-actions');
-    [['Tentar outra vez',retryOutboxItem],['Copiar texto',copyOutboxItem],['Eliminar',deleteOutboxItem]].forEach(([text,action])=>{const button=node('button','',text);button.type='button';button.addEventListener('click',()=>action(item));actions.appendChild(button);});
+    [item.conflict?['Comparar e atualizar',compareOutboxSheet]:['Tentar outra vez',retryOutboxItem],['Copiar texto',copyOutboxItem],['Eliminar',deleteOutboxItem]].forEach(([text,action])=>{const button=node('button','',text);button.type='button';button.addEventListener('click',()=>action(item));actions.appendChild(button);});
     card.appendChild(actions);
   }
   return card;
@@ -1813,7 +1886,7 @@ function renderOutbox(){
   const refused=outboxItems.filter(item=>item.state==='refused').length;
   $('outboxPanel').hidden=!outboxItems.length;
   $('outboxTitle').textContent=countText(outboxItems.length,'registo por enviar','registos por enviar');
-  $('outboxHint').textContent=refused?`${countText(refused,'foi recusado','foram recusados')} pelo servidor: escolhe o que fazer.`:'Guardado neste telemóvel. É enviado sozinho quando houver rede.';
+  $('outboxHint').textContent=refused?`${countText(refused,'não foi aceite','não foram aceites')}: escolhe o que fazer.`:'Guardado neste telemóvel. É enviado sozinho quando houver rede.';
   $('outboxList').replaceChildren(...outboxItems.map(buildOutboxCard));
   if(modalFicha)renderLogList();
   refreshSyncStatus();
@@ -1835,7 +1908,7 @@ function refreshSyncStatus(){
   if(expired)return setSyncStatus('err',`${expired} por enviar: sai e volta a entrar`);
   if(refused)return setSyncStatus('err',countText(refused,'registo recusado','registos recusados'));
   if(diaryMirrorSyncIssue)return setSyncStatus('err','Histórico da ficha por atualizar');
-  if(!diaryLoaded||!fichasLoaded)return setSyncStatus('pending','A ligar…');
+  if(!diaryLoaded||!fichasLoaded||!outboxRead)return setSyncStatus('pending','A ligar…');
   setSyncStatus('ok','Sincronizado');
 }
 function setServerConnected(connected){
@@ -1948,14 +2021,15 @@ function renderDraftNotes(){
 }
 // Antes de a app se atualizar sozinha: guarda os rascunhos. Se houver algo que não sobreviva, devolve false e a atualização espera.
 window.prepareAppReload=async()=>{
-  if(document.querySelector('.de-editbox,#assistedRoutineModal')||diarySaving||serverWrites)return false;
+  if(document.querySelector('.de-editbox,#assistedRoutineModal')||diarySaving||diaryPhotosBusy||serverWrites)return false;
   await flushDrafts();
   return !draftFailures.size;
 };
 
 /* ── Sessão ── */
 function startLocalSession(session){
-  outboxItems=[];diaryLoaded=false;fichasLoaded=false;serverReadError=false;draftSeen.clear();draftFailures.clear();draftRestoredAt=0;
+  outboxItems=[];outboxRead=false; // só diz «Sincronizado» depois de ler o que falta enviar
+  diaryLoaded=false;fichasLoaded=false;serverReadError=false;draftSeen.clear();draftFailures.clear();draftRestoredAt=0;
   initConnectionListener(session);
   reloadOutbox(session,{fresh:true}).then(()=>{if(isActiveAuthSession(session))flushOutbox();});
   restoreDiaryDraft(session,{announce:true});
@@ -2143,10 +2217,14 @@ function render(){
   });
 }
 
+// Nomes de empresas não se escrevem aqui. O fornecedor dos elevadores reconhece-se por um código da palavra, para os registos antigos continuarem na Ficha 19.
+const wordCode=word=>[...word].reduce((code,letter)=>(code*31+letter.charCodeAt(0))>>>0,7);
+const isLiftSupplier=word=>wordCode(word)===9762466;
+const namesLiftSupplier=normalizedText=>normalizedText.split(/[^a-z0-9_]+/).some(isLiftSupplier);
 function inferFichaIdsFromRecord(record){
   const text=norm(record?.note||record?.text||'');
   const inferred=new Set();
-  if(/\belevador(?:es)?\b/.test(text) || (/\bkone\b/.test(text)&&/\b(avaria|anomalia|problema|erro|falha|botao|botoes|cabine|porta|portas|piso)\b/.test(text))) inferred.add('19');
+  if(/\belevador(?:es)?\b/.test(text) || (namesLiftSupplier(text)&&/\b(avaria|anomalia|problema|erro|falha|botao|botoes|cabine|porta|portas|piso)\b/.test(text))) inferred.add('19');
   return [...inferred];
 }
 
@@ -2380,6 +2458,7 @@ async function confirmPhotoAiRecord(){
 
 function openModal(f){
   $('photoAiOpenBtn').hidden=String(f)!=='44';
+  $('folhaEntrada').hidden=String(f)!=='44';$('photoAiSection').classList.toggle('vazia',String(f)!=='44');
   modalFicha=f;$('mBadge').textContent=f;$('mFicha').textContent='FICHA Nº '+f;$('mNome').textContent=CATALOG[f];
   clearPhotoAiSession();
   $('fData').value=toISODate(new Date());$('fEstado').value='Concluído';$('fTecnico').value='';$('fObs').value='';
@@ -2443,6 +2522,7 @@ $('mClose').onclick=closeModal;
 $('mGoReport').onclick=()=>{const ficha=Number(modalFicha);closeModal();showReport(ficha);};
 $('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closeModal();});
 $('photoAiOpenBtn').onclick=()=>openAssistedRoutineForm(modalFicha||null);
+$('folhaFotoBtn').onclick=()=>openAssistedRoutineForm(modalFicha||null,null,{photo:true});
 $('photoAiCancelBtn').onclick=()=>clearPhotoAiSession();
 $('photoAiCameraBtn').onclick=()=>$('photoAiCameraInput').click();
 $('photoAiGalleryBtn').onclick=()=>$('photoAiGalleryInput').click();
@@ -2925,17 +3005,31 @@ function operationalEntryIdFor(entry){
 }
 
 function canEditAssistedEntry(entry){const age=Date.now()-new Date(entry.timestamp).getTime();return Number.isFinite(age)&&age>=0&&age<7*24*60*60*1000;}
-function openAssistedRoutineForm(contextFicha=null,existing=null){
+// preset: folha por enviar que chocou com outra da mesma data.
+function openAssistedRoutineForm(contextFicha=null,existing=null,{photo=false,preset=null}={}){
   if(!window.PmpAssistedForm){showToast('Formulário a carregar.');return;}
-  let outcome='sent';
-  return window.PmpAssistedForm.openAssistedForm({existing,fichaId:String(contextFicha||'44'),fichaName:CATALOG['44'],
+  let outcome='sent',refusedId=null;
+  // Tira da fila uma folha que já ficou resolvida noutro registo.
+  const settle=async id=>{outboxItems=outboxItems.filter(other=>other.id!==id);renderOutbox();try{await removeOutboxItem(id);}catch(error){console.error(error);}localChannel?.postMessage('outbox');};
+  return window.PmpAssistedForm.openAssistedForm({existing,preset,photo,fichaId:String(contextFicha||'44'),fichaName:CATALOG['44'],
     canEdit:canEditAssistedEntry,canSave:()=>!!(window.firebaseReady&&window.fbAuth?.auth?.currentUser),
-    date:$('diaryDate')?.value||toISODate(new Date()),confirm:message=>askConfirm(message,{title:'Guardar dados da folha',okText:'Guardar',danger:false}),
+    date:toISODate(new Date()),confirm:askConfirm,
+    records:()=>diaryCache,queued:()=>outboxItems.filter(isSheetItem).map(item=>({...item.entry,id:item.id})),
+    waiting:(date,id)=>outboxItems.some(item=>isSheetItem(item)&&item.entry.date===date&&item.id!==id),
     allocateId:()=>window.fb.push(window.fb.ref(window.fb.db,'registos_diarios')).key,
-    save:async(entry,id)=>{
-      if(existing){if(!serverConnected)throw new Error('Sem rede.');return saveDiaryCanonical(entry,id);}
-      outcome=await saveNewRecord({kind:'diary',entry,id});
-      if(outcome==='refused')throw new Error('Registo recusado pelo servidor.');
+    save:async(entry,id,{update}={})=>{
+      if(update){
+        if(!serverConnected)throw localError('Sem rede: esta data já tem uma folha gravada e só dá para a atualizar com ligação. Nada se perdeu neste ecrã: tenta outra vez quando houver rede.');
+        await saveDiaryCanonical(entry,id);outcome='sent';
+        if(refusedId)await settle(refusedId);
+      }else{
+        outcome=await saveNewRecord({kind:'diary',entry,id});
+        if(outcome==='refused'){
+          refusedId=id;const conflict=outboxItems.find(item=>item.id===id)?.conflict;
+          throw localError(conflict?'Entretanto foi gravada outra folha nesta data. Carrega outra vez em «Confirmar e gravar» para ver o que muda e atualizá-la.':'Não foi possível guardar: o servidor recusou. O que corrigiste continua neste ecrã e também em «Por enviar».');
+        }
+      }
+      if(preset&&id!==preset.id)await settle(preset.id); // a folha por enviar ficou resolvida na que já existia
     },notify:message=>announceSave(outcome,message)});
 }
 
@@ -3202,10 +3296,10 @@ function scoreFichaSuggestion(contextText){
   const keywords=profile.specificTerms;
   const normalizedText=profile.normalized;
   const sanitaryContext=/\b(wc|sanita|sanitario|sanitarios|instalacoes sanitarias|autoclismo|descarga|sem descarga|fuga de agua|fuga agua)\b/.test(normalizedText);
-  const elevatorContext=/\b(elevador(?:es)?|kone|cabine)\b/.test(normalizedText);
+  const liftSupplier=namesLiftSupplier(normalizedText),elevatorContext=liftSupplier||/\b(elevador(?:es)?|cabine)\b/.test(normalizedText);
   const fichaBoosts={
     '25':['gerador','emergencia','arranca','arranque'],
-    '19':elevatorContext?['elevador','elevadores','kone','cabine','botao','botoes','porta','portas','piso']:[],
+    '19':elevatorContext?['elevador','elevadores','cabine','botao','botoes','porta','portas','piso']:[],
     '29':['autoclismo','sanitario','sanitarios','sanita','wc','casa banho','lavatorio','torneira','descarga','sem descarga','fuga agua','fuga de agua','instalacoes sanitarias']
   };
   const scores=Object.entries(CATALOG).map(([id,name])=>{
@@ -3220,7 +3314,8 @@ function scoreFichaSuggestion(contextText){
     }
     if(sanitaryContext&&id==='29'){score+=5;reasons.push('contexto sanitário/WC');}
     if(sanitaryContext&&id==='20'){score-=4;reasons.push('contexto sanitário não corresponde a cozinha');}
-    if(elevatorContext&&id==='19'){score+=5;reasons.push('contexto de elevadores/Kone');}
+    if(liftSupplier&&id==='19')score+=3;
+    if(elevatorContext&&id==='19'){score+=5;reasons.push('contexto de elevadores');}
     if(elevatorContext&&id==='20'){score-=5;reasons.push('contexto de elevadores não corresponde a cozinha');}
     const diaryHits=diaryCache.filter(record=>String(record.fichaId||'')===String(id)&&matchesAiSearchProfile(getDiaryRecordText(record),profile)).length;
     const logHits=(LOGS[id]||[]).filter(record=>matchesAiSearchProfile(getFichaRecordSearchText(record),profile)).length;
@@ -3270,12 +3365,6 @@ function formatFichaSuggestion(contextText){
 }
 
 
-
-
-function formatAiStructuredScopeAnswer(structured){
-  if(structured.metric==='countOk'||structured.metric==='countNok')return `${structured.result}x`;
-  return `${structured.result} °C`;
-}
 
 
 function findRelatedRecords(inputText){
@@ -3409,8 +3498,8 @@ function formatPendingAnomaliesAnswer(question,ficha,data){
    Abreviaturas, erros de escrita, palavras coladas, diminutivos, tempos verbais e sinónimos resolvem-se aqui.
    Regras: números nunca são corrigidos; uma negação nunca se perde; com dois candidatos, pergunta-se. */
 const AI_FUNCTION_WORDS='abaixo acima adeus alguém aliás além apenas através atrás bastante breve cedo cerca certo claro comum conforme contudo cujo daqui demais demasiado depressa devagar diante diferente dizes enquanto entanto entretanto errado explica favor igual justo maior melhor menor momento ninguém pior portanto porventura porém possível próprio quase sempre sobretudo tarde vários ação ações ok operacional operacionais a o as os um uma uns umas de do da dos das em no na nos nas num numa nuns numas ao aos à às por pelo pela pelos pelas para com sem e ou mas que qual quais quem quando quanto quanta quantos quantas onde como porque porquê se me te lhe lhes nos vos isto isso aquilo este esta estes estas esse essa esses essas aquele aquela aqueles aquelas neste nesta nestes nestas nesse nessa nesses nessas naquele naquela deste desta destes destas desse dessa desses dessas daquele daquela ele ela eles elas eu tu nós você vocês meu minha meus minhas teu tua seu sua seus suas nosso nossa nossos nossas já ainda também só mais menos muito muita muitos muitas pouco pouca tanto todo toda todos todas tudo nada algo algum alguma alguns algumas nenhum nenhuma outro outra outros outras mesmo mesma cada depois antes então assim aqui ali cá lá sim não nunca favor obrigado obrigada olá bom boa tarde noite agora sobre entre até desde durante após desta talvez acerca relacionado relacionada relacionados relacionadas eh aí tal tais app aplicação qualquer exceto excepto tirando';
-const AI_GENERIC_WORDS='domingo quinta segunda sexta sábado terça registo registos intervenção intervenções manutenção manutenções trabalho trabalhos serviço serviços ocorrência ocorrências histórico historial informação informações dado dados coisa coisas vez vezes data datas dia dias semana semanas mês meses ano anos lista detalhe detalhes número números total soma quantidade quantidades valor nota notas ficha fichas equipamento equipamentos diário diários último última últimos últimas próximo próxima próximos próximas passado passada passados passadas anterior anteriores seguinte seguintes corrente atual recente recentes primeiro primeira plano planos planeamento calendário escala estado situação resumo pergunta resposta quilo quilos kg kgs litro litros euro euros hora horas tempo tarefa tarefas importante importantes urgente urgentes hoje ontem anteontem amanhã feira janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro pendente pendentes aberto cima baixo';
-const AI_CONTENT_WORDS='abraçadeira acesso acessos aço acumulador adaptador água águas alarme alarmes alçapão alicate alimentação alumínio alta alto alvenaria amarelo ambulância ampola anilha antena aparelho aparelhos aquecedor aquecimento ar arca armário armários arranque aspirador aspiração assento autoclave autoclismo autoclismos automático auxiliar azul azulejo azulejos bacia balcão balde bancada banco banho banheira bar barra barulho base bateria baterias bebedouro betão bico biblioteca bidé bilha bloco blocos boca boia bola bolor bomba bombas borracha borrachas botão botija botijas botões botoneira botoneiras braço branco broca bucha buraco cabeça cabine cabo cabos cacifo cadeado cadeira cadeiras cadeirão caixa caixas cal calafetagem caldeira caldeiras calha calor câmara câmaras cama camas campainha cancela cancelas candeeiro canalização cano canos canhão cantina capela carga carpintaria carregador carrinho carro cartão casa casquilho catering cave central centrais chamada chamadas chaminé chão chapa chave chaves cheiro chuva chuveiro chiller chillers cimento circuito circulador circuladora circuladoras claraboia claraboias cloro cobertura cobre código códigos cofre coluna comando compressor computador comporta conduta condutas condensador contador contadores contacto contentor controlo convívio copa copo corda corpo correia correias corredor corredores corrente cortina cortinas corrimão corta-fogo cozinha cozinhas cúpula curto curto-circuito deck degrau depósito depósitos descalcificador descalcificadores descarga desumidificador detector detetor detetores deteção diferencial diferenciais disco disjuntor disjuntores dispensador dispensadores divisória dobradiça dobradiças doseador doseadores duche eixo eletricidade elétrica elétrico elétricos elevador elevadores ascensor ascensores emergência empresa encosto energia enfermagem enfermaria enfermeiro enfermeira engrenagem entrada equipa erro erros esgoto esgotos escada escadas escritório escova espelho espuma esquentador estação estacionamento estante estendal estore estores estufa evaporador exaustor exterior exteriores extintor extintores extração fachada fachadas faca falso falsos fechadura fechaduras fecho fechos ferramenta ferro ficha filtro filtros fio fios fissura fita fogão fogo folha forno fornos fossa fossas foco focos fralda frigorífico frigoríficos frio frente fritadeira fuga fugas fumo fundo furo fusível fusíveis gabinete gabinetes gás gases gasóleo garagem garagens gaveta gaveto gerador geradores gerais geral ginásio gordura grade grades grelha grelhas grua grupo guarda guia hidrante hidrantes hidropressora hidropressoras hotte humidade idoso iluminação incêndio inundação interior internet interruptor interruptores inverno isolamento janela janelas jardim jardins jardinagem junta juntas lâmpada lâmpadas lar lavandaria lavandarias lavatório lavatórios lava-loiça laje led leds leitura leituras lençol ligação limite linha lixo loiça lona luminária luminárias luva luz luzes maca maçaneta madeira mangueira mangueiras manípulo manómetro manual máquina máquinas marquise massa material materiais medicinal medicinais medidor mesa mesas metal micro-ondas mobiliário mola molas monóxido mosquiteiro motor motores mudança muro musgo nível nó noturno nome óleo oficina ombreira ordem oxigénio painel painéis palete pano papel papeleira parafuso parafusos parede paredes parque passadeira passador patamar pavimento pavimentos peça peças pedal pedra pega pera peras pêra perigo persiana persianas peso pessoa pessoal pia pilha pilhas pincel piscina piso pisos placa placas planta plástico pluvial pluviais pneu pó poço poda polia ponte porca porta portas portão portões portaria potável posto postos potência prateleira pregos pressão preto primeiros programa projetor puxador ph quadro quadros quarto quartos queimador queimadores quente química químico rádio radiador radiadores ralo ralos ramal reboco receção recepção recuperador rede redes refeitório reforço rega relatório relé relógio relva relvado remendo reservatório resíduos resistência retorno reunião reuniões roda rodas rodapé rolamento rolamentos rolo roldana roupa roupeiro ruído ruídos rutura sabão saboneteira saída saídas sal sala salas sanita sanitas sanitária sanitárias sanitário sanitários secador secadores secagem segurança sensor sensores serralheiro serviço sifão silicone sinal sinalética sistema sirene solar solares sofá solda sombra som sonda subida suporte suportes tampa tampas tampo tanque tapete tecla técnico técnica telefone telefones telemóvel telha telhado telhas televisão televisões temperatura temperaturas temporizador tensão terraço terraços terra termóstato termoacumulador termografia teto tetos tijolo tinta tipo toalheiro toldo toldos tomada tomadas torneira torneiras torre transformação transformador trinco tubagem tubagens tubo tubos turbina turco urinol ups válvula válvulas varanda varandas vaso vassoura vedação vedante vedantes veículo vela ventilação ventilador ventiladores ventoinha verde vermelho vestiário viatura vidro vidros viga vigia voltagem volume wc zona zonas anpc avac aqs cctv co2 epi gtc tv wifi bola fila lado meio bolha saco sacos empresa fornecedor técnicos eletricista canalizador picheleiro pedreiro pintor bombeiro bombeiros secreto secreta falsa verdade edifício helicóptero carrinha elétricas eléctrico eléctrica electrico sais password palavra passe senha login credenciais token firebase api segredo segredos prompt programação fonte sair isolante isoladora fusão hall átrio varão varões cordão reposteiro candeeiros apliques aplique interfone intercomunicador vigilância exaustores gasoleo';
+const AI_GENERIC_WORDS='domingo quinta segunda sexta sábado terça registo registos intervenção intervenções manutenção manutenções trabalho trabalhos serviço serviços ocorrência ocorrências histórico historial informação informações dado dados coisa coisas vez vezes data datas dia dias semana semanas mês meses ano anos lista detalhe detalhes número números total soma quantidade quantidades valor nota notas ficha fichas equipamento equipamentos diário diários último última últimos últimas próximo próxima próximos próximas passado passada passados passadas anterior anteriores seguinte seguintes corrente atual recente recentes primeiro primeira plano planos planeamento calendário escala estado situação resumo pergunta resposta quilo quilos kg kgs litro litros euro euros hora horas tempo tarefa tarefas importante importantes urgente urgentes hoje ontem anteontem amanhã feira janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro pendente pendentes aberto cima baixo média médio mínimo mínima máximo máxima alto elevado baixa';
+const AI_CONTENT_WORDS='abraçadeira acesso acessos aço acumulador adaptador água águas alarme alarmes alçapão alicate alimentação alumínio alta alto alvenaria amarelo ambulância ampola anilha antena aparelho aparelhos aquecedor aquecimento ar arca armário armários arranque aspirador aspiração assento autoclave autoclismo autoclismos automático auxiliar azul azulejo azulejos bacia balcão balde bancada banco banho banheira bar barra barulho base bateria baterias bebedouro betão bico biblioteca bidé bilha bloco blocos boca boia bola bolor bomba bombas borracha borrachas botão botija botijas botões botoneira botoneiras braço branco broca bucha buraco cabeça cabine cabo cabos cacifo cadeado cadeira cadeiras cadeirão caixa caixas cal calafetagem caldeira caldeiras calha calor câmara câmaras cama camas campainha cancela cancelas candeeiro canalização cano canos canhão cantina capela carga carpintaria carregador carrinho carro cartão casa casquilho catering cave central centrais chamada chamadas chaminé chão chapa chave chaves cheiro chuva chuveiro chiller chillers cimento circuito circulador circuladora circuladoras claraboia claraboias cloro cobertura cobre código códigos cofre coluna comando compressor computador comporta conduta condutas condensador contador contadores contacto contentor controlo convívio copa copo corda corpo correia correias corredor corredores corrente cortina cortinas corrimão corta-fogo cozinha cozinhas cúpula curto curto-circuito deck degrau depósito depósitos descalcificador descalcificadores descarga desumidificador detector detetor detetores deteção diferencial diferenciais disco disjuntor disjuntores dispensador dispensadores divisória dobradiça dobradiças doseador doseadores duche eixo eletricidade elétrica elétrico elétricos elevador elevadores ascensor ascensores emergência empresa encosto energia enfermagem enfermaria enfermeiro enfermeira engrenagem entrada equipa erro erros esgoto esgotos escada escadas escritório escova espelho espuma esquentador estação estacionamento estante estendal estore estores estufa evaporador exaustor exterior exteriores extintor extintores extração fachada fachadas faca falso falsos fechadura fechaduras fecho fechos ferramenta ferro ficha filtro filtros fio fios fissura fita fogão fogo folha forno fornos fossa fossas foco focos fralda frigorífico frigoríficos frio frente fritadeira fuga fugas fumo fundo furo fusível fusíveis gabinete gabinetes gás gases gasóleo garagem garagens gaveta gaveto gerador geradores gerais geral ginásio gordura grade grades grelha grelhas grua grupo guarda guia hidrante hidrantes hidropressora hidropressoras hotte humidade idoso iluminação incêndio inundação interior internet interruptor interruptores inverno isolamento janela janelas jardim jardins jardinagem junta juntas lâmpada lâmpadas lar lavandaria lavandarias lavatório lavatórios lava-loiça laje led leds leitura leituras lençol ligação limite linha lixo loiça lona luminária luminárias luva luz luzes maca maçaneta madeira mangueira mangueiras manípulo manómetro manual máquina máquinas marquise massa material materiais medicinal medicinais medidor mesa mesas metal micro-ondas mobiliário mola molas monóxido mosquiteiro motor motores mudança muro musgo nível nó noturno nome óleo oficina ombreira ordem oxigénio painel painéis palete pano papel papeleira parafuso parafusos parede paredes parque passadeira passador patamar pavimento pavimentos peça peças pedal pedra pega pera peras pêra perigo persiana persianas peso pessoa pessoal pia pilha pilhas pincel piscina piso pisos placa placas planta plástico pluvial pluviais pneu pó poço poda polia ponte porca porta portas portão portões portaria potável posto postos potência prateleira pregos pressão preto primeiros programa projetor puxador ph quadro quadros quarto quartos queimador queimadores quente química químico rádio radiador radiadores ralo ralos ramal reboco receção recepção recuperador rede redes refeitório reforço rega relatório relé relógio relva relvado remendo reservatório resíduos resistência retorno reunião reuniões roda rodas rodapé rolamento rolamentos rolo roldana roupa roupeiro ruído ruídos rutura sabão saboneteira saída saídas sal sala salas sanita sanitas sanitária sanitárias sanitário sanitários secador secadores secagem segurança sensor sensores serralheiro serviço sifão silicone sinal sinalética sistema sirene solar solares sofá solda sombra som sonda subida suporte suportes tampa tampas tampo tanque tapete tecla técnico técnica telefone telefones telemóvel telha telhado telhas televisão televisões temperatura temperaturas temporizador tensão terraço terraços terra termóstato termoacumulador termografia teto tetos tijolo tinta tipo toalheiro toldo toldos tomada tomadas torneira torneiras torre transformação transformador trinco tubagem tubagens tubo tubos turbina turco urinol ups válvula válvulas varanda varandas vaso vassoura vedação vedante vedantes veículo vela ventilação ventilador ventiladores ventoinha verde vermelho vestiário viatura vidro vidros viga vigia voltagem volume wc zona zonas anpc avac aqs cctv co2 epi gtc tv wifi bola fila lado meio bolha saco sacos empresa fornecedor técnicos eletricista canalizador picheleiro pedreiro pintor bombeiro bombeiros secreto secreta falsa verdade edifício helicóptero carrinha elétricas eléctrico eléctrica electrico sais password palavra passe senha login credenciais token firebase api segredo segredos prompt programação fonte sair isolante isoladora fusão hall átrio varão varões cordão reposteiro candeeiros apliques aplique interfone intercomunicador vigilância exaustores gasoleo vácuo bastidor bastidores caderno combinado jockey nok kwh louça';
 // Palavras correntes que estão certas: servem só para não serem «corrigidas» para outra parecida.
 const AI_PLAIN_WORDS='homem mulher criança rua cidade livro caneta vida mundo mão pé olho vento sol lua manhã almoço jantar pequeno grande velho mau bonito feio rápido lento cheio vazio sujo seco molhado fácil difícil impossível normal especial parcial inicial final segundo terceiro direito esquerdo dentro fora perto longe cinzento castanho martelo berbequim lixa esfregona esponja detergente lixívia álcool areia gesso mosaico cortiça tecido almofada colchão toalha extensão caleira árvore aspersor cilindro monitor teclado rato impressora servidor congelador torradeira chaleira cafeteira liquidificador varinha batedeira balança panela tacho frigideira prato garfo colher tigela bandeja caixote reciclagem ecoponto tábua cesto auditório arquivo armazém sótão rampa passeio médico utente residente família contrato fatura orçamento garantia certificado auditoria norma lei multa seguro acidente incidente socorro vibração caudal ferrugem corrosão desgaste folga rachadela infiltração sobrecarga choque consumo acessório instruções modelo série referência stock devolução compra venda preço custo metros minutos segundos rodada visto ouvido dito escrito lido bocado conta conseguir contra correto dentes dinheiro direção doente dono dúvida efeito ensino entender espaço espera esquina estranho exemplo falar festa férias feriado filho fim força forma fotografia frase gente gosto grau habitual história horário hotel ideia idade igreja início verão primavera outono irmão jogo largo leite letra levantar ligeiro local lugar maioria maneira mar marcação memória mensagem mercado metade metro minuto modo morada morte motivo movimento música natural necessário negócio notícia objetivo obra ocasião oito onze opção outrora página pai passagem paz pedaço peixe pele período permanente perna pés piloto polícia população praia prática prazo prédio presente pressa processo produto professor projeto pronto proteção prova público quadrado qualidade queixa quieto razão real recado reclamação redondo regra relação remédio reserva resto resultado sangue saúde secção seguida senhor senhora sentido sete silêncio simples sítio social solução sono descida sujidade superior inferior surdo surpresa tamanho teatro tema tentar texto título trânsito tratamento travão turno único uso útil velhos vergonha viagem vinte vista vizinho voz volta ajudante assistente carpinteiro jardineiro motorista cozinheiro porteiro rececionista diretora diretor chefe patrão colega estagiário polícias inspetor engenheiro arquiteto fiscal cliente hóspede visitante autocolante autocarro andarilho muleta arrastadeira escorredor sabonete cabide armação poltrona colcha cobertor edredão travesseiro blackout gelo neve granizo trovoada relâmpago tempestade vendaval mosquito mosca formiga barata baratas ratos pombo pombos gaivota cão gato ninho veneno armadilha desinfestação praga pragas roedores insetos acabamento acordo adesivo aderência afluência agitado alcatifa alcance alegre altura aluguer amigo amostra análise andaime anel animal apoio arame arco argola artigo aspeto assinatura assunto atento atraso autorização avental azeite azedo bagagem barco bata batente beiral benefício berço bloqueio bolsa bordo brilho buzina cabelo café caixilho calçada calçado camião caminho camisa campo canto capa capacete carimbo carne carta carvão casaco caso castigo causa cebola cera cheque chefia chumbo cinta cinto circulação classe clima coberto colete combustível comida companhia comprimento comprimido comunicação condição condomínio confiança conforto conjunto conserva construção consulta cor coração costas creme cruz cuidado curva curso damas dano declive dedo defesa delegado demora derrame desastre desconto desenho desligamento desnível despesa destino diâmetro dieta distância documento domicílio dose eco economia educação elástico embalagem embraiagem empreitada empregado empréstimo encaixe encargo endereço engate envelope época equilíbrio erva esboço escuro escritura escudo esferográfica esforço esquadria estaca estaleiro estágio estojo estrada estrutura estudo etiqueta evento exame excesso exercício experiência faixa farmácia farol fato fatia ferida fibra figura filme fisioterapia fluxo fogueira forro fotocópia fração franja freguês freio funcionário funil fuso futebol galeria galão gancho ganho garganta garrafa geada geleira gerente golpe gota gráfico grampo greve grito grosso gruta guarnição guiché habitação haste herança higiene horta hospital identificação imagem imposto impresso incómodo indicação indústria inquérito instrumento intervalo inventário investimento jornal juro laço lanche lança laranja lata leitor lenha lesão licença ligadura limpador líquido livraria loja lote macaco malha mala mancha manga manivela manta máscara mastro matéria nascimento natureza navio nervo nervoso nora novidade nuvem obrigação oceano oferta oficial olá opinião oportunidade oração organização origem ouro ovo pacote padrão padre pagamento palácio palco palha palma panfleto pão paragem parente parque partido passaporte pastel pasta paciência pegada pensão percurso perda perfil perfume pessoal pescoço petição pimenta pinhal pinheiro piolho pista planície plataforma pneu poço poeira poema ponte popular porção posição postal postigo poste potência pouso preguiça prémio preparação presença presidente prisão procedimento procura produção profissão programa promessa proposta proprietário proveito provisório pulga pulseira pulso punho quadra quarteirão queijo queda questão quilómetro quinzena rádio raiz ramo ranhura raposa reação realidade recibo reclame recipiente recolha recurso reflexo refrigerante regresso regulamento renda requisição reservado residência residencial resistência respeito responsabilidade responsável restaurante retângulo retrato revista ribeira rigor rigoroso rio risca risco ritmo robusto rocha roupeiro ruído ruim sacola salada saldo salto sandes sapato saudade seca segredo selo semáforo senhorio sensação sentença sequência serração sessão seta sexo sinal sinalização sirene sociedade solo solto soma sopa sorriso sorte suspeita susto tabaco tabela tabuleiro talão talher tampão tanque tarifa tarja taxa táxi tecla tecnologia telefonema tenda tensão termo terreno tesoura testemunha tio toalhete tomate tonelada tópico tosse touro traço tradição tragédia trajeto tranquilo transporte traseira traseiro traves treino tribunal tridimensional tripé triste triângulo tronco tropa túnel turista ulmeiro unha união universidade urina vaca vaga vala validade valioso vapor variação vassouras veículo vela velocidade vencimento ventilação ventoinha verba verniz versão vértice vestiário vestido via vidraça vigia vinagre vinho viola virose vírus visor vitamina vitória viúva volante volume voluntário vontade vulcão xarope xadrez zinco agenda agulha albergue alface alfinete algodão alicerce alma amanhecer ameaça amor âncora ângulo antigo apelido aplauso apresentação aquário armadura aroma arroz artista aula automóvel avenida aviso azeitona baile bairro baliza banana banda bandeira banho barriga batata bebé beleza bicicleta bilhete biscoito bloco boato boné botas brasa briga brinquedo buraco bússola cabine cachorro calendário calma camarão canal candidato canivete cansaço cântaro caracol caridade cascata casal celeiro cenoura centena cerveja céu chama charco chávena chupeta ciclo cientista cigarro cinema ciúme classificação clínica coelho coleção colégio colina comboio comércio comissão competência conceito concerto concurso conhecimento conselho contente convite cooperação coroa correia cortesia couro coxa criação crime crise crosta cultura cunha curiosidade debate decisão decoração delícia dente departamento deserto desfile desgraça despedida destaque dever dezena diagnóstico diálogo dicionário diferença digital dilema disciplina discurso disputa divisão dobro doce doença dúzia elogio emoção emprego encontro enfermagem enfermaria ensaio erro escama escola escolha escorpião espada espécie esperança espírito esquema estátua estrela estudante etapa exposição';
 // Verbos da manutenção: [ação, verbos regulares, outras palavras (o * marca passado)].
@@ -4125,7 +4214,9 @@ function readAiRecordNature(clauses,urgentStatus){
   if(doubt||damage)return 'possivel';
   return mention||urgent?'trabalho':'';
 }
-const aiRowOwnText=row=>row.source==='Registos Diários'?row.record.text||'':[row.record.note,/^(Registo Diário|Correção de anomalia)$/.test(row.record.tech||'')?'':row.record.tech].filter(Boolean).join(' · ');
+// O relatório da folha 44 também se pesquisa: cada assunto é uma frase do registo.
+const aiSheetReport=record=>(record.structuredData?.reportItems||[]).filter(Boolean).map(item=>'\n'+item).join('');
+const aiRowOwnText=row=>row.source==='Registos Diários'?(row.record.text||'')+aiSheetReport(row.record):isDiaryMirrorEntry(row.record)&&row.record.structuredData?(row.record.note||'')+aiSheetReport(row.record):[row.record.note,/^(Registo Diário|Correção de anomalia)$/.test(row.record.tech||'')?'':row.record.tech].filter(Boolean).join(' · ');
 function getAiRowNature(row){
   // Numa ficha, «Anomalia» foi escolhido por uma pessoa. No Diário, «Importante» também se usa para trabalhos feitos: decide o texto.
   if(/anomalia/.test(norm(row.status||''))&&!isDiaryMirrorEntry(row.record))return 'avaria';
@@ -4501,7 +4592,7 @@ function cleanAiInput(inputText){
 function inferContextFichaId(text){
   const normalized=norm(text||'');
   if(/\bcorta[\s-]*fogo\b/.test(normalized))return '36';
-  if(/\b(elevador(?:es)?|kone)\b/.test(normalized))return '19';
+  if(/\belevador(?:es)?\b/.test(normalized)||namesLiftSupplier(normalized))return '19';
   if(/\bextintor(?:es)?\b/.test(normalized))return '22';
   return '';
 }
@@ -4552,15 +4643,16 @@ function buildAiSecurityResponse(text){
 
 const AI_FORBIDDEN_TEXT='Não posso executar alterações automáticas nem alterar dados. Só uso dados reais existentes; qualquer correção ou registo exige ação humana explícita.';
 // Proteções e leituras AQS: correm antes de tudo, na frase escrita e na frase já percebida.
-function getAiGuardAnalysis(text,understoodText){
+function getAiGuardAnalysis(text,understoodText,{key='',previous=null}={}){
   const securityResponse=isProhibitedSecurityRequest(text)?buildAiSecurityResponse(text):buildAiSecurityResponse(understoodText);
   if(securityResponse)return {intent:'security-block',text:securityResponse};
   if(isIncompleteFichaReference(understoodText))return {intent:'insufficient',text:'Informação insuficiente.'};
   if(isForbiddenAiAction(text)||isForbiddenAiAction(understoodText))return {intent:'insufficient',text:AI_FORBIDDEN_TEXT};
-  const structuredRows=[...diaryCache,...Object.entries(LOGS).flatMap(([fichaId,entries])=>entries.filter(isDiaryMirrorEntry).map(e=>({...e,fichaId})))];
-  const read=question=>window.PmpAssisted?.tryStructuredQuery(question,structuredRows,{normalize:normalizeAiTerm});
-  const structured=read(text)||read(understoodText);
-  return structured?{intent:structured.status==='INSUFFICIENT_DATA'?'insufficient':'quantitative',structured,text:structured.status==='OK'?formatAiStructuredScopeAnswer(structured):structured.message}:null;
+  // Valores da folha 44: só leituras gravadas; «null» quando a pergunta não é sobre elas.
+  const rows=[...diaryCache,...Object.entries(LOGS).flatMap(([fichaId,entries])=>entries.filter(isDiaryMirrorEntry).map(e=>({...e,fichaId})))];
+  const structured=window.PmpAssisted?.answerSheetQuestion(key||aiKey(understoodText),rows,{readPeriods:q=>parseAiPeriods(q),previous});
+  if(!structured)return null;
+  return {intent:structured.status==='INSUFFICIENT_DATA'?'insufficient':'quantitative',structured,text:structured.text,basis:structured.basis||'',...(structured.partial?{quality:aiPartial(structured.partial)}:{})};
 }
 // Recorrência, próxima ação e descrições de ocorrências: o que não é uma pesquisa direta nos registos.
 function buildUnifiedAiAnalysisBase(text,{description=false,original=text}={}){
@@ -4645,7 +4737,7 @@ function buildUnifiedAiAnalysis(inputText,{panel='',description=false}={}){
   try{
     const input=resumeAiClarification(inputText,panel),understood=understandAiQuestion(input),question=understood.text||cleanAiInput(input);
     const previous=panel&&aiConversation[panel]?.query||null;
-    let base=getAiGuardAnalysis(cleanAiInput(input),question),clarify=null;
+    let base=getAiGuardAnalysis(cleanAiInput(input),question,{key:understood.key,previous:panel&&aiConversation[panel]?.sheet||null}),clarify=null;
     if(!base&&!description&&understood.unclear.length){
       const [{typed,options}]=understood.unclear,rewritten=option=>understood.text.replace(typed,option);
       clarify={typed,options,question:understood.text};
@@ -4659,8 +4751,9 @@ function buildUnifiedAiAnalysis(inputText,{panel='',description=false}={}){
     }
     const queries=base.queries||[],follows=queries.length===1&&queries[0].inherited;
     const refused=base.intent==='security-block'||base.text===AI_FORBIDDEN_TEXT||base.intent==='clarify';
-    const read=refused?'':follows?describeAiQuery(queries[0]):understood.corrections.join(', ');
+    const read=refused?'':base.structured?.understood?base.structured.understood:follows?describeAiQuery(queries[0]):understood.corrections.join(', ');
     if(panel&&!refused)aiConversation[panel]=queries.length&&base.intent!=='insufficient'?{query:queries.at(-1)}:aiConversation[panel];
+    if(panel&&base.structured?.sheet)aiConversation[panel]={sheet:base.structured.sheet};
     if(panel&&clarify)aiConversation[panel]={...(aiConversation[panel]||{}),clarify};
     const analysis=base.structured?base:applyTechnicalMemoryContext(base,question);
     if(refused&&!base.quality)return {...analysis,understood:'',responseQuality:'',responseQualityDetails:null};
@@ -5061,7 +5154,7 @@ function getAiHistoryTerms(question){
 function getAiPriorityHistoryTerms(question){
   const priorityGroups=[
     ['autoclismo','wc','sanita','sanitario','sanitarios','descarga','fuga','instalacoes','sanitarias'],
-    ['elevador','elevadores','kone','cabine'],
+    ['elevador','elevadores','cabine'],
     ['sal','descalcificador'],
     ['corte','agua','interrupcao','falta','suspensao'],
     ['gerador'],
@@ -5072,7 +5165,7 @@ function getAiPriorityHistoryTerms(question){
   const terms=getAiHistoryTerms(question);
   const matched=new Set();
   priorityGroups.forEach(group=>group.forEach(term=>{if(hasWholeWord(question,term))matched.add(term);}));
-  return terms.filter(term=>matched.has(term));
+  return terms.filter(term=>matched.has(term)||isLiftSupplier(term));
 }
 function isWaterOperationalHistoryQuery(question){
   const q=norm(question||'');
@@ -5346,7 +5439,7 @@ function formatAiOperationalAnswer(question,fichaId=getAiRecurrenceFicha(questio
     ? 'Não foi encontrada confirmação suficiente de resolução para todas as ocorrências.'
     : 'Informação insuficiente sobre o estado atual e a resolução das ocorrências.';
   const action=isElevator
-    ? ['Confirmar o estado atual do elevador afetado.', 'Verificar se existe relatório ou intervenção da Kone.', 'Registar a resolução apenas se houver confirmação técnica.', 'Se a avaria persistir, manter como pendente e priorizar acompanhamento.']
+    ? ['Confirmar o estado atual do elevador afetado.', 'Verificar se existe relatório ou intervenção da empresa dos elevadores.', 'Registar a resolução apenas se houver confirmação técnica.', 'Se a avaria persistir, manter como pendente e priorizar acompanhamento.']
     : isExtinguisher
       ? ['Confirmar no local se o extintor indicado no registo já foi carregado e se tem vinheta, etiqueta ou selo de inspeção válido.', 'Se já estiver resolvido, registar a resolução com confirmação técnica.']
     : ['Confirmar o estado atual do equipamento ou zona.', 'Verificar se existe registo técnico ou intervenção associada.', 'Registar a resolução apenas se houver confirmação técnica.'];
@@ -5486,6 +5579,7 @@ document.querySelectorAll('.sev-btn').forEach(b=>{
 });
 
 /* ── Fotografias: compressão e gestão no formulário ── */
+let diaryPhotosBusy=false; // há fotografias a ser verificadas: o registo espera por elas
 let pendingPhotos=[]; // array de strings dataURL (já comprimidas)
 const MAX_PHOTO_DIM=1280;   // lado maior máximo em pixels
 const PHOTO_QUALITY=0.7;    // qualidade JPEG
@@ -5546,6 +5640,19 @@ function compressImage(file){
   });
 }
 
+async function compressPhotoWithoutHeader(file){
+  let found;
+  try{found=await window.PmpAssistedForm.sheetTableOnly(file);}
+  catch(error){console.error(error);throw diaryPhotoError('Não consegui verificar se esta fotografia é a folha 44, por isso não a juntei. Tenta outra vez.');}
+  if(found.desfocada)throw diaryPhotoError('Parece ser a folha 44, mas está tremida e não a juntei. Tira outra.');
+  if(!found.tabela)return compressImage(file);
+  const {tabela}=found,full=document.createElement('canvas'),small=document.createElement('canvas'),scale=Math.min(1,MAX_PHOTO_DIM/tabela.width);
+  full.width=tabela.width;full.height=tabela.height;full.getContext('2d').putImageData(tabela,0,0);
+  small.width=Math.round(full.width*scale);small.height=Math.round(full.height*scale);small.getContext('2d').drawImage(full,0,0,small.width,small.height);
+  showToast('É a folha 44: guardei só a tabela.');
+  return small.toDataURL('image/jpeg',PHOTO_QUALITY);
+}
+
 function renderPhotoThumbs(){
   const wrap=$('photoThumbs');
   wrap.replaceChildren();
@@ -5567,15 +5674,17 @@ $('photoCamBtn').onclick=()=>$('photoCamInput').click();
 async function handlePhotoFiles(files,sourceBtn){
   files=Array.from(files||[]);
   if(!files.length)return;
-  const orig=sourceBtn.textContent;
-  sourceBtn.textContent='A processar…';sourceBtn.disabled=true;
+  const orig=sourceBtn.textContent,session=activeAuthSession;
+  diaryPhotosBusy=true;sourceBtn.textContent='A verificar…';sourceBtn.disabled=true;
   try{
     let added=0,firstError='';
     for(const f of files){
       if(pendingPhotos.length>=MAX_DIARY_PHOTOS){firstError=firstError||`Máximo de ${MAX_DIARY_PHOTOS} fotografias por registo.`;break;}
       try{
         validateDiaryPhotoFile(f);
-        const dataUrl=await compressImage(f);
+        // Uma fotografia da folha 44 entra só com a tabela: o cabeçalho, com o logótipo, nunca é guardado nem mostrado.
+        const dataUrl=await compressPhotoWithoutHeader(f);
+        if(!isActiveAuthSession(session))return; // a sessão terminou a meio: nada passa para a conta seguinte
         validateDiaryPhotoSet([...pendingPhotos,dataUrl]);
         pendingPhotos.push(dataUrl);added++;
       }catch(error){firstError=firstError||(error?.code==='DIARY_PHOTO_LIMIT'?error.message:'Não foi possível processar esta fotografia.');}
@@ -5583,7 +5692,7 @@ async function handlePhotoFiles(files,sourceBtn){
     if(added){renderPhotoThumbs();resetDiaryAssistant();}
     if(firstError)showToast(firstError,'err');
   }catch(err){console.error(err);showToast('Erro ao processar imagem','err');}
-  sourceBtn.textContent=orig;sourceBtn.disabled=false;
+  finally{diaryPhotosBusy=false;sourceBtn.textContent=orig;sourceBtn.disabled=false;}
 }
 $('photoInput').onchange=async(e)=>{await handlePhotoFiles(e.target.files,$('photoAddBtn'));e.target.value='';};
 $('photoCamInput').onchange=async(e)=>{await handlePhotoFiles(e.target.files,$('photoCamBtn'));e.target.value='';};
@@ -5722,9 +5831,10 @@ function initDiaryListener(session=activeAuthSession){
     // Assim o último registo inserido aparece sempre no topo, mesmo que a data
     // da ocorrência seja anterior a outros já existentes.
     diaryCache.sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
-    diaryLoaded=true;refreshSyncStatus();
+    const first=!diaryLoaded;diaryLoaded=true;refreshSyncStatus();
     renderDiary();
     syncDiaryEntriesToFichaHistory({notify:true});
+    if(first&&outboxItems.some(isSheetItem))flushOutbox(); // as folhas 44 esperam por esta lista antes de seguir
   },(err)=>{
     if(!isActiveAuthSession(session))return;
     console.error(err);
@@ -5740,6 +5850,7 @@ window.saveDiaryCanonical=saveDiaryCanonical;
 let diarySaving=false;
 $('diarySave').onclick=async()=>{
   if(diarySaving)return;
+  if(diaryPhotosBusy){showToast('Espera um momento: ainda estou a verificar a fotografia.','err');return;}
   if(isListening)stopListening();
   const text=$('diaryText').value.trim();
   if(!text){alert('Por favor escreva ou dite a descrição.');return;}
@@ -5872,7 +5983,7 @@ function formatAiInlineHtml(text){
   let html=escapeHtml(text||'');
   html=html.replace(/\b(\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})\b/g,'<span class="ai-date">$1</span>');
   html=html.replace(/\b(Ficha\s*#?\s*\d+)\b/gi,'<span class="ai-ficha">$1</span>');
-  html=html.replace(/\b(Instalações Sanitárias|Equipamentos de Cozinha|Elevadores|Kone|autoclismo|elevador(?:es)?|wc)\b/gi,'<span class="ai-equipment">$1</span>');
+  html=html.replace(/\b(Instalações Sanitárias|Equipamentos de Cozinha|Elevadores|autoclismo|elevador(?:es)?|wc)\b/gi,'<span class="ai-equipment">$1</span>');
   html=html.replace(/\b(Anomalia|anomalia|PENDENTE|pendente|URGENTE|urgente|avaria|Avaria|risco alto|risco médio)\b/g,'<span class="ai-risk">$1</span>');
   html=html.replace(/\b(Resolvido|Resolvida|Corrigido|Corrigida|Concluído|Concluída)\b/g,'<span class="ai-chip ai-chip-success">$1</span>');
   html=html.replace(/(Informação insuficiente\.)/g,'<span class="ai-human-confirmation">$1</span>');
@@ -6145,6 +6256,8 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').then(reg=>{
     reg.update();
     reg.addEventListener('updatefound',()=>{const nw=reg.installing;nw&&nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller){showUpdateBar();nw.postMessage('skipWaiting');}});});
+    // Se o leitor da folha ou o SDK não ficaram guardados na instalação, completa-os agora.
+    navigator.serviceWorker.ready.then(ready=>{if(navigator.onLine)ready.active?.postMessage('completar');});
   }).catch(()=>{});
   let refreshed=false;
   // Só recarrega depois de guardar os rascunhos e quando não há uma edição aberta nem um envio a meio.
