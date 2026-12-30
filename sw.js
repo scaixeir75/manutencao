@@ -1,13 +1,13 @@
 // Cache público e explícito da shell PWA. Nunca é uma cache de dados da aplicação.
 const CACHE_PREFIX = 'pmp-public-shell-';
-const CACHE = `${CACHE_PREFIX}v15`;
+const CACHE = `${CACHE_PREFIX}v16`;
 const LEGACY_CACHES = new Set([
   'manutencao-v2', 'manutencao-v3', 'manutencao-v4', 'manutencao-v5', 'manutencao-v6',
   'manutencao-v9', 'manutencao-v10', 'manutencao-v11', 'manutencao-v12'
 ]);
 const PUBLIC_ASSETS = [
   './', './index.html', './photo-ai-contract.js', './photo-ai-config.js',
-  './photo-ai-assisted-core.mjs', './photo-ai-assisted-form.mjs', './diary-classification.mjs',
+  './photo-ai-assisted-core.mjs', './photo-ai-assisted-form.mjs', './folha44-importar.mjs', './diary-classification.mjs',
   './manifest.webmanifest', './icon-192.png', './icon-512.png'
 ];
 

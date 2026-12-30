@@ -63,12 +63,13 @@ export async function sheetTableOnly(file){
  try{return await findTable(image);}finally{image.data.fill(0);}
 }
 
-export function openAssistedForm({existing=null,preset=null,photo=false,canEdit,canSave,date,fichaId,fichaName,confirm,allocateId,save,notify,records=()=>[],queued=()=>[],waiting=()=>false}){
+/* imported: folha de um ficheiro {date,values,notices,doubts,keptText(registo),others(),done(data,atualizada),closed()}: sem fotografia e com a data do ficheiro. */
+export function openAssistedForm({existing=null,preset=null,imported=null,photo=false,canEdit,canSave,date,fichaId,fichaName,confirm,allocateId,save,notify,records=()=>[],queued=()=>[],waiting=()=>false}){
  const open=document.getElementById('assistedRoutineModal');open?.closeAssisted?.();
  if(String(fichaId)!=='44'||(existing&&!canEdit(existing))){notify('Dados da folha disponíveis apenas para a Ficha 44 e dentro do prazo de edição.');return;}
  const modal=node('div','confirm-overlay open folha','',{id:'assistedRoutineModal',role:'dialog','aria-modal':'true','aria-label':'Folha 44 — Rotina Diária'}),box=node('div','confirm-box folha-box');
  const action=(name,text,className='')=>node('button',className,text,{type:'button','data-assisted-action':name});
- const today=date,startDate=existing?.date||preset?.date||date;
+ const today=date,startDate=existing?.date||imported?.date||preset?.date||date;
 
  /* ── Cabeçalho: data, registo do mesmo dia e fotografia ── */
  const dateInput=node('input','','',{type:'date','data-assisted':'date','aria-label':'Data da folha',max:today>startDate?today:startDate}),dateButton=action('date','Confirmar data','folha-principal'),dateNote=node('p','folha-nota','',{role:'status'}),dateBox=node('section','folha-data');
@@ -101,12 +102,14 @@ export function openAssistedForm({existing=null,preset=null,photo=false,canEdit,
  /* ── Rodapé ── */
  const changes=node('section','folha-mudancas','',{'data-assisted-changes':''}),error=node('p','folha-erro','',{'data-assisted-error':'',role:'alert'}),footer=node('div','folha-rodape'),cancelButton=action('cancel','Cancelar'),saveButton=action('confirm','Confirmar e gravar','folha-principal');
  footer.append(error,cancelButton,saveButton);
- box.append(node('h3','','Folha 44 — Rotina Diária'),dateBox,target,photoBox,fieldset,changes,footer);modal.append(box);document.body.append(modal);
+ const noticeBox=node('section','folha-duvidas','',{'data-assisted-notices':''});noticeBox.hidden=!imported?.notices.length;
+ if(!noticeBox.hidden){const ul=node('ul');imported.notices.forEach(text=>ul.append(node('li','',text)));noticeBox.append(node('h4','','Avisos do ficheiro'),ul,node('p','folha-nota','Servem para decidires. Não ficam gravados.'));}
+ box.append(node('h3','','Folha 44 — Rotina Diária'),dateBox,target,imported?noticeBox:photoBox,fieldset,changes,footer);modal.append(box);document.body.append(modal);
 
  const control=id=>modal.querySelector(`[data-assisted="${id}"]`),ids=()=>[...lines.flatMap(l=>l.input?[l.input,l.state]:[l.state]),'vacuumUnit','reportItems'];
  const touched=new Set(),seenKeys=new Set();
- let base=existing,matches=[],baseValues=sheetValues(existing?.structuredData,startDate),reading=null,image=null,usedPrevious='null',job=null,photoRun=0,dateConfirmed=!!existing,closed=false,busy=false,asking=false,newId=preset?.id||null;
- const currentDate=()=>dateInput.value,previous=()=>previousCounters([...records(),...queued()],currentDate()),valuesNow=()=>Object.fromEntries(ids().map(id=>[id,control(id).value]));
+ let base=existing,matches=[],baseValues=sheetValues(existing?.structuredData,startDate),reading=null,image=null,usedPrevious='null',job=null,photoRun=0,dateConfirmed=!!existing||!!imported,closed=false,edited=false,busy=false,asking=false,newId=preset?.id||null;
+ const currentDate=()=>dateInput.value,previous=()=>previousCounters([...records(),...queued(),...(imported?.others()||[])],currentDate()),valuesNow=()=>Object.fromEntries(ids().map(id=>[id,control(id).value]));
 
  /* ── O que se mostra em cada campo: o que foi escrito, senão o que foi lido, senão o que já estava gravado ── */
  const readValue=l=>reading?.campos?.[l.reader]?.valor||'';
@@ -117,7 +120,7 @@ export function openAssistedForm({existing=null,preset=null,photo=false,canEdit,
    if(!touched.has(l.state))control(l.state).value=readState(l)||baseValues[l.state];
   }
   // O leitor só aceita o vácuo quando a unidade escrita começa por «m»: é mbar.
-  if(!touched.has('vacuumUnit'))control('vacuumUnit').value=reading?.campos?.vacuo?.valor?'mbar':baseValues.vacuumUnit;
+  if(!touched.has('vacuumUnit'))control('vacuumUnit').value=reading?.campos?.vacuo?.valor?'mbar':imported&&(!base||String(control('vacuum').value).replace(',','.')!==String(baseValues.vacuum).replace(',','.'))?imported.values.vacuumUnit||baseValues.vacuumUnit:baseValues.vacuumUnit;
   if(!touched.has('reportItems'))report.value=baseValues.reportItems;
  }
  function doubtsOf(l,before){
@@ -126,6 +129,7 @@ export function openAssistedForm({existing=null,preset=null,photo=false,canEdit,
   const reasons=(field?.motivos||[]).filter(reason=>!reason.startsWith('contador-'));
   if(field?.duvida&&l.input&&!touched.has(l.input)&&(reasons.length||!field.motivos?.length))out.push({key:`leitura|${field.valor}|${reasons}`,text:(reasons.map(reason=>REASONS[reason]||'Confirma este valor.').join(' ')||'Confirma este valor.')+(field.valor?'':control(l.input).value?' Fica o que já estava gravado, se não o mudares.':' Escreve o valor ou deixa vazio.')});
   if(reading?.marcas?._duvida?.includes(l.reader)&&!touched.has(l.state))out.push({key:'marca-dupla',text:REASONS['marca-dupla']});
+  if(imported?.doubts.includes(l.reader)&&control(l.state).value===imported.values[l.state])out.push({key:'marca-ficheiro',text:'No ficheiro, esta marca está por confirmar.'});
   const counter=l.input&&counterWarning(l.input,control(l.input).value,before);if(counter)out.push({key:counter.key,text:counter.text,counter:true});
   return out;
  }
@@ -177,11 +181,12 @@ export function openAssistedForm({existing=null,preset=null,photo=false,canEdit,
    choose.value=base?.id||'';choose.onchange=()=>{setBase(matches.find(r=>r.id===choose.value)||null);error.textContent='';update();};
    target.append(node('p','',`Há ${matches.length} folhas gravadas em ${dayPt(currentDate())}. Qual queres atualizar?`),choose);
   }
+  const kept=base&&imported?.keptText(base);if(kept)target.append(node('p','',kept));
   if(base&&!canEdit(base))target.append(node('p','folha-erro','Este registo já passou o prazo de 7 dias e não pode ser alterado.'));
  }
  function showDate(){
   dateBox.classList.toggle('confirmada',dateConfirmed);dateButton.hidden=dateConfirmed||!!existing;
-  dateNote.textContent=existing?'A data deste registo muda-se em «Editar», nos Registos Diários.':dateConfirmed?`Data confirmada: ${dayPt(currentDate())}.`:'O leitor não lê a data. Confirma que é a que está escrita na folha.';
+  dateNote.textContent=existing?'A data deste registo muda-se em «Editar», nos Registos Diários.':imported&&dateConfirmed&&currentDate()===imported.date?`Data que vem no ficheiro: ${dayPt(currentDate())}.`:dateConfirmed?`Data confirmada: ${dayPt(currentDate())}.`:imported?'Mudaste a data. Confirma que é a que está escrita na folha.':'O leitor não lê a data. Confirma que é a que está escrita na folha.';
  }
  function changeDate(){
   dateConfirmed=false;error.textContent='';if(!currentDate())return showDate();
@@ -228,10 +233,10 @@ export function openAssistedForm({existing=null,preset=null,photo=false,canEdit,
  }
 
  /* ── Fechar ── */
- function close(){if(closed)return;closed=true;dropPhoto();document.removeEventListener('keydown',escape,true);window.removeEventListener('pagehide',close);modal.remove();}
+ function close(){if(closed)return;closed=true;dropPhoto();document.removeEventListener('keydown',escape,true);window.removeEventListener('pagehide',close);modal.remove();imported?.closed();}
  async function askClose(){
   if(closed||asking||busy)return;
-  if(!touched.size&&!reading&&!job)return close();
+  if(!(imported?edited:touched.size)&&!reading&&!job)return close();
   asking=true;try{if(await confirm('Fechar sem gravar? O que está neste ecrã perde-se.',{title:'Fechar a folha',okText:'Fechar sem gravar',danger:true}))close();}finally{asking=false;}
  }
  function escape(event){if(event.key!=='Escape'||asking)return;event.stopImmediatePropagation();askClose();}
@@ -269,14 +274,14 @@ export function openAssistedForm({existing=null,preset=null,photo=false,canEdit,
   const id=updating?base.id:newId||=allocateId();
   busy=true;stopReading();fieldset.disabled=saveButton.disabled=cancelButton.disabled=true;saveButton.textContent='A gravar…';
   const slow=setTimeout(()=>{error.textContent='O servidor ainda não confirmou. Não feches a app: nada se perdeu neste ecrã.';},8000);
-  try{await save(entry,id,{update:updating});if(!closed){close();notify(updating?'Folha atualizada':'Folha gravada');}}
+  try{await save(entry,id,{update:updating});imported?.done(entry.date,updating);if(!closed){close();notify(updating?'Folha atualizada':'Folha gravada');}}
   catch(problem){if(!closed)stopAt(problem?.code==='PMP_LOCAL'?problem.message:'Não foi possível guardar. O que corrigiste continua aqui: verifica a sessão e a ligação e tenta outra vez.');}
   finally{clearTimeout(slow);busy=false;if(!closed){fieldset.disabled=saveButton.disabled=cancelButton.disabled=false;saveButton.textContent='Confirmar e gravar';}}
  }
 
  /* ── Ligações ── */
- modal.addEventListener('input',event=>{const id=event.target.dataset.assisted;if(id&&id!=='date'){touched.add(id);error.textContent='';refresh();}});
- modal.addEventListener('change',event=>{const id=event.target.dataset.assisted;if(id&&id!=='date'){touched.add(id);refresh();}});
+ modal.addEventListener('input',event=>{const id=event.target.dataset.assisted;if(id)edited=true;if(id&&id!=='date'){touched.add(id);error.textContent='';refresh();}});
+ modal.addEventListener('change',event=>{const id=event.target.dataset.assisted;if(id)edited=true;if(id&&id!=='date'){touched.add(id);refresh();}});
  modal.addEventListener('click',event=>{const reader=event.target.dataset?.seen;if(!reader)return;const l=lines.find(item=>item.reader===reader);doubtsOf(l,previous()).forEach(d=>seenKeys.add(`${reader}|${d.key}`));error.textContent='';refresh();});
  dateInput.addEventListener('change',changeDate);dateButton.onclick=()=>{if(!currentDate())return stopAt('Escolhe a data da folha.',dateInput);dateConfirmed=true;error.textContent='';showDate();};
  cameraButton.onclick=()=>camera.click();galleryButton.onclick=()=>gallery.click();
@@ -284,9 +289,9 @@ export function openAssistedForm({existing=null,preset=null,photo=false,canEdit,
  details.addEventListener('toggle',showTable);stopButton.onclick=stopReading;cancelButton.onclick=askClose;saveButton.onclick=confirmAndSave;
 
  if(existing)dateInput.disabled=true;
- if(preset){
-  const mine=sheetValues(preset.structuredData,startDate);
-  for(const id of ids())if(mine[id]&&mine[id]!==UNSET){touched.add(id);control(id).value=mine[id];}
+ if(preset||imported){
+  const mine=imported?.values||sheetValues(preset.structuredData,startDate);
+  for(const id of ids())if(mine[id]&&mine[id]!==UNSET&&!(imported&&id==='vacuumUnit')){touched.add(id);control(id).value=mine[id];}
  }
  findTarget();showDate();update();
  (photo?cameraButton:dateConfirmed?box:dateButton).focus?.({preventScroll:true});

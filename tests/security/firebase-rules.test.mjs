@@ -252,3 +252,24 @@ test('folha 44: tudo o que a app monta passa nas regras atuais; listas vazias s�
   // O Firebase apaga listas vazias e as regras exigem as três: por isso a app nunca as envia vazias.
   for (const list of ['checks', 'reportItems', 'measurements']) await assertFails(userA.ref('registos_diarios/folha_vazia').set(diary({ structuredData: { ...structuredData, [list]: [] } })));
 });
+
+test('folha 44 importada: passa nas regras atuais, com o mesmo ID só existe uma vez e sem sessão é recusada', async () => {
+  const importar = await import('../../folha44-importar.mjs');
+  const folha = (data, valores, relatorio = []) => ({ data, gasoleo: '3/4', valores, marcas: { gerador: 'OK', ph: '' }, relatorio, avisos: ['Aviso inventado'] });
+  const { sheets, errors } = importar.readImportFile(JSON.stringify({ formato: importar.IMPORT_FORMAT, folhas: [
+    folha('2026-11-15', { ph: '7,2', cloroSegundo: '0,2' }, ['Ronda feita']), folha('2026-11-16', { cloroSegundo: '0,3' }), folha('2026-11-17', {})
+  ] }), { today: '2026-12-22' });
+  assert.deepEqual(errors, []);
+  for (const sheet of sheets) {
+    const entry = JSON.parse(JSON.stringify(importar.newSheetEntry(sheet, 'Rotina Diária'))), id = `folha44_${sheet.date}`, ref = userA.ref(`registos_diarios/${id}`);
+    assert.equal(entry.date, sheet.date);
+    assert.equal(JSON.stringify(entry).includes('Aviso inventado'), false);
+    await assertSucceeds(ref.set(entry));
+    // Segundo toque ou nova importação: a gravação só cria se o lugar estiver vazio.
+    const again = await ref.transaction(current => current === null ? { ...entry, text: 'Duplicado' } : undefined);
+    assert.equal(again.committed, false);
+    assert.equal((await ref.once('value')).val().text, entry.text);
+    await assertSucceeds(userA.ref(`registos_fichas/44/diary_${id}`).set(mirror({ id: `diary_${id}`, diaryId: id, date: sheet.date, structuredData: entry.structuredData })));
+  }
+  await assertFails(anon.ref('registos_diarios/folha44_2026-11-18').set(importar.newSheetEntry(sheets[0], 'Rotina Diária')));
+});

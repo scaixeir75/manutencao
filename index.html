@@ -235,6 +235,19 @@ h1 .hl{color:var(--accent)}
 .folha-entrada{display:flex;gap:8px;flex-wrap:wrap}
 .folha-entrada button{flex:1 1 150px;min-height:48px}
 .folha-entrada .savebtn{margin:0}
+.folha-entrada .folha-importar{flex:1 0 100%;min-height:44px;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.folha-lista{display:grid;gap:8px;margin:0 0 14px}
+.folha .folha-item{display:grid;grid-template-columns:1fr auto;gap:4px 10px;width:100%;text-align:left;border-left:4px solid var(--border)}
+.folha-item-estado{color:var(--muted)}
+.folha-item-nota{grid-column:1/-1;color:var(--muted);font-size:13px;font-weight:400;line-height:1.4;overflow-wrap:anywhere}
+.folha .folha-item.pronta,.folha .folha-item.gravada,.folha .folha-item.atualizada{border-left-color:var(--ok)}
+.folha-item.gravada .folha-item-estado,.folha-item.atualizada .folha-item-estado{color:var(--ok)}
+.folha .folha-item.avisos,.folha .folha-item.diferente{border-left-color:var(--warn)}
+.folha-item.avisos .folha-item-estado,.folha-item.diferente .folha-item-estado{color:var(--warn)}
+.folha .folha-item.falhou{border-left-color:var(--bad)}
+.folha-item.falhou .folha-item-estado{color:var(--bad)}
+.folha-erros ul,.folha-duvidas ul{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.folha-rodape .folha-nota,.folha-rodape progress{flex:1 0 100%;width:100%;margin:0}
 .folha .folha-box{width:min(620px,100vw);max-width:none;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;text-align:left;padding:16px 14px 0}
 .folha section{margin:0 0 14px}
 .folha h4{margin:0 0 8px;font-size:13px;letter-spacing:.3px}
@@ -1146,6 +1159,7 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
         <div class="folha-entrada" id="folhaEntrada">
           <button type="button" class="savebtn" id="folhaFotoBtn">📷 Fotografar folha</button>
           <button type="button" class="ghostbtn" id="photoAiOpenBtn">📝 Preencher dados da folha</button>
+          <button type="button" class="folha-importar" id="folhaImportarBtn">Importar folhas</button>
         </div>
         <div id="photoAiPanel" hidden>
           <p class="photo-ai-note">A fotografia nunca é guardada pelo PMP. É descartada após a análise ou ao cancelar. O processamento externo depende da política de retenção verificada para a conta.</p>
@@ -1262,6 +1276,7 @@ function clearAuthenticatedSessionState(){
   currentSeverity='info';document.querySelectorAll('.sev-btn').forEach(button=>button.classList.toggle('active',button.dataset.level==='info'));
   diaryQ='';diaryFrom='';diaryTo='';diaryVisibleCount=DIARY_PAGE_SIZE;
   reportFilter=new Set();reportDateFrom='';reportDateTo='';
+  document.getElementById('folhaImportar')?.closeImport?.();
   document.getElementById('assistedRoutineModal')?.closeAssisted?.();
   clearPhotoAiSession();pendingPhotos=[];renderPhotoThumbs();
   ['diaryList','logList','reportBody','searchView'].forEach(id=>$(id)?.replaceChildren());
@@ -2050,7 +2065,7 @@ function renderDraftNotes(){
 }
 // Antes de a app se atualizar sozinha: guarda os rascunhos. Se houver algo que não sobreviva, devolve false e a atualização espera.
 window.prepareAppReload=async()=>{
-  if(document.querySelector('.de-editbox,#assistedRoutineModal')||diarySaving||diaryPhotosBusy||serverWrites)return false;
+  if(document.querySelector('.de-editbox,#assistedRoutineModal,#folhaImportar')||diarySaving||diaryPhotosBusy||serverWrites)return false;
   await flushDrafts();
   return !draftFailures.size;
 };
@@ -2574,6 +2589,7 @@ $('logForm').addEventListener('submit',async e=>{
 $('mClose').onclick=closeModal;
 $('mGoReport').onclick=()=>{const ficha=Number(modalFicha);closeModal();showReport(ficha);};
 $('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closeModal();});
+$('folhaImportarBtn').onclick=openSheetImport;
 $('photoAiOpenBtn').onclick=()=>openAssistedRoutineForm(modalFicha||null);
 $('folhaFotoBtn').onclick=()=>openAssistedRoutineForm(modalFicha||null,null,{photo:true});
 $('photoAiCancelBtn').onclick=()=>clearPhotoAiSession();
@@ -3059,22 +3075,25 @@ function operationalEntryIdFor(entry){
 
 function canEditAssistedEntry(entry){const age=Date.now()-new Date(entry.timestamp).getTime();return Number.isFinite(age)&&age>=0&&age<7*24*60*60*1000;}
 // preset: folha por enviar que chocou com outra da mesma data.
-function openAssistedRoutineForm(contextFicha=null,existing=null,{photo=false,preset=null}={}){
+// imported: folha que vem do ficheiro escolhido em «Importar folhas» (ver createImportedSheet).
+function openAssistedRoutineForm(contextFicha=null,existing=null,{photo=false,preset=null,imported=null}={}){
   if(!window.PmpAssistedForm){showToast('Formulário a carregar.');return;}
   let outcome='sent',refusedId=null;
   // Tira da fila uma folha que já ficou resolvida noutro registo.
   const settle=async id=>{outboxItems=outboxItems.filter(other=>other.id!==id);renderOutbox();try{await removeOutboxItem(id);}catch(error){console.error(error);}localChannel?.postMessage('outbox');};
-  return window.PmpAssistedForm.openAssistedForm({existing,preset,photo,fichaId:String(contextFicha||'44'),fichaName:CATALOG['44'],
+  return window.PmpAssistedForm.openAssistedForm({existing,preset,imported,photo,fichaId:String(contextFicha||'44'),fichaName:CATALOG['44'],
     canEdit:canEditAssistedEntry,canSave:()=>!!(window.firebaseReady&&window.fbAuth?.auth?.currentUser),
     date:toISODate(new Date()),confirm:askConfirm,
     records:()=>diaryCache,queued:()=>outboxItems.filter(isSheetItem).map(item=>({...item.entry,id:item.id})),
     waiting:(date,id)=>outboxItems.some(item=>isSheetItem(item)&&item.entry.date===date&&item.id!==id),
-    allocateId:()=>window.fb.push(window.fb.ref(window.fb.db,'registos_diarios')).key,
+    allocateId:()=>imported?null:window.fb.push(window.fb.ref(window.fb.db,'registos_diarios')).key,
     save:async(entry,id,{update}={})=>{
       if(update){
         if(!serverConnected)throw localError('Sem rede: esta data já tem uma folha gravada e só dá para a atualizar com ligação. Nada se perdeu neste ecrã: tenta outra vez quando houver rede.');
         await saveDiaryCanonical(entry,id);outcome='sent';
         if(refusedId)await settle(refusedId);
+      }else if(imported){
+        await createImportedSheet(entry);outcome='sent';
       }else{
         outcome=await saveNewRecord({kind:'diary',entry,id});
         if(outcome==='refused'){
@@ -3084,6 +3103,51 @@ function openAssistedRoutineForm(contextFicha=null,existing=null,{photo=false,pr
       }
       if(preset&&id!==preset.id)await settle(preset.id); // a folha por enviar ficou resolvida na que já existia
     },notify:message=>announceSave(outcome,message)});
+}
+
+/* ── Importar folhas 44 de um ficheiro ── */
+const importOnline=()=>serverConnected&&diaryLoaded&&!!activeAuthSession&&!!window.fbAuth?.auth?.currentUser;
+const sheetOnDate=date=>diaryCache.some(entry=>entry.structuredData&&String(entry.fichaId||'')==='44'&&diaryDateOf(entry)===date);
+/* Uma folha importada nunca passa por «Por enviar»: exige ligação. O ID vem da data e só se cria se não existir; por isso dois
+   toques, uma resposta perdida, outro aparelho ou uma nova importação nunca criam uma segunda folha. */
+async function createImportedSheet(entry){
+  const session=activeAuthSession,{db,ref,get}=window.fb,exists=()=>Object.assign(localError('Já há uma folha gravada nesta data. Vê o que muda antes de a atualizar.'),{exists:true});
+  if(!importOnline())throw Object.assign(localError('Sem rede: a folha não foi gravada.'),{stop:true});
+  if(sheetOnDate(entry.date))throw exists();
+  // O ID da data pode já estar ocupado por uma folha a que alguém mudou a data.
+  let id='folha44_'+entry.date;for(let n=2;diaryCache.some(other=>other.id===id);n++)id=`folha44_${entry.date}_${n}`;
+  let timer;const lost=new Promise((_,reject)=>{const started=Date.now();timer=setInterval(()=>{
+    if(!isActiveAuthSession(session))reject(Object.assign(localError('A sessão terminou.'),{stop:true}));
+    else if(!serverConnected||Date.now()-started>30000)reject(Object.assign(localError('A ligação falhou antes de o servidor confirmar esta folha. Tenta outra vez: não fica repetida.'),{stop:true}));
+  },300);});
+  const write=async()=>{await saveDiaryCanonical(entry,id,{create:true});return (await get(ref(db,'registos_diarios/'+id))).val();};
+  let saved;
+  try{
+    saved=await Promise.race([lost,write().catch(async error=>{
+      if(!isPermissionError(error)||await renewSessionToken()!=='ok'||!isActiveAuthSession(session))throw error;
+      return write(); // podia ser só a sessão que expirou
+    })]);
+  }catch(error){
+    if(error?.code==='PMP_LOCAL')throw error;
+    console.error(error);
+    if(isConnectionError(error))throw Object.assign(localError('A ligação falhou antes de o servidor confirmar esta folha. Tenta outra vez: não fica repetida.'),{stop:true});
+    throw localError(describeRefusal(error));
+  }finally{clearInterval(timer);}
+  // Só conta como gravada se o que está no servidor for mesmo esta folha.
+  const core=window.PmpAssisted,values=data=>core.sheetValues(data,entry.date);
+  if(!saved||saved.date!==entry.date||core.sheetChanges(values(saved.structuredData),values(entry.structuredData),entry.date).length)throw exists();
+  return id;
+}
+// O módulo só se carrega quando é pedido: uma falha aqui não afeta o resto da app.
+async function openSheetImport(){
+  if(!window.PmpAssistedForm){showToast('Formulário a carregar.');return;}
+  if(!requireConnection('só dá para importar quando houver ligação.'))return;
+  const session=activeAuthSession;let importer;
+  try{importer=await import('./folha44-importar.mjs');}catch(error){console.error(error);showToast('Não consegui abrir a importação. Verifica a ligação e tenta outra vez.','err');return;}
+  if(!isActiveAuthSession(session)||document.getElementById('folhaImportar'))return;
+  return importer.openSheetImport({today:()=>toISODate(new Date()),fichaName:CATALOG['44'],records:()=>diaryCache,canEdit:canEditAssistedEntry,
+    waiting:date=>outboxItems.some(item=>isSheetItem(item)&&item.entry.date===date),online:importOnline,fresh:diaryListIsFresh,create:createImportedSheet,
+    openForm:imported=>openAssistedRoutineForm('44',null,{imported}),confirm:askConfirm,notify:message=>showToast(message)});
 }
 
 function getOcrOperationalFormData(panel){
@@ -3454,7 +3518,7 @@ function findRelatedRecords(inputText){
 }
 
 function anomalySubjectTerms(entry){
-  const stop=new Set(['anomalia','problema','situacao','reparacao','reparar','corrigir','corrigido','concluido','resolvido','tarefa','intervencao','manutencao','verificar','cozinha','pela','para','com','sem','das','dos','nas','nos','pela','pelo','assiste','catering']);
+  const stop=new Set(['catering','cozinha','anomalia','assiste','com','concluido','corrigido','corrigir','das','dos','intervencao','manutencao','nas','nos','para','pela','pelo','problema','reparacao','reparar','resolvido','sem','situacao','tarefa','verificar']);
   return norm(entry.note||entry.text||'').split(/[^a-z0-9]+/).filter(term=>term.length>3&&!stop.has(term));
 }
 
@@ -4653,6 +4717,429 @@ function answerAiPlan(query,now=new Date()){
   return done([`Plano ${query.period.label}:`,'',...weeks.filter(item=>AI_PLANS[item.year]?.[item.week]).map(item=>`- Semana ${item.week} (${aiWeekSpan(item.year,item.week)}): fichas ${AI_PLANS[item.year][item.week].join(', ')}`),'',`Origem: Plano Semanal de ${[...new Set(weeks.map(item=>item.year))].filter(year=>AI_PLANS[year]).join(' e ')}.`]);
 }
 /* Uma ou duas perguntas na mesma frase, sozinhas ou a continuar a anterior. */
+/* ───────────── Visitas de empresas ─────────────
+   «Quantas vezes veio a X»: conta os dias em que um registo diz que a empresa cá esteve. Cada linha do registo (e do relatório da
+   folha 44) é avaliada sozinha: 'sim' (esteve cá), 'nao' (não veio, aguardamos, contacto, pedido, material enviado…) ou 'duvida'
+   («Por confirmar», nunca somada). Os nomes vêm dos registos ou da pergunta: aqui não há nenhuma lista de empresas. */
+const AI_V_SHORT={man:'manutencao',manut:'manutencao',prev:'preventiva',sub:'substituicao',subs:'substituicao',subst:'substituicao',tec:'tecnico',tecn:'tecnico',inst:'instalacao',rep:'reparacao',repar:'reparacao',verif:'verificacao',emp:'empresa',orc:'orcamento'};
+const AI_V_ARTICLE=/^(?:o|a|os|as|um|uma|uns|umas|d[aeo]|d[ao]s|em|n[ao]s?|ao|aos|com|por|pel[ao]s?|para|dum|duma|nossa?|nosso)$/;
+const AI_V_ADVERB=/^(?:ca|aqui|hoje|ontem|anteontem|ja|ainda|tambem|novamente|so|la|que|se|foi|foram|esta|estao|estava|estavam|ter|tinha|dia|manha|tarde|noite|depois|entretanto|afinal|finalmente|sempre|logo|vez|outra|mesmo|mesma|\d.*)$/;
+const AI_V_CAME=/^(?:esteve|estiveram|teve|veio|vieram|compareceu|compareceram|apareceu|apareceram|passou|passaram|visitou|visitaram|tivemos|chegou|chegaram|deslocou|deslocaram|voltou|voltaram|regressou|regressaram)$/;
+const AI_V_COME=/^(?:esteve|estiveram|est[ae]o?|veio|vieram|vem|vir|vira|virao|compare\w+|apare\w+|passou|passaram|pode|podem|puderam|poderam|consegui\w+|chegou|chegaram|voltou|voltaram|deslocou|deslocaram|visitou)$/;
+const AI_V_PRESENCE=/^(?:presencas?|vindas?|visitas?|comparencia|passagem|acompanhamento|intervenc(?:ao|oes)|assistencias?|deslocac(?:ao|oes)|chegada|regresso)$/;
+const AI_V_STAFF=/^(?:tecnic[oa]s?|equipas?|funcionari[oa]s?|pessoal|operari[oa]s?|eletricistas?|canalizador(?:es)?|colaborador(?:es|a|as)?|empregad[oa]s?|inspe[ct]?tor(?:es|a|as)?|auditor(?:es|a|as)?|formador(?:es|a|as)?)$/;
+const AI_V_COMPANY=/^(?:empresas?|firmas?|fornecedor(?:es)?|companhias?|prestador(?:es)?)$/;
+const AI_V_WAIT=/^(?:aguard\w*|esperamos|espero|esperar|esperando|esperava\w*)$/;
+const AI_V_CALL=/^(?:contact\w*|contat\w*|cham(?:ad[oa]s?|ar|ou|amos|aram|ei)|telefon(?:emas?|ou|ar|amos|ad[oa]|ei|aram)|ligu?(?:amos|ei)|emails?|mails?|pedid[oa]s?|ped(?:ir|imos|iu|i|iram)|solicit\w*|requisi\w*|orcament\w*|cotac\w*|propostas?|encomend\w*|avis(?:ad[oa]s?|ar|amos|ou|ei)|inform(?:ad[oa]s?|ar|amos|ou|ei|aram)|comunic(?:ad[oa]s?|ar|amos|ou|ei)|reclam\w*|marc(?:ar|ad[oa]s?|acao|amos|ou)|agend\w*|combin\w*|fal(?:ar|ei|ou|amos|ad[oa])|convers\w*|respost\w*|respond\w*|fatur\w*|contratos?|garantia|disse|dizem|confirm(?:ou|aram)|convocad[oa]s?|convocar)$/;
+const AI_V_SAID=/^(?:informou|informaram|disse|disseram|avisou|comunicou|confirm\w+|recomend\w+|aconselh\w+)$/;
+const AI_V_SENT=/^(?:envi(?:o|os|ad[oa]s?|ar|ou|amos|aram|ei)|levad[oa]s?|levar|mandad[oa]s?|mandar|mandou|mandamos|devol\w+|remet\w+|remess\w+|expedi\w+)$/;
+const AI_V_MOVED=/^(?:entreg\w*|recolh\w*|levant\w*|levou|levaram|trouxe|trouxeram|deixou|deixaram|fornec\w*)$/;
+const AI_V_LATER=/^(?:vem|veem|vir|vira|virao|virem|vai|vao|ira|irao|deve|devem|devera|deverao|sera|serao|volta|voltam|voltara|regressa|passa|passam|passara)$/,AI_V_LATER_WORD=/^(?:amanha|proxim[oa]s?|previst[oa]s?|marcad[oa]s?|agendad[oa]s?|agendamento|marcacao|futur[oa]s?|brevemente)$/;
+const AI_V_CANCEL=/^(?:cancel\w+|adi(?:ad[oa]s?|ou|aram|amento)|desmarc\w+|anul\w+|recus\w+|falt(?:ou|aram)|ausen(?:te|tes|cia))$/;
+const AI_V_JOB=/^(?:manutenc(?:ao|oes)|preventiv[oa]s?|obras?|trabalhos?|servicos?|analises?|diagnostico|control[eo]|fecho|abertura|upgrade|limpez\w+|lavag\w+|montag\w+|medic(?:ao|oes)|ensaios?|tratar|ver|analisar|avaliar|configurar|reconfigurar|programar|recolha|colheita|desinfest\w+|desbarat\w+|desratiz\w+|dedetiz\w+|levantamento|mudar|ligar|desligar|retirar|remover|alterar|atualizar)$/;
+const AI_V_NOT_JOB=/^(?:informac|situac|comunicac|reclamac|devoluc|cotac|solicitac|requisic|marcac|iluminac|instalacoes|ventilac|refrigerac|sinalizac|climatizac|detec|alimentac|estac|habitac|secc|direc|recec|recepc|ocupac|administrac|confirmac|autorizac|indicac|orientac|opiniao|inundac|infiltrac|equipament|medicament|apartament|estacionament|departament|orcament|pagament|encerrament|ferrament|document|moviment|aliment|funcionament|entupiment|rebentament)/;
+// Siglas técnicas correntes: não são nomes de empresas.
+const AI_V_TECHNICAL=/^(?:pmp|mp|cdi|sadi|cctv|avac|aqs|qgbt|qe|ups|led|leds|bm|wc|wcs|hvac|iva|epi|epis|haccp|sce|scie|pci|pvc|wifi|pc|pcs|usb|tv|tvs|ac|det|dets|cl|ph|res|alim|gab|ref|obs|ok|nok|nr|km|kg|co|gpl|layout|stock)$/;
+// Pessoas e serviços da casa: «visita da família», «presença da direção».
+const AI_V_PEOPLE=/^(?:famili\w*|filh[oa]s?|medic[oa]s?|enfermeir\w+|enfermagem|direc(?:ao|cao)|direc?tor\w*|administra(?:cao|dor\w*)|residentes?|utentes?|governanta|chefe|senhor\w*|visitantes?|bombeiros?|policia|engenheir\w+|arquitet\w+|doutor\w*|padre|colegas?|auxiliar\w*|cozinheir\w+|seguranca|voluntari\w+|estagiari\w+|sra?|dra?|eng|enf|dona|guiadas?)$/;
+const AI_V_FAULT=/^(?:avarias?|alarmes?|erros?|falhas?|anomalias?|problemas?|defeitos?)$/;
+const isAiVisitJob=key=>{
+  if(!key||/^nov[oa]s?$/.test(key)||AI_V_PRESENCE.test(key)||AI_V_CALL.test(key)||AI_V_SENT.test(key))return false;
+  if(AI_V_JOB.test(key))return true;
+  const info=getAiLexicon().get(key);
+  if(info?.role==='acao')return !/^(?:cortar|encomendar|enviar|recolher|entregar|vir|visitar)$/.test(info.action);
+  return key.length>=7&&/(?:c(?:ao|oes)|mentos?)$/.test(key)&&!AI_V_NOT_JOB.test(key);
+};
+// Verbo na terceira pessoa que diz que o trabalho foi feito: «reparou», «instalaram», «fez».
+const isAiVisitDone=key=>/^(?:fez|fizeram|realiz(?:ou|aram)|efetu(?:ou|aram)|execut(?:ou|aram)|conclu(?:iu|iram)|termin(?:ou|aram)|acab(?:ou|aram)|inici(?:ou|aram)|comec(?:ou|aram)|trabalh(?:ou|aram)|resolv(?:eu|eram)|repos|puseram|analis(?:ou|aram)|configur(?:ou|aram)|remov(?:eu|eram)|retir(?:ou|aram))$/.test(key)||/(?:ou|aram|eu|eram|iu|iram)$/.test(key)&&isAiVisitJob(key)&&!!getAiLexicon().get(key)?.past;
+const isAiVisitDoneWord=key=>isAiVisitDone(key)||/(?:ad|id)[oa]s?$|^(?:feit|limp|post|repost)[oa]s?$/.test(key)&&(isAiVisitJob(key)||/^(?:feit|realizad|efetuad|concluid|executad|terminad|resolvid)/.test(key));
+const isAiKnownWord=key=>aiMemo('siteWords',()=>new Set(Object.values(CATALOG).flatMap(name=>aiKey(name).split(/[^a-z0-9]+/)).filter(word=>word.length>2))).has(key)||getAiLexicon().has(key)||key.length>=5&&getAiLexicon().stems.has(aiStem(key))||AI_V_TECHNICAL.test(key)||AI_V_CAME.test(key)||AI_V_PRESENCE.test(key)||AI_V_STAFF.test(key)||AI_V_COMPANY.test(key)||AI_V_WAIT.test(key)||AI_V_CALL.test(key)||AI_V_SENT.test(key)||AI_V_MOVED.test(key)||AI_V_CANCEL.test(key)||AI_V_LATER.test(key)||AI_V_LATER_WORD.test(key)||isAiVisitJob(key);
+// Linha → palavras {show,key,raw,cap,caps,start} e separações {stop}. «P.M.P.» é uma só palavra; «Man.» não acaba a frase.
+function readAiVisitLine(line){
+  const text=String(line).normalize('NFC').replace(/(^|[^\p{L}\p{N}])([pcs])\/\s*/giu,(_,before,letter)=>`${before}${({p:'para',c:'com',s:'sem'})[letter.toLowerCase()]} `).replace(/(^|[^\p{L}])((?:\p{Lu}\.\s?)+\p{Lu})(?!\p{L})\.?/gu,(_,before,letters)=>before+letters.replace(/[.\s]/g,''));
+  const letters=text.replace(/[^\p{L}]/gu,''),shouting=letters.length>14&&letters.replace(/[^\p{Lu}]/gu,'').length>letters.length*.7;
+  const tokens=[];let start=true;
+  for(const match of text.matchAll(/\d+(?:[.,:]\d+)*\p{L}*|\p{L}[\p{L}\p{M}\p{N}'’]*|&|[.,;:!?()[\]]|[-–—]+/gu)){
+    const show=match[0],at=match.index,after=text[at+show.length]||' ',before=text[at-1]||' ',last=tokens.at(-1);
+    if(/^[-–—]/.test(show)){const spaced=/\s/.test(before)||/\s/.test(after);if(tokens.length&&(spaced||last?.caps)){if(!last.stop)tokens.push({stop:'-'});}continue;}
+    if(show==='.'){
+      const next=text.slice(at+1).match(/^\s*(\S)/)?.[1]||'';
+      if(last&&!last.stop&&last.short||next&&!/^\s/.test(after)||next&&/\p{Ll}/u.test(next)&&last&&!last.stop&&last.show.length<=5)continue;
+      if(tokens.length)tokens.push({stop:'.'});start=true;continue;
+    }
+    if(/^[,;:!?()[\]]$/.test(show)){tokens.push({stop:/[;!?]/.test(show)?'.':show==='['?'(':show===']'?')':show});if(/[;!?]/.test(show))start=true;continue;}
+    const raw=aiKey(show).replace(/['’]/g,''),short=Object.hasOwn(AI_V_SHORT,raw)&&(after==='.'||/^(?:subs|subst|manut|tec|tecn)$/.test(raw)),letterCount=show.replace(/[^\p{L}]/gu,'').length;
+    tokens.push({show,raw,key:short?AI_V_SHORT[raw]:show==='&'?'&':raw,short,to:/^(?:à|às|ao|aos)$/i.test(show),cap:!shouting&&/^\p{Lu}/u.test(show),caps:!shouting&&letterCount>1&&!/\p{Ll}/u.test(show),digits:/\d/.test(show),start});start=false;
+  }
+  return tokens;
+}
+/* Um nome a partir de uma posição: palavras que a app não conhece ou, a meio da frase, com maiúscula. Devolve o fim, ou 0.
+   governed: vem logo depois de «presença da» ou «empresa»; aí a primeira palavra pode ser corrente («a catering Fictícia»). */
+function readAiNameEnd(tokens,from,governed=false){
+  const first=tokens[from];if(!first||first.stop||first.digits||first.key.length<2||AI_V_ARTICLE.test(first.key)||AI_V_ADVERB.test(first.key)||AI_V_TECHNICAL.test(first.key)||AI_V_PEOPLE.test(first.key))return 0;
+  const unknown=token=>!isAiKnownWord(token.key),proper=token=>token.cap&&!token.digits&&!AI_V_ARTICLE.test(token.key)&&!AI_V_TECHNICAL.test(token.key)&&!isAiVisitJob(token.key)&&!AI_V_STAFF.test(token.key)&&!AI_V_PRESENCE.test(token.key)&&!AI_V_CALL.test(token.key)&&!AI_V_WAIT.test(token.key)&&!AI_V_CAME.test(token.key);
+  const common=governed&&!first.cap&&getAiLexicon().get(first.key)?.role==='assunto';
+  if(!common&&!(unknown(first)&&(first.key.length>2||first.caps))&&!(proper(first)&&!first.start))return 0;
+  let end=from+1,loose=0;
+  while(end-from<4){
+    const next=tokens[end];if(!next||next.stop)break;
+    if(next.key==='&'&&tokens[end+1]&&!tokens[end+1].stop){end+=2;continue;}
+    if(next.digits||AI_V_ARTICLE.test(next.key)||AI_V_ADVERB.test(next.key))break;
+    if(proper(next)){end+=1;continue;}
+    // «Lavandaria Limpa»: a segunda palavra pode ser igual a um verbo, se o nome acabar aí.
+    const verb=getAiLexicon().get(next.key),closes=!tokens[end+1]||tokens[end+1].stop||/^(?:ao|aos|para)$/.test(tokens[end+1].key);
+    if(!next.cap&&next.key.length>3&&!loose&&(unknown(next)||closes&&verb?.role==='acao'&&!verb.past&&/[ae]$/.test(next.key)&&aiStem(next.key)!==next.key&&!/^(?:troca|entrega|limpeza|recolha|carga|falta|falha|quebra|obra|visita|vistoria|compra)$/.test(next.key))){loose=1;end+=1;continue;}
+    break;
+  }
+  return common&&end===from+1?0:end;
+}
+const aiNameKey=(tokens,from,to)=>tokens.slice(from,to).map(token=>token.raw).join('');
+/* O que esta linha diz de uma empresa, na posição [a,b[. named(i): a palavra i faz parte de um nome de empresa? */
+function judgeAiVisit(tokens,a,b,named){
+  const key=i=>tokens[i]&&!tokens[i].stop?tokens[i].key:'',article=i=>AI_V_ARTICLE.test(key(i));
+  const opens=i=>{let j=i;while(article(j)||/^(?:ja|ainda|so|depois)$/.test(key(j)))j+=1;const k=key(j);return !named(j)&&(k==='nao'||AI_V_PRESENCE.test(k)||AI_V_STAFF.test(k)||AI_V_WAIT.test(k)||AI_V_CALL.test(k)||AI_V_SENT.test(k)||AI_V_MOVED.test(k)||AI_V_CAME.test(k)||AI_V_LATER.test(k)||isAiVisitJob(k));};
+  const cut=i=>!tokens[i]||!!tokens[i].stop||/^(?:mas|porem|contudo|porque|pois)$/.test(key(i))||key(i)==='e'&&opens(i+1);
+  // «Presença da Alfa, Beta e Gama»: as ligadas por vírgula ou «e» partilham o que está antes ou depois do grupo.
+  let s=a;for(;;){let i=s-1;while(article(i))i-=1;if(!(key(i)==='e'||tokens[i]?.stop===',')||!named(i-1))break;i-=1;while(named(i-1))i-=1;s=i;}
+  let e=b;for(;;){let i=e;if(!(key(i)==='e'||tokens[i]?.stop===','))break;i+=1;while(article(i))i+=1;if(!named(i))break;while(named(i))i+=1;e=i;}
+  const comes=i=>[1,2,3,4].some(step=>AI_V_COME.test(key(i+step))&&!tokens.slice(i,i+step).some(token=>token.stop));
+  const arrived=i=>AI_V_CAME.test(key(i))&&(!/^pass/.test(key(i))||/^(?:ca|aqui|por|pel[ao]|n[ao]|hoje|ontem|)$/.test(key(i+1)))&&!(key(i)==='teve'&&key(i+1)!=='ca')&&!(/^chega/.test(key(i))&&key(i+1)==='a');
+  // Depois do nome: «X não veio», «X esteve cá», «X ficou de vir», «X contactada», «X reparou».
+  const after=from=>{
+    let direct=true;
+    for(let i=from,n=0;n<9&&!cut(i);i+=1,n+=1){
+      const k=key(i);
+      if(/^(?:nao|nunca|nem)$/.test(k)){if(comes(i))return 'nao';return null;}
+      if(k==='para')return null;
+      if(arrived(i))return 'sim';
+      if(/^(?:ficou|ficaram)$/.test(k)){if(/^(?:de|para|marcad[oa]|agendad[oa]|adiad[oa]|sem)$/.test(key(i+1)))return 'nao';continue;}
+      if(AI_V_LATER.test(k)||direct&&AI_V_LATER_WORD.test(k)||k==='amanha')return 'nao';
+      if(direct){
+        if(AI_V_CANCEL.test(k))return 'nao';
+        if(AI_V_SAID.test(k))return 'duvida';
+        if(AI_V_CALL.test(k)||AI_V_SENT.test(k)||/^(?:ligou|ligaram)$/.test(k)&&!/^[ao]s?$/.test(key(i+1)))return 'nao';
+        if(AI_V_MOVED.test(k)&&/(?:ou|eu|aram|eram|xe)$/.test(k))return 'duvida';
+        if(isAiVisitDone(k))return 'sim';
+        if(k==='ca')return 'ca';
+      }
+      if(AI_V_ADVERB.test(k)||article(i)&&direct&&/^[ao]s?$/.test(k)||AI_V_STAFF.test(k))continue;
+      if(aiWordInfo(k)?.role==='assunto'&&isAiKnownWord(k)&&!article(i))return null;
+      direct=false;
+    }
+    return null;
+  };
+  // Antes do nome: a palavra que manda na frase.
+  const before=()=>{
+    let from=s;while(from>0&&!cut(from-1))from-=1;
+    let i=s-1,prep='',staff=false;
+    const skip=()=>{while(i>=from&&(article(i)||AI_V_COMPANY.test(key(i)))){const k=key(i);if(!prep||prep==='of'&&/^pel|^por$/.test(k)&&(staff||AI_V_COMPANY.test(key(i+1)))){if(/^pel|^por$/.test(k))prep='agent';else if(tokens[i].to||k==='para')prep='to';else if(/^d/.test(k))prep='of';else if(/^n[ao]|^em$/.test(k))prep='at';else if(k==='com')prep='with';}i-=1;}};
+    skip();
+    let look=i;if(key(look-1)==='de'&&look-2>=from&&AI_V_STAFF.test(key(look-2)))look-=2;
+    if(AI_V_STAFF.test(key(i))||AI_V_STAFF.test(key(look))){if(!AI_V_STAFF.test(key(i)))i=look;staff=true;prep='';i-=1;while(AI_V_STAFF.test(key(i))&&i>=from)i-=1;skip();}
+    const words=[];for(let j=from;j<=i;j+=1)words.push(key(j));
+    const last=test=>{for(let j=words.length-1;j>=0;j-=1)if(test(words[j],j))return j;return -1;},has=test=>last(test)>=0;
+    const later=has(k=>AI_V_LATER.test(k)),waits=has((k,j)=>AI_V_WAIT.test(k)||k==='espera'&&words[j-1]!=='de');
+    if(waits||prep==='to'&&has(k=>/^(?:ligar|ligou|ligaram|ligad[oa]|ligacao)$/.test(k))&&words.length<4)return 'nao';
+    const denied=last((k,j)=>/^(?:nao|nunca)$/.test(k)&&words.slice(j+1,j+5).some(word=>AI_V_COME.test(word)));if(denied>=0)return 'nao';
+    const come=last((k,j)=>arrived(from+j)),free=(at)=>words.slice(at+1).every((k,j)=>AI_V_ARTICLE.test(k)||AI_V_ADVERB.test(k)||AI_V_STAFF.test(k)||AI_V_COMPANY.test(k)||named(from+at+1+j));
+    if(come>=0&&free(come))return 'sim';
+    if(later||has(k=>k==='amanha'))return 'nao';
+    const call=last((k,j)=>AI_V_CALL.test(k)&&!(/^chamadas?$/.test(k)&&/^d[aeo]s?$/.test(words[j-1]||'')&&j<words.length-1)),job=last(k=>isAiVisitJob(k)),sent=last(k=>AI_V_SENT.test(k)),moved=last(k=>AI_V_MOVED.test(k));
+    const presence=last(k=>AI_V_PRESENCE.test(k)),near=at=>words.slice(at+1).every(k=>AI_V_ARTICLE.test(k)||AI_V_ADVERB.test(k)||AI_V_STAFF.test(k)||/^(?:tecnic[ao]s?|anual|semestral|mensal|trimestral|periodic[ao]|urgente|extraordinari[ao]|habitual|conjunt[ao]|preventiv[ao]|breve|rapid[ao]|manutencao|inspecao|rotina|assistencia|avaliacao|verificacao)$/.test(k));
+    const absent=has((k,j)=>/^(?:sem|falta|ausencia)$/.test(k)&&(j===words.length-1||AI_V_PRESENCE.test(words[j+1])||/^d[aeo]$/.test(words[j+1])&&(j+2>=words.length||AI_V_PRESENCE.test(words[j+2]))));
+    if(absent)return 'nao';
+    if(presence>=0&&near(presence)&&prep!=='agent'&&prep!=='to'&&prep!=='at'){
+      if(call>=0&&call<presence||words.some(k=>AI_V_CANCEL.test(k)||AI_V_LATER_WORD.test(k)))return 'nao';
+      // «aguardamos orçamento e visita da X»: a segunda parte continua à espera.
+      if(key(from-1)==='e'){let j=from-2,earlier='';while(j>=0&&!cut(j)){const k=key(j);if(AI_V_WAIT.test(k))earlier='nao';else if(!earlier&&AI_V_CALL.test(k))earlier='duvida';j-=1;}if(earlier)return earlier;}
+      return 'sim';
+    }
+    if(words.some(k=>AI_V_CANCEL.test(k)))return 'nao';
+    if(call>=0&&(call>job||prep!=='agent'||!words.slice(0,call).some(k=>isAiVisitJob(k))))return 'nao';
+    if(words.some((k,j)=>/^(?:segundo|conforme|indicac\w+|informac\w+|opiniao|parecer|nome)$/.test(k)))return 'duvida';
+    if(prep==='agent'||staff&&prep==='agent'){
+      let list=words,at=job;
+      if(at<0&&sent<0&&moved<0){let j=from-1;const earlier=[];while(j>=0&&tokens[j].stop!=='.'){earlier.unshift(key(j));j-=1;}list=earlier;for(let n=earlier.length-1;n>=0&&at<0;n-=1)if(isAiVisitJob(earlier[n]))at=n;}
+      if(Math.max(sent,moved)>job&&list===words||at<0)return 'duvida';
+      const previous=list.slice(0,at).filter(k=>k&&!/^[ao]s?$/.test(k)),infinitive=/[aei]r$/.test(list[at]);
+      if(infinitive&&/^(?:a|por|para|falta)$/.test(list[at-1]||''))return 'nao';
+      if(previous.slice(-3).includes('nao'))return 'duvida';
+      if(previous.at(-1)==='para')return previous.some(k=>isAiVisitJob(k))?'duvida':'nao';
+      return 'sim';
+    }
+    if(staff)return prep==='to'?'nao':sent>=0||moved>=0?'duvida':'sim';
+    if(sent>=0)return 'nao';
+    if(moved>=0)return prep==='to'?'nao':'duvida';
+    // «Telefone para reparação X»: é o material que lá foi.
+    const purpose=last(k=>k==='para');if(purpose>0&&job>purpose&&!words.slice(0,purpose).some(k=>isAiVisitJob(k)))return 'nao';
+    return come>=0||words.some(k=>k&&!AI_V_ARTICLE.test(k))?'':null;
+  };
+  // No início da frase: «X - instalação de…», «X para reparação de…».
+  const heads=()=>{
+    let from=s-1;while(article(from)||AI_V_COMPANY.test(key(from)))from-=1;if(!cut(from))return null;
+    let i=e;const mark=tokens[i]?.stop;
+    if(key(i)==='para'){i+=1;while(article(i))i+=1;if(isAiVisitJob(key(i)))return 'sim';return AI_V_LATER_WORD.test(key(i))||/^(?:semana|segunda|terca|quarta|quinta|sexta|mes|dia)$/.test(key(i))?'nao':null;}
+    if(mark&&!/[-:,(]/.test(mark))return null;
+    if(mark)i+=1;
+    while(article(i))i+=1;
+    const first=key(i),rest=[];for(let j=i;tokens[j]&&tokens[j].stop!=='.'&&tokens[j].stop!==','&&!named(j);j+=1)if(key(j))rest.push(key(j));
+    if(!first)return null;
+    if(AI_V_WAIT.test(first)||AI_V_CALL.test(first)||AI_V_LATER.test(first)||AI_V_LATER_WORD.test(first)||AI_V_CANCEL.test(first)||AI_V_SENT.test(first)||first==='nao'&&comes(i)||/^(?:ficou|ficaram)$/.test(first)&&key(i+1)==='de')return 'nao';
+    if(arrived(i))return 'sim';
+    const planned=rest.some(k=>AI_V_LATER_WORD.test(k)||AI_V_CANCEL.test(k)||AI_V_WAIT.test(k)||/^(?:pendente|pendentes)$/.test(k))||rest.some((k,j)=>k==='por'&&/[aei]r$/.test(rest[j+1]||''));
+    if(AI_V_PRESENCE.test(first)||isAiVisitJob(first)&&(!/[aei]r$/.test(first)))return planned?'nao':'sim';
+    if(mark&&mark!==','&&rest.some(isAiVisitDoneWord))return planned||rest.includes('nao')?null:'sim';
+    return null;
+  };
+  // A frase seguinte continua a falar dela: «Contactada a X, veio à tarde», «Visita da X, cancelada».
+  const follows=()=>{
+    for(let i=e,sentence=0;i<tokens.length;i+=1){
+      if(named(i))return null;
+      if(!cut(i))continue;if(tokens[i].stop==='.')sentence+=1;if(sentence>1)return null;
+      let j=i+1;while(/^(?:mas|e|so|ja|depois|entretanto|afinal|finalmente|que|ainda)$/.test(key(j)))j+=1;
+      if(arrived(j)&&!(article(j+1)&&/^[ao]s?$/.test(key(j+1))&&!/^(?:noite|tarde|manha)$/.test(key(j+2))&&!tokens[j+1].to))return 'sim';
+      if(!sentence&&key(j)==='nao'&&comes(j))return 'nao';
+      if(!sentence&&AI_V_CANCEL.test(key(j)))return 'cancelada';
+      if(!sentence&&/^(?:vem|vira|virao)$/.test(key(j)))return 'nao';
+    }
+    return null;
+  };
+  const next=after(b),prior=before();let verdict=next==='ca'?prior||'sim':next??prior;
+  if(verdict==null&&e>b)verdict=after(e)==='ca'?'sim':after(e);
+  if(verdict==null||verdict==='')verdict=heads()||verdict;
+  const later=follows();
+  if(verdict!=='sim'&&later==='sim'||(verdict==null||verdict==='')&&later==='nao')return later;
+  if(later==='cancelada')return 'nao';
+  return verdict||'duvida';
+}
+// Linhas de todos os registos, cada uma com as suas palavras. O Diário e o seu espelho contam uma só vez (getAiQuestionRows).
+function getAiVisitLines(){return aiMemo('visitLines',()=>{
+  const parsed=new Map(),lines=[];
+  getAiQuestionRows().forEach(row=>{
+    const own=isDiaryMirrorEntry(row.record)||row.source==='Registos Diários',tech=own||/^Correção de anomalia$/.test(row.record.tech||'')?'':String(row.record.tech||'').trim();
+    (own?row.own:String(row.record.note||'')).split('\n').map(text=>text.trim()).filter(Boolean).forEach(text=>{if(!parsed.has(text))parsed.set(text,readAiVisitLine(text));lines.push({row,text,tokens:parsed.get(text)});});
+    if(tech)lines.push({row,text:`${String(row.record.note||'').split('\n')[0].trim()} (técnico: ${tech})`.trim(),tokens:readAiVisitLine(tech),tech:true});
+  });
+  return lines;
+});}
+/* Empresas que os registos nomeiam: {name,keys,sure}. «sure» exige sinais de que é mesmo uma empresa; sem eles, o nome fica «Por confirmar». */
+function getAiCompanies(){return aiMemo('companies',()=>{
+  const found=new Map();
+  const note=(line,from,end,kind,weight,extra={})=>{
+    const {tokens}=line,id=aiNameKey(tokens,from,end);if(id.length<2)return;
+    const item=found.get(id)||{id,shows:new Map(),kinds:new Map(),caps:false,many:end-from>1,first:tokens[from].raw,against:0,person:false,count:0};found.set(id,item);
+    const show=tokens.slice(from,end).map(token=>token.show).join(' ');item.shows.set(show,(item.shows.get(show)||0)+1);
+    const plain=end-from===1&&!tokens[from].caps,known=isAiKnownWord(tokens[from].key)&&!extra.company,man=plain&&/^(?:o|do|pelo|ao|no)$/.test(tokens[from-1]?.key||'');
+    const technical=/^(?:vir|visita|contacto)$/.test(kind)&&tokens.some(token=>!token.stop&&(isAiVisitJob(token.key)&&!/^ver$/.test(token.key)||/^tecnic/.test(token.key)));
+    item.kinds.set(kind,Math.max(item.kinds.get(kind)||0,weight+(technical?1:0)-(man&&kind!=='tecnico'&&kind!=='empresa'?1:0)-(known&&plain?1.5:0)));
+    if(tokens[from].caps)item.caps=true;item.count+=1;
+    const previous=tokens[from-1]?.key||'',earlier=tokens[from-2]?.key||'';
+    if(/^(?:sr|sra|srs|dr|dra|eng|enga|dona|senhora?|residente|utente|enfermeir[oa]|enf|colega|auxiliar|cozinheir[oa]|familia|quarto)$/.test(previous)||/^(?:residente|utente|enfermeir[oa]|colega|auxiliar|familia|filh[oa])$/.test(earlier))item.person=true;
+  };
+  getAiVisitLines().forEach(line=>{
+    const {tokens,tech}=line,key=i=>tokens[i]&&!tokens[i].stop?tokens[i].key:'';
+    if(tech){const end=readAiNameEnd(tokens,0);if(end===tokens.length)note(line,0,end,'campo',1);return;}
+    tokens.forEach((token,index)=>{
+      if(token.stop)return;
+      const k=token.key,opening=!index||!!tokens[index-1].stop;
+      // «empresa de pintura»: não tem nome, mas é uma empresa.
+      if(/^(?:empresa|firma)$/.test(k)&&key(index+1)==='de'&&key(index+2)&&!tokens[index+2].cap&&!tokens[index+2].digits){note(line,index,index+3,'empresa',3,{company:true});return;}
+      const rule=AI_V_COMPANY.test(k)?['empresa',4]:AI_V_STAFF.test(k)?['tecnico',3]:AI_V_WAIT.test(k)?['espera',3]:/^visitas?$/.test(k)?['visita',2]:AI_V_PRESENCE.test(k)?['presenca',3]:/^pel[ao]s?$/.test(k)&&tokens.slice(0,index).some(item=>isAiVisitJob(item.key||''))?['autor',2]:AI_V_CAME.test(k)?['vir',2]:AI_V_CALL.test(k)&&!/^chamadas?$/.test(k)?['contacto',2]:null;
+      if(rule){
+        // «técnico de refrigeração da X», «empresa de pintura»: o ofício não é o nome.
+        let at=index+1,trade=false;const trades=i=>(AI_V_STAFF.test(key(i))||AI_V_COMPANY.test(key(i)))&&key(i+1)==='de'&&!!key(i+2)&&!tokens[i+2].cap,pass=i=>{if(!trades(i))return i;if(/^d[ao]$/.test(key(i+3)))return i+4;trade=true;return i;};
+        at=pass(index)===index?at:pass(index);while(!trade&&at-index<9&&!tokens[at]?.stop&&(AI_V_ARTICLE.test(key(at))||/^(?:ca|hoje|ontem|tecnic[ao]s?|preventiva|anual|mensal|semestral|trimestral|urgente|resposta)$/.test(key(at))||rule[0]!=='vir'&&(AI_V_COMPANY.test(key(at))||AI_V_STAFF.test(key(at))||AI_V_PRESENCE.test(key(at))))){const jump=pass(at);if(trade)break;at=jump===at?at+1:jump;}
+        if(trade)return;
+        // «técnico Fictício»: sem «da», é o nome da pessoa.
+        if(rule[0]==='presenca'&&key(index+1)==='de'&&!tokens[at]?.cap)return; // «presença de humidade»
+        const linked=!(rule[0]==='tecnico'&&at===index+1);
+        for(let more=0;linked&&more<4;more+=1){
+          const end=readAiNameEnd(tokens,at,/^(?:presenca|empresa)$/.test(rule[0]));if(!end)break;note(line,at,end,...rule);
+          let next=end;if(tokens[next]?.stop!==','&&key(next)!=='e')break;const comma=!!tokens[next].stop;next+=1;while(AI_V_ARTICLE.test(key(next)))next+=1;if(comma&&!tokens[next]?.cap)break;at=next;
+        }
+      }
+      if(opening){
+        let from=index;while(AI_V_ARTICLE.test(key(from))||AI_V_COMPANY.test(key(from)))from+=1;
+        const end=readAiNameEnd(tokens,from);if(!end)return;
+        let at=end;while(AI_V_ADVERB.test(key(at))||key(at)==='nao')at+=1;
+        const mark=tokens[end]?.stop;let after=end+(mark?1:0);while(AI_V_ARTICLE.test(key(after))&&key(after)!=='para')after+=1;
+        if(AI_V_CAME.test(key(at))||/^(?:ficou|ficaram|vem|vai|faltou)$/.test(key(at)))note(line,from,end,'vir',2);
+        else if(!mark&&key(end)==='para'){let job=end+1;while(AI_V_ARTICLE.test(key(job)))job+=1;if(isAiVisitJob(key(job)))note(line,from,end,'para',from>index?3:2);}
+        else if((mark==='-'||mark===':')&&key(after)){if(isAiVisitJob(key(after)))note(line,from,end,'titulo',1);else if(AI_V_PRESENCE.test(key(after))||AI_V_WAIT.test(key(after)))note(line,from,end,'titulo',2);}
+        else if(isAiVisitDone(key(at)))note(line,from,end,'vir',2);
+      }
+      // Um nome solto no fim ou entre parênteses pode ser uma marca: só serve para «Por confirmar».
+      if(!token.start&&token.cap&&!AI_V_ARTICLE.test(tokens[index-1]?.key||'')&&(tokens[index-1]?.stop==='('||!tokens[index-1]?.stop&&(!tokens[index-1]?.cap||tokens[index-1]?.start))&&!isAiKnownWord(k)&&tokens.slice(0,index).some(item=>isAiVisitJob(item.key||'')||/^auditorias?$/.test(item.key||''))){const end=readAiNameEnd(tokens,index);if(end&&tokens.slice(end).every(item=>item.stop))note(line,index,end,'solto',1);}
+      if(tokens[index-1]&&/^n[ao]s?$/.test(key(index-1))||/^d[ao]s?$/.test(key(index-1))&&AI_V_FAULT.test(key(index-2))||AI_V_FAULT.test(key(index+1))&&opening||AI_V_FAULT.test(key(index+2))&&opening&&tokens[index+1]?.stop){const end=readAiNameEnd(tokens,index);if(end){const id=aiNameKey(tokens,index,end);found.set(id+'|local',(found.get(id+'|local')||0)+1);}}
+    });
+  });
+  const places=id=>found.get(id+'|local')||0,items=[...found.values()].filter(item=>typeof item==='object');
+  // Junta as escritas da mesma empresa: letra trocada, a mais ou a menos. Uma letra diferente pode ser outra empresa.
+  const list=[];items.sort((a,b)=>b.count-a.count||b.id.length-a.id.length).forEach(item=>{
+    const same=list.find(other=>other.id===item.id||Math.min(other.id.length,item.id.length)>=5&&aiTypoCost(item.id,other.id)<=.9);
+    if(!same){list.push({...item,ids:[item.id]});return;}
+    same.ids.push(item.id);item.kinds.forEach((weight,kind)=>same.kinds.set(kind,Math.max(same.kinds.get(kind)||0,weight)));item.shows.forEach((count,show)=>same.shows.set(show,(same.shows.get(show)||0)+count));same.caps=same.caps||item.caps;same.many=same.many||item.many;same.person=same.person||item.person;
+  });
+  // «a catering» por «Catering Fictícia»: a primeira palavra chega, se só uma empresa a tiver e não for uma palavra corrente.
+  const alone=list.filter(item=>!item.many);
+  list.filter(item=>item.many).forEach(item=>{if(item.first.length<4||isAiKnownWord(item.first)||list.filter(other=>other.many&&other.first===item.first).length>1)return;item.ids.push(item.first);const short=alone.find(other=>other.id===item.first);if(short){short.merged=true;short.kinds.forEach((weight,kind)=>item.kinds.set(kind,Math.max(item.kinds.get(kind)||0,weight)));}});
+  return list.filter(item=>!item.merged).map(item=>{
+    const best=[...item.shows].sort((a,b)=>b[1]-a[1]||(/^\p{Lu}/u.test(b[0])?1:0)-(/^\p{Lu}/u.test(a[0])?1:0))[0][0],name=best.replace(/(^|\s)(\p{Ll})(?=\p{L}{2,})/gu,(all,space,letter,at)=>at&&/^empresa/i.test(best)?all:space+letter.toUpperCase());
+    const total=[...item.kinds.values()].reduce((sum,weight)=>sum+weight,0)+(item.caps?1:0)+(item.many?1:0)+(isLiftSupplier(item.id)?3:0),business=item.caps||item.many||isLiftSupplier(item.id)||[...item.kinds].some(([kind,weight])=>weight>=3||/^(?:contacto|para|titulo)$/.test(kind));
+    return {name,ids:item.ids,sure:total>=3&&business&&!item.person&&!(places(item.id)&&total<4),place:places(item.id)>0&&total<3||item.person||total<2&&!item.kinds.has('solto')&&!item.kinds.has('campo'),expected:item.kinds.has('vir')||item.kinds.has('espera')};
+  });
+});}
+// Onde uma linha fala desta empresa: [início, fim]. Junto, separado ou com um pequeno erro é o mesmo nome.
+function findAiMentions(tokens,company,others=[]){
+  // Cada nome só se compara uma vez: com milhares de registos, a resposta continua rápida.
+  const known=company.matches||(company.matches=new Map()),found=[];
+  const matches=joined=>{
+    if(!known.has(joined))known.set(joined,company.ids.includes(joined)?2:joined.length>=5&&company.ids.some(id=>id.length>=5&&Math.abs(id.length-joined.length)<=1&&aiTypoCost(joined,id)<=.9)&&!others.some(other=>other!==company&&other.ids.includes(joined))?1:0);
+    return known.get(joined);
+  };
+  for(let i=0;i<tokens.length;i+=1){
+    if(tokens[i].stop)continue;let hit=0,joined='';
+    for(let end=i+1;end<=Math.min(tokens.length,i+6)&&!tokens[end-1].stop;end+=1){
+      joined+=tokens[end-1].raw;
+      const match=matches(joined);if(match===2||match&&!(end===i+1&&isAiKnownWord(tokens[i].key)))hit=end;
+    }
+    if(hit){found.push([i,hit]);i=hit-1;}
+  }
+  return found;
+}
+const aiProofLine=line=>{
+  const text=line.text.replace(/^[-•]\s*/,'');if(text.length<=200)return text;
+  return '';
+};
+/* Todas as linhas sobre uma empresa, dia a dia → {visits,doubts,absences}: [{day,texts}]. Um dia com visita não volta a aparecer nas outras listas. */
+function readAiCompanyVisits(company,{period=null,extra=[]}={}){
+  const all=getAiCompanies(),days=new Map(),order=['sim','duvida','nao'];
+  getAiVisitLines().forEach(line=>{
+    if(period&&!(line.row.day&&(!period.from||line.row.day>=period.from)&&(!period.to||line.row.day<=period.to)))return;
+    const spans=findAiMentions(line.tokens,company,all);if(!spans.length)return;
+    if(extra.length){const stems=new Set(line.tokens.filter(token=>!token.stop).map(token=>aiStem(token.key)));if(!extra.every(word=>stems.has(aiStem(word))||line.row.stems?.has(aiStem(word))))return;}
+    const named=aiNamedIn(line,company,all);
+    const verdicts=spans.map(([a,b])=>line.tech?(/pendente|anomalia/i.test(line.row.status||'')?'duvida':'sim'):judgeAiVisit(line.tokens,a,b,named)),verdict=order.find(item=>verdicts.includes(item));
+    const day=line.row.day||'',entry=days.get(day)||{day,sim:[],duvida:[],nao:[]},text=aiProofLine(line)||aiSentenceOf(line,spans[Math.max(0,verdicts.indexOf(verdict))][0]);days.set(day,entry);
+    if(!entry[verdict].includes(text))entry[verdict].push(text);
+  });
+  const list=[...days.values()].sort((a,b)=>b.day.localeCompare(a.day)),pick=(items,kind)=>items.map(item=>({day:item.day,texts:item[kind]}));
+  // Sem data não se sabe em que dia foi: nunca entra no total.
+  const dated=list.filter(item=>item.day),undated=list.filter(item=>!item.day);
+  return {visits:pick(dated.filter(item=>item.sim.length),'sim'),
+    doubts:[...pick(dated.filter(item=>!item.sim.length&&item.duvida.length),'duvida'),...undated.map(item=>({day:'',texts:[...item.sim,...item.duvida]})).filter(item=>item.texts.length)],
+    absences:pick(list.filter(item=>!item.sim.length&&!item.duvida.length&&item.nao.length),'nao')};
+}
+function aiNamedIn(line,company,all){
+  if(!line.names){const marks=new Set();all.filter(item=>!item.place).forEach(item=>findAiMentions(line.tokens,item,all).forEach(([a,b])=>{for(let i=a;i<b;i+=1)marks.add(i);}));line.names=marks;}
+  const own=new Set(line.names);findAiMentions(line.tokens,company,all).forEach(([a,b])=>{for(let i=a;i<b;i+=1)own.add(i);});
+  return i=>own.has(i);
+}
+// Num texto comprido, só a frase que fala da empresa.
+function aiSentenceOf(line,at){
+  const show=line.tokens[at].show,sentence=((line.text.match(/[^.;!?]+(?:[.;!?]+|$)/g)||[]).find(part=>part.includes(show))||line.text).trim();
+  return sentence.length>260?sentence.slice(0,260).replace(/\s+\S*$/,'')+'…':sentence;
+}
+
+/* Pergunta sobre visitas → {kind,company|null,period,…}, {options} quando há dúvida entre empresas, ou null quando não é sobre isto. */
+const AI_V_ASKED=/\b(?:esteve|estiveram|estado|veio|vieram|vinda|vindo|visitas?|visitou|visitaram|presencas?|passou|passaram|apareceu|apareceram|compareceu|teve ca|tiveram ca|tivemos ca|ca teve)\b/;
+const AI_V_ASKED_WORK=/\bo que (?:eh que |foi que )?(?:ca )?(?:fez|fizeram|veio|vieram|andou|andaram|esteve|estiveram|[ao]s? \w+(?: \w+)? (?:ca )?(?:fez|fizeram|veio|esteve))\b|\b(?:que|quais|quantos) (?:foram )?(?:os )?(?:trabalhos?|servicos?) (?:que )?(?:\w+ ){0,3}(?:fez|fizeram|realizou)\b/;
+const AI_V_LOOSE=/^(?:vezes?|visitas?|visitou|visitaram|vindas?|vindo|presencas?|empresas?|firmas?|fornecedor(?:es)?|companhias?|ultim[oa]s?|primeir[oa]s?|datas?|dias?|quando|quant[oa]s?|total|numero|registos?|diario|historico|tecnic[oa]s?|equipas?|fez|fizeram|feito|trabalhos?|servicos?|ca|nao|nunca|sim|mostra\w*|lista\w*|diz\w*|sabes?|ver|teve|estado|esteve|estiveram|veio|vieram|passou|passaram|apareceu|compareceu|hoje|ontem|ano|mes|semana|qts|qtas|qd|qdo|vz|vzs|ult|ulti|q|k|n|x|aki|tempo|desde|ate|ja|la|houve|ha)$/;
+function readAiVisitQuestion(input,understood,previous){
+  const key=understood.key,follow=previous&&/^(?:entao |mas )?e\b/.test(key),asks=AI_V_ASKED.test(key)&&!/\b(?:vai|vao|vem|vira|virao|proxim[oa]s?|previst\w+|agendad\w+|plano)\b/.test(key),work=AI_V_ASKED_WORK.test(key),named=/\b(?:empresas?|firmas?|fornecedor(?:es)?|companhias?)\b/.test(key);
+  if(!asks&&!work&&!follow)return null;
+  const {periods}=parseAiPeriods(key),period=periods[0]||null;
+  const kind=/\bquant[oa]s vezes\b|\bnumero de (?:vezes|visitas)\b|\bquantas visitas\b/.test(key)?'count':work?'what':/\bprimeira (?:vez|visita)\b/.test(key)?'first':/\bultim[oa]s?\b|\bquando\b|\bha quanto tempo\b|\bdesde quando\b/.test(key)?'last':/\bnao\b|\bnunca\b/.test(key)&&!/\bou nao\b/.test(key)?'missing':/\bja\b|\besteve\b|\bveio\b|\bestiveram\b|\bvieram\b/.test(key)?'ever':'list';
+  // As palavras escritas pela pessoa, antes de qualquer correção: um nome próprio nunca é «corrigido».
+  const typed=readAiVisitLine(cleanAiInput(input).replace(/[?!.]+\s*$/,'').replace(/\b(\p{L})\.(?=\p{L}\b)/gu,'$1.')).filter(token=>!token.stop),keys=typed.map(token=>token.raw),companies=getAiCompanies();
+  const common=word=>AI_V_LOOSE.test(word)||AI_V_ARTICLE.test(word)||AI_MONTHS.some(month=>aiKey(month)===word)||Object.hasOwn(AI_SHORT_MONTHS,word)||/^\d/.test(word)||/^(?:vazia|geral|verbo)$/.test(getAiLexicon().get(word)?.role||'');
+  const done=(company,used)=>{
+    const rest=keys.filter((word,index)=>!used.has(index)&&!common(word)),extra=rest.filter(word=>getAiLexicon().get(word)?.role==='assunto'&&!getAiLexicon().get(word).plain);
+    // «quando veio o gasóleo da X»: pergunta por uma entrega, não por uma visita.
+    if(/^(?:quando |quantas vezes )?(?:eh que )?(?:ja )?(?:veio|vieram|chegou|chegaram) (?:o|a|os|as)?\s*(\w+)/.test(key)){const thing=key.match(/(?:veio|vieram|chegou|chegaram) (?:(?:o|a|os|as) )?(\w+)/)?.[1];if(extra.some(word=>aiStem(word)===aiStem(thing||'')))return null;}
+    return {kind,company,period,extra,typed:typed.filter((_,index)=>used.has(index)).map(token=>token.show).join(' ')};
+  };
+  // 1) O nome tal como está nos registos, junto ou separado.
+  let best=null;
+  for(let from=0;from<keys.length;from+=1)for(let end=from+1;end<=Math.min(keys.length,from+5);end+=1){
+    const words=keys.slice(from,end),joined=words.join('');if(words.every(common)||AI_V_ARTICLE.test(words[0])||AI_V_ARTICLE.test(words.at(-1)))continue;
+    companies.forEach(company=>{if(company.ids.includes(joined)&&(!best||joined.length>best.size))best={company,from,end,size:joined.length};});
+  }
+  const span=(from,end)=>new Set(Array.from({length:end-from},(_,step)=>from+step));
+  if(best)return done(best.company,span(best.from,best.end));
+  // 2) Um pequeno erro, ou só o princípio do nome.
+  const loose=keys.map((word,index)=>({word,index})).filter(({word})=>!common(word)&&!(getAiLexicon().get(word)&&!getAiLexicon().get(word).plain)),groups=[];
+  loose.forEach(item=>{const last=groups.at(-1);if(last&&last.at(-1).index===item.index-1)last.push(item);else groups.push([item]);});
+  const near=[];
+  groups.forEach(group=>{for(let from=0;from<group.length;from+=1)for(let end=group.length;end>from;end-=1){
+    const joined=group.slice(from,end).map(item=>item.word).join('');
+    companies.forEach(company=>company.ids.forEach(id=>{
+      const size=Math.min(joined.length,id.length),limit=size>=8?1.9:size>=5?1.1:size>=3?.8:0,cost=limit&&Math.abs(id.length-joined.length)<=2?aiTypoCost(joined,id):9;
+      const prefix=joined.length>=4&&id.length>joined.length&&id.startsWith(joined);
+      if(cost<=limit||prefix)near.push({company,cost:Math.min(cost,prefix?1:9)+(company.sure?0:.2),from:group[from].index,end:group[end-1].index+1,size:joined.length});
+    }));
+  }});
+  if(near.length){
+    near.sort((a,b)=>a.cost-b.cost||b.size-a.size);const [first]=near,rivals=[...new Set(near.filter(item=>item.cost<first.cost+.45).map(item=>item.company))];
+    const typedName=typed.slice(first.from,first.end).map(token=>token.show).join(' ');
+    if(rivals.length>1)return {options:rivals.slice(0,4).map(item=>item.name),typed:typedName};
+    return done(first.company,span(first.from,first.end));
+  }
+  // 3) «Que empresas estiveram cá», «quem esteve cá».
+  const content=keys.filter(word=>!common(word));
+  if(asks&&!content.length&&(named||/\bquem\b/.test(key)&&/\b(?:ca|esteve|estiveram)\b/.test(key))||follow&&previous.kind==='companies'&&!content.length&&period)return {kind:'companies',company:null,period,extra:[],typed:''};
+  if(follow&&!content.length&&previous.company&&(period||asks||work||kind!=='list'))return {...previous,kind:asks||work||kind==='last'?kind:previous.kind,period:period||previous.period,inherited:true};
+  // 4) Um nome que os registos não têm, ou que só aparece escrito de outra forma.
+  const group=groups.find(items=>items.length)||null;if(!group||!(asks||work))return null;
+  const name=group.map(item=>typed[item.index].show).join(' '),company={name,ids:[group.map(item=>item.word).join('')],sure:true,literal:true};
+  if(!named&&!/\bca\b|\bvisitas? d[aeo]\b|\bvez(?:es)?\b|\bveio\b|\besteve\b/.test(key))return null;
+  if(content.length>group.length&&!named&&!getAiVisitLines().some(line=>findAiMentions(line.tokens,company,companies).length))return null;
+  return done(company,span(group[0].index,group.at(-1).index+1));
+}
+function answerAiVisits(input,understood,previous){
+  const query=readAiVisitQuestion(input,understood,previous);if(!query)return null;
+  if(query.options)return {intent:'clarify',visits:true,clarify:{typed:query.typed,options:query.options,question:cleanAiInput(input)},quality:{level:'Informação insuficiente',label:'Informação insuficiente',reasons:[`«${query.typed}» pode ser mais do que uma empresa.`]},
+    text:[`Querias dizer «${query.options.slice(0,-1).join('», «')}» ou «${query.options.at(-1)}»?`,'','Pode reformular, por exemplo:',...query.options.map(option=>`- ${cleanAiInput(input).replace(query.typed,option)}`)].join('\n')};
+  const {period,company}=query,rows=getAiQuestionRows(),dates=rows.map(row=>row.day).filter(Boolean).sort(),MAX=40;
+  if(period?.from&&period.from>toISODate(new Date()))return {intent:'not-found',visits:true,quality:AI_QUALITY_NONE,text:`Ainda não há registos ${period.label}: essa data ainda não chegou.`,visitQuery:query};
+  const when=period?period.label:dates.length?`em todos os registos (de ${dates[0]} a ${dates.at(-1)})`:'em todos os registos';
+  const list=items=>[...items.slice(0,MAX).map(item=>`- ${item.day||'Sem data'} — ${item.texts.join(' / ')}`),...(items.length>MAX?[`São mostradas as ${MAX} datas mais recentes de ${items.length}.`]:[])];
+  const times=count=>aiPlural(count,'visita','visitas'),notes=[
+    !(diaryLoaded&&fichasLoaded)?'Os registos ainda não estão todos carregados: pode faltar alguma visita.':'',
+    outboxItems.length?`${aiPlural(outboxItems.length,'registo por enviar ainda não entra','registos por enviar ainda não entram')} nesta conta.`:''].filter(Boolean);
+  // «Percebi: …» só quando o nome foi corrigido ou a pergunta continua a anterior.
+  const read=query.inherited?['visitas',company?.name||'empresas',period?.label].filter(Boolean).join(' · '):company&&query.typed&&!company.ids.includes(readAiVisitLine(query.typed).map(token=>token.raw||'').join(''))?company.name:'';
+  const finish=(lines,{visits,doubts})=>({intent:'history-query',visits:true,visitQuery:query,read,text:[...lines,...(notes.length?['',...notes]:[])].join('\n'),basis:'Origem: Registos Diários, relatório da folha 44 e Histórico de Fichas. Várias linhas do mesmo dia contam como uma visita.',
+    quality:notes.length?aiPartial('Há registos que ainda não entram na conta.'):doubts?aiPartial('Há linhas que não dizem ao certo se a empresa esteve cá.'):visits?AI_QUALITY_OK:AI_QUALITY_NONE});
+  if(query.kind==='companies'){
+    const sure=[],unsure=[],absent=[];
+    getAiCompanies().filter(item=>!item.place).forEach(item=>{
+      const seen=readAiCompanyVisits(item,{period});
+      if(item.sure&&seen.visits.length)sure.push({item,...seen});
+      if((item.sure||item.expected)&&seen.absences.length)absent.push({item,...seen});
+      if(!item.sure||!seen.visits.length)[...(item.sure?[]:seen.visits),...seen.doubts].forEach(entry=>unsure.push({...entry,texts:[`${item.name}: ${entry.texts.join(' / ')}`]}));
+      else if(seen.doubts.length)seen.doubts.forEach(entry=>unsure.push({...entry,texts:[`${item.name}: ${entry.texts.join(' / ')}`]}));
+    });
+    // Um técnico sem empresa escrita também esteve cá: não se inventa de quem era.
+    getAiVisitLines().filter(line=>!period||line.row.day&&(!period.from||line.row.day>=period.from)&&(!period.to||line.row.day<=period.to)).forEach(line=>{
+      if(line.tech||line.names?.size)return;const {tokens}=line,at=tokens.findIndex(token=>/^tecnic[oa]s?$/.test(token.key||'')&&tokens.some(other=>/^(?:presencas?|vindas?|visitas?)$/.test(other.key||'')||AI_V_CAME.test(other.key||'')));
+      if(at<0||/^(?:visitas?|vistoria|inspecao|assistencia|area|zona|sala)$/.test(tokens[at-1]?.key||'')||readAiNameEnd(tokens,at+1))return;
+      if(judgeAiVisit(tokens,at,at+1,i=>i===at)==='sim')unsure.push({day:line.row.day,texts:[`Técnico sem empresa escrita: ${aiProofLine(line)||aiSentenceOf(line,at)}`]});
+    });
+    sure.sort((a,b)=>b.visits.length-a.visits.length||b.visits[0].day.localeCompare(a.visits[0].day));unsure.sort((a,b)=>b.day.localeCompare(a.day));
+    const total=sure.reduce((sum,entry)=>sum+entry.visits.length,0);
+    const lines=[sure.length?`${aiPlural(sure.length,'empresa','empresas')} e ${times(total)}, ${when}.`:`Não encontrei nenhuma visita confirmada de uma empresa ${when}.`,...sure.flatMap(entry=>['',`${entry.item.name} — ${times(entry.visits.length)}`,...list(entry.visits)]),
+      ...(unsure.length?['','Por confirmar:',...list(unsure)]:[]),...(absent.length?['','Sem visita:',...list(absent.flatMap(entry=>entry.absences.map(item=>({...item,texts:[`${entry.item.name}: ${item.texts.join(' / ')}`]}))).sort((a,b)=>b.day.localeCompare(a.day)))]:[])];
+    return finish(lines,{visits:sure.length,doubts:unsure.length});
+  }
+  const {visits,doubts,absences}=readAiCompanyVisits(company,{period,extra:query.extra}),name=company.name+(query.extra.length?` (${query.extra.map(aiShow).join(', ')})`:''),total=`${name}: ${times(visits.length)}, ${when}.`;
+  if(!visits.length&&!doubts.length&&!absences.length)return {intent:'not-found',visits:true,visitQuery:query,quality:AI_QUALITY_NONE,text:[`Não encontrei «${name}» ${period?`nos registos ${period.label}`:`em nenhum registo${dates.length?` (de ${dates[0]} a ${dates.at(-1)})`:''}`}.`,'Não quer dizer que não tenha estado cá: a app só sabe o que foi registado.',...notes].join('\n')};
+  const shown=query.kind==='first'?[...visits].reverse():visits;
+  const lead=!visits.length?`Não encontrei nenhuma visita confirmada de «${name}», ${when}.`:query.kind==='last'?`Última visita: ${visits[0].day}.\n${total}`:query.kind==='first'?`Primeira visita registada: ${visits.at(-1).day}.\n${total}`:query.kind==='ever'?`Sim. ${total}`:query.kind==='missing'&&absences.length?`${aiPlural(absences.length,'data','datas')} sem visita. ${total}`:total;
+  const parts=[[visits,''],[doubts,'Por confirmar:'],[absences,'Sem visita:']];if(query.kind==='missing')parts.reverse();
+  return finish([lead,...parts.filter(([items])=>items.length).flatMap(([items,title])=>['',...(title?[title]:query.kind==='missing'?['Visitas:']:[]),...list(items===visits?shown:items)])],{visits:visits.length,doubts:doubts.length});
+}
+/* fim das visitas */
 const AI_SPLIT_PATTERN=/\s*[?;]\s*(?=\S)|\s(?:e|,)\s(?=(?:entao |tambem )?(?:o que|que|em que|quando|quantas|quantos|quanto|quanta|qual|quais|quem|onde|houve|ha|a ultima|o ultimo|as ultimas|os ultimos|ultim[oa]s?|a proxima|proxima|anomalias|avarias|registos|pendentes)\b)/;
 const aiStartsAsFollowUp=key=>/^(?:e )?(?:so|apenas) (?:[oa]s? )?(?:d[oae]s?|n[oa]s?|em) /.test(key)||/^(?:(?:entao|mas|agora) )?e (?!que\b)|^(?:entao|e) (?:no|na|nos|nas|o|a|os|as|do|da|dos|das|em|de|quando|quantas)\b/.test(key);
 const stripAiFollowUp=key=>key.replace(/^(?:entao |mas |agora )?e /,'').replace(/^entao /,'').trim();
@@ -4900,6 +5387,10 @@ function buildUnifiedAiAnalysis(inputText,{panel='',description=false}={}){
     const input=resumeAiClarification(reply.input,panel),understood=understandAiQuestion(input),question=understood.text||cleanAiInput(input);
     const previous=panel&&aiConversation[panel]?.query||null;
     let base=getAiGuardAnalysis(cleanAiInput(input),question,{key:understood.key,previous:panel&&aiConversation[panel]?.sheet||null}),clarify=null;
+    if(!base&&!description){
+      const visits=answerAiVisits(input,understood,panel&&aiConversation[panel]?.visit||null);
+      if(visits){base=visits;clarify=visits.clarify||null;}
+    }
     if(!base&&!description&&understood.unclear.length){
       const [{typed,options}]=understood.unclear,rewritten=option=>understood.text.replace(typed,option);
       clarify={typed,options,question:understood.text};
@@ -4914,14 +5405,15 @@ function buildUnifiedAiAnalysis(inputText,{panel='',description=false}={}){
     }
     const queries=base.queries||[],follows=queries.length===1&&queries[0].inherited;
     const refused=base.intent==='security-block'||base.text===AI_FORBIDDEN_TEXT||base.intent==='clarify';
-    const read=refused?'':base.structured?.understood?base.structured.understood:follows?describeAiQuery(queries[0]):understood.corrections.join(', ');
+    const read=refused?'':base.visits?base.read||'':base.structured?.understood?base.structured.understood:follows?describeAiQuery(queries[0]):understood.corrections.join(', ');
     if(panel&&!refused)aiConversation[panel]=queries.length&&base.intent!=='insufficient'?{query:queries.at(-1)}:aiConversation[panel];
     if(panel&&base.structured?.sheet)aiConversation[panel]={sheet:base.structured.sheet};
+    if(panel&&base.visitQuery)aiConversation[panel]={visit:base.visitQuery};
     if(panel&&clarify)aiConversation[panel]={...(aiConversation[panel]||{}),clarify};
     // O que ficou por responder só vale para a frase seguinte.
     const asks=clarify?{kind:'choice',...clarify}:base.structured?.status==='AMBIGUOUS_SUBITEM'?{kind:'item'}:base.waiting;
     if(panel&&asks)aiConversation[panel]={...(aiConversation[panel]||{}),waiting:{...asks,asked:base.text}};
-    const analysis=base.structured||base.fichaView?base:applyTechnicalMemoryContext(base,question);
+    const analysis=base.structured||base.fichaView||base.visits?base:applyTechnicalMemoryContext(base,question);
     if(refused&&!base.quality)return {...analysis,understood:'',responseQuality:'',responseQualityDetails:null};
     const responseQualityDetails=base.quality||getAiResponseQualityDetails(analysis,question);
     return {...analysis,understood:read,responseQuality:responseQualityDetails.level,responseQualityDetails};
@@ -5999,6 +6491,7 @@ function initDiaryListener(session=activeAuthSession){
     diaryCache.sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
     const first=!diaryLoaded;diaryLoaded=true;refreshSyncStatus();
     renderDiary();paintCalendar();
+    document.getElementById('folhaImportar')?.refreshImport?.();
     syncDiaryEntriesToFichaHistory({notify:true});
     if(first&&outboxItems.some(isSheetItem))flushOutbox(); // as folhas 44 esperam por esta lista antes de seguir
   },(err)=>{

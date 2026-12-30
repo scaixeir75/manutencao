@@ -16,7 +16,7 @@ const pontes={
 };
 // A app é servida por um servidor local verdadeiro, para o sw.js guardar a página e a app poder abrir sem rede.
 const tipos={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.webmanifest':'application/manifest+json','.png':'image/png','.bin':'application/octet-stream'};
-const publicos=new Set(['index.html','sw.js','manifest.webmanifest','icon-192.png','icon-512.png','photo-ai-contract.js','photo-ai-config.js','photo-ai-assisted-core.mjs','photo-ai-assisted-form.mjs','diary-classification.mjs','folha44-tabela.worker.mjs',...['leitor.worker.mjs','folha44-leitor.mjs','modelo.bin','referencia.bin'].map(n=>'leitor-folha44/'+n)]);
+const publicos=new Set(['index.html','sw.js','manifest.webmanifest','icon-192.png','icon-512.png','photo-ai-contract.js','photo-ai-config.js','photo-ai-assisted-core.mjs','photo-ai-assisted-form.mjs','folha44-importar.mjs','diary-classification.mjs','folha44-tabela.worker.mjs',...['leitor.worker.mjs','folha44-leitor.mjs','modelo.bin','referencia.bin'].map(n=>'leitor-folha44/'+n)]);
 // O SDK é servido por este servidor e os endereços do Google são trocados: assim nem a página nem o sw.js saem do computador.
 const semGoogle=texto=>texto.replace(GSTATIC,'/sdk/').replace(/const SDK_ASSETS = .*;/,()=>`const SDK_ASSETS = ['sdk','sdk-verdadeiro'].flatMap(p => ['app','auth','database'].map(n => self.location.origin + '/' + p + '/firebase-' + n + '.js'));`);
 const lerSdk=nome=>{const [pasta,ficheiro]=nome.split('/');if(!/^firebase-(app|auth|database)\.js$/.test(ficheiro||''))return null;return pasta==='sdk'?pontes[ficheiro]:pasta==='sdk-verdadeiro'?fs.readFileSync(path.join(sdk,ficheiro),'utf8').replace(GSTATIC,'/sdk-verdadeiro/'):null;};
@@ -197,7 +197,7 @@ const valorDe=(r,s,i)=>r.structuredData.measurements.find(m=>m.section===s&&m.it
 
 test('modo de avião depois de abrir uma vez: abrir, ler a folha, corrigir e gravar; segue uma vez quando há rede',async({context})=>{
   let page=await abrirApp(context);await entrar(page);const imagem=await novaFolha(page);
-  await expect.poll(()=>page.evaluate(async()=>(await (await caches.open('pmp-public-shell-v15')).keys()).filter(r=>/leitor-folha44|folha44-tabela|\/sdk/.test(r.url)).length)).toBe(11);
+  await expect.poll(()=>page.evaluate(async()=>(await (await caches.open('pmp-public-shell-v16')).keys()).filter(r=>/leitor-folha44|folha44-tabela|\/sdk/.test(r.url)).length)).toBe(11);
   await page.close();await rede.desligar();page=await abrirApp(context);await expect(page.locator('#syncText')).toHaveText('Sem rede');
   await page.evaluate(()=>openModal('44'));await page.locator('#folhaFotoBtn').click();await page.locator('[data-assisted-photo]').setInputFiles(ficheiro(imagem));
   await expect(page.locator('[data-assisted-reading]')).toContainText('Folha lida',{timeout:40000});await expect(naFolha(page,'aqs1')).toHaveValue('60');await expect(naFolha(page,'ph')).toHaveValue('7,49');

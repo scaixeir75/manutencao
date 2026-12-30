@@ -1,6 +1,6 @@
 # PMP — Contexto de continuidade para Code / Claude Code / Codex
 
-Atualizado em 2026-12-30 (secção 16). Ler integralmente antes de intervir.
+Atualizado em 2026-12-30 (secção 17). Ler integralmente antes de intervir.
 Este documento transmite contexto e restrições; não autoriza trabalho novo,
 chamadas externas, alterações de dados, commit, push ou deploy por si só.
 O pedido atual do titular define o bloco a executar.
@@ -174,7 +174,7 @@ Não reabrir sem evidência nova de regressão. Manter:
   limpos; geração de sessão bloqueia callbacks obsoletos e listeners duplicados.
 - P06: 4 fotos; 10 MiB por input; 1 MiB por Data URL processada;
   3 MiB agregado; PNG/JPEG/WebP/GIF; validação também na gravação/edição.
-- P07: allowlist pública, `pmp-public-shell-v15`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
+- P07: allowlist pública, `pmp-public-shell-v16`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
   runtime privadas/autenticadas e limpeza explícita dos caches legacy conhecidos.
   Não restaurar cache genérico nem eliminar caches desconhecidos.
 
@@ -231,6 +231,8 @@ Outras suites disponíveis no repositório, sem atribuir aqui um resultado P08:
 | `tests/folha44/ecra.spec.js` | Ecrã da folha 44 com leitor e servidor simulados: dúvidas, datas, mesma data, sem rede. |
 | `tests/folha44/anexos.spec.js` | Fotografias anexadas: a folha 44 entra só com a tabela (folha inventada). |
 | `tests/folha44/assistente.spec.js` | Perguntas sobre os valores da folha 44. |
+| `tests/folha44/importar.test.mjs` e `importar.spec.js` | Importação de folhas 44 antigas: validação, estados, gravação sem duplicar, contadores. |
+| `tests/visitas.spec.js` | Visitas de empresas no Assistente (frases e registos inventados em `tests/assistente/visitas.js`). |
 | `tests/ai-understanding.spec.js` | Compreensão do Assistente no `index.html` verdadeiro (Firebase simulado, dados fictícios em `tests/assistente/`). |
 
 Comandos úteis (confirmar ambiente e escopo antes de executar):
@@ -499,13 +501,13 @@ Não foi experimentado no telemóvel.
   antes é `water/total`. Registos antigos não são convertidos.
 - **Listas vazias:** o Firebase apaga-as e as regras exigem as três; `buildSheetData` nunca as envia vazias.
   Antes disto, uma folha sem relatório seria recusada. As regras não mudaram.
-- **Contadores:** anterior = último registo estruturado antes da data da folha; limites iguais aos do leitor
+- **Contadores:** anterior = última leitura válida antes da data da folha (`lastValidReading`, secção 17); limites iguais aos do leitor
   (há um teste que os compara). Avisa se recuar ou saltar; grava-se depois de confirmar.
 - **Mesma data:** atualiza o registo existente e mostra antigo → novo; com vários, pergunta qual. Uma folha
   por enviar só segue depois de a lista do Diário estar atualizada (`diaryListIsFresh`); se outra já existir
   nessa data, fica em «Por enviar» com «Comparar e atualizar». O `get` a um caminho vazio serve só para
   esperar pela lista: não o retirar, senão podem ficar duas folhas da mesma data.
-- **Sem rede:** `sw.js` (v15) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
+- **Sem rede:** `sw.js` (v16) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
   de abrir) e completa-os quando a app abre com rede. Ao mudar o leitor ou o SDK, subir a versão da cache.
 - **Assistente:** `answerSheetQuestion` responde só com registos gravados: última, num dia, média, mínimo,
   máximo, consumos (com datas e valores usados), NOK, gasóleo e relatório. Diz o que falta e não estima.
@@ -565,6 +567,55 @@ Tudo está em `index.html`; `sw.js` passou à cache v15 (é a única versão que
   23/23; casos antigos do Assistente, só localmente, 127/127; `tests/folha44` 28/28; `sem-rede` 21/21; `emulador.js` 14/14;
   regras no emulador 20/20; sessão, cópias, fotos, XSS, ASSISTED e anomalias 39/39; mobile, desempenho e backtest 8/8;
   `photo-ai` 20/20. Com 3000 registos inventados, «19» responde em cerca de 0,3 s neste computador.
+
+## 17. Importar folhas 44 antigas e visitas de empresas — IMPORTAR-EMPRESAS-001 (2026-12-30, Claude)
+
+**Estado: publicado em 2026-12-30**, com autorização do titular. Sem deploy de Rules; regras iguais.
+Cache v16. Não foi experimentado no telemóvel nem com registos reais do Firebase.
+
+### Importar folhas
+
+- **Onde:** botão «Importar folhas» no histórico da Ficha 44. Código em `folha44-importar.mjs`, carregado só ao tocar;
+  a gravação (`createImportedSheet`) está no `index.html`. O ficheiro é escolhido pelo titular, é privado e nunca entra no Git.
+- **Formato `folha44-importar-v1`:** `folhas[]` com `data`, `gasoleo`, `valores`, `marcas`, `relatorio`, `avisos`; ids do
+  leitor; `marcas._duvida` é opcional. `readImportFile` valida tudo antes de mostrar; um erro diz a folha e o motivo.
+- **Estados** (`classifySheets`): pronta, com avisos, igual, diferente. «Gravar as prontas» pede confirmação; as que têm
+  avisos só se gravam abertas uma a uma, no ecrã normal da folha 44 (opção `imported`). Os avisos nunca são gravados.
+- **Sem duplicados:** ID fixo pela data (`folha44_AAAA-MM-DD`) e transação que só cria se estiver vazio; antes disso procura
+  folhas da mesma data. Não passa pela fila sem rede. Pode parar a meio e continuar com o mesmo ficheiro.
+- **Já existe e é diferente:** mostra antigo → novo e respeita o prazo de edição. Um vazio do ficheiro nunca apaga o gravado.
+- **Contadores:** uma leitura que recua não serve de comparação. Uma que sobe demais conta (foi confirmada ao gravar), mas
+  guarda-se a anterior; se a seguinte bater certo com essa, não é assinalada. Três seguidas mais baixas e certas entre si
+  são um contador novo.
+- **A saber:** `timestamp` é o momento da importação (as folhas aparecem no topo do Diário e podem ser corrigidas durante
+  7 dias); o vácuo com três algarismos fica em mbar, como no leitor.
+
+### Visitas de empresas no Assistente
+
+- **Circuito:** `answerAiVisits`, em `buildUnifiedAiAnalysis`, depois das barreiras de segurança e antes das perguntas de
+  sempre. Se não for sobre visitas devolve `null` e nada muda. A conversa guarda `aiConversation[painel].visit`.
+- **Linha a linha:** `getAiVisitLines` separa os textos; `judgeAiVisit` diz `sim`, `nao` ou `duvida` para cada nome. Só `sim`
+  conta, uma vez por dia. `duvida` vai para «Por confirmar» e `nao` para «Sem visita», só em dias sem visita.
+- **Nomes:** `getAiCompanies` tira-os dos registos, por sinais à volta («presença da», «técnico da», «pela», «empresa»…).
+  **Não há, nem pode haver, lista de empresas no código.** Sem sinais bastantes, o nome fica «Por confirmar».
+  Junta letra a mais, a menos ou trocada; uma letra diferente é outra empresa, e em dúvida pergunta.
+- **Limites:** só sabe o que está escrito. «Reparação da bomba (X)», «Auditoria X» ou «Entrega pela X» ficam por confirmar.
+  Um nome igual a uma palavra corrente e sem sinais à volta pode não aparecer em «que empresas»; perguntado pelo nome, aparece.
+- **Outras contagens:** 764 perguntas antigas, em 4 conjuntos de dados inventados, comparadas com a versão publicada:
+  só mudou «a última vez que a … cá veio», que é uma pergunta de visitas.
+- **Regra dos nomes:** uma lista antiga de palavras tinha duas seguidas que formavam o nome de uma empresa; foi reordenada.
+
+### Validação (2026-12-30)
+
+- Sintaxe 13 scripts; Node 145/145; `visitas` 20/20; `tests/folha44` no navegador 43/43; `ai-understanding` e
+  `ficha-semanas` 35/35; casos antigos do Assistente, só localmente, 127/127; sessão, cópias, fotos e XSS 10/10; ASSISTED,
+  anomalias, mobile do Diário e do histórico e backtest 35/35; `photo-ai`, mobile e desempenho 22/22; `emulador.js` 14/14;
+  regras no emulador 21/21.
+- `sem-rede`: 21/21, mas com muitos testes ao mesmo tempo falha um de vez em quando, à espera da base de dados local do
+  navegador (`useLocalDb`). Acontece também na versão publicada `97d02e2` (1 em 63 em cada uma, lado a lado). Causa por apurar.
+- Só localmente, com o ficheiro privado e o emulador: 51 folhas importadas e iguais ao ficheiro; segunda importação sem
+  nada para gravar; 64 respostas sobre visitas conferidas com uma contagem feita à mão. Dados apagados no fim.
+- Com 3000 registos inventados, uma pergunta de visitas responde em cerca de 0,4 s neste computador.
 
 ## Prompt de arranque
 

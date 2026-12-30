@@ -2,7 +2,7 @@
 // Imita o SDK verdadeiro no que interessa aqui: ligação que cai, resposta perdida, recusas, sessão expirada e criação condicional.
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..','..');
-const ficheiros=['index.html','photo-ai-contract.js','photo-ai-config.js','photo-ai-assisted-core.mjs','photo-ai-assisted-form.mjs','diary-classification.mjs'];
+const ficheiros=['index.html','photo-ai-contract.js','photo-ai-config.js','photo-ai-assisted-core.mjs','photo-ai-assisted-form.mjs','folha44-importar.mjs','diary-classification.mjs'];
 
 const sdk=`
  if(!window.__sdk){
@@ -47,7 +47,7 @@ class Servidor{
   constructor(dados={}){
     this.dados={registos_diarios:{},registos_fichas:{},memoria_tecnica:{},...dados};
     this.ligado=true;this.sdkDisponivel=true;this.sdkEmCache=true;this.leitor='';
-    this.criacoes=[];this.pedidos=[];this.gravacoes=[];this.proximo=[];this.revogadas=new Set();this.renovar=new Set();this.paginas=new Set();
+    this.criacoes=[];this.pedidos=[];this.gravacoes=[];this.proximo=[];this.proximoCriar=[];this.revogadas=new Set();this.renovar=new Set();this.paginas=new Set();
   }
   ler(p){return p.split('/').reduce((n,k)=>n?.[k],this.dados)??null;}
   escrever(p,valor){const partes=p.split('/'),fim=partes.pop();let no=this.dados;for(const k of partes)no=no[k]||={};if(valor===null)delete no[fim];else no[fim]=JSON.parse(JSON.stringify(valor));}
@@ -61,7 +61,7 @@ class Servidor{
     if(!this.ligado)return {erro:tipo==='criar'||tipo==='gravar'?'disconnect':'auth/network-request-failed'};
     if(tipo==='entrar')return {uid:corpo.email.split('@')[0]};
     if(tipo==='renovar'){if(this.revogadas.has(corpo.uid))return {erro:'auth/user-token-expired'};this.renovar.delete(corpo.uid);return {};}
-    const falha=this.proximo.shift()||'';
+    const falha=(tipo==='criar'&&this.proximoCriar.length?this.proximoCriar:this.proximo).shift()||''; // proximoCriar: só para registos novos, sem contar as cópias nas fichas
     if(tipo==='criar')this.pedidos.push(corpo.path);
     if(falha.espera)await falha.espera;
     if(!this.ligado||falha==='cai-antes'){this.cortar();return {erro:'disconnect'};}

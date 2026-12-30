@@ -131,10 +131,27 @@ export function buildSheetData(base,values,date){
 const dayNumber=iso=>Date.UTC(+iso.slice(0,4),+iso.slice(5,7)-1,+iso.slice(8,10))/86400000;
 const daysBetween=(from,to)=>Math.round(dayNumber(to)-dayNumber(from));
 const byTime=(a,b)=>dateOf(a).localeCompare(dateOf(b))||String(a.timestamp||'').localeCompare(String(b.timestamp||''));
-// Última leitura gravada de cada contador, antes da data da folha. Um registo sem contadores estruturados não conta.
+const follows=(id,a,b)=>b.value>=a.value&&b.value<=a.value+COUNTER_LIMITS[id]*Math.max(1,daysBetween(a.date,b.date));
+/* Última leitura válida: uma leitura que recua não serve de comparação para as folhas seguintes. Uma que sobe demais conta,
+   porque foi confirmada ao gravar, mas guarda-se a anterior (base): se a seguinte bater certo com essa, o erro era a subida.
+   Três seguidas que recuam mas batem certo entre si são um contador novo: passam a valer, para não ficar tudo assinalado. */
+function lastValidReading(id,readings){
+ let valid=null,base=null,lower=[];
+ for(const r of readings){
+  if(!valid||follows(id,valid,r)||base&&follows(id,base,r)){valid=r;base=null;lower=[];continue;}
+  if(r.value>valid.value){base=valid;valid=r;lower=[];continue;}
+  lower=lower.length&&follows(id,lower.at(-1),r)?[...lower,r]:[r];
+  if(lower.length===3){valid=r;base=null;lower=[];}
+ }
+ return {valid,base};
+}
+// Última leitura válida de cada contador, antes da data da folha. Um registo sem contadores estruturados não conta.
 export function previousCounters(rows,date){
  const out={},older=dedupeDiaryHistory(rows).filter(r=>r.structuredData&&dateOf(r)&&dateOf(r)<date).sort(byTime);
- for(const id of Object.keys(COUNTER_LIMITS))for(const r of older){const value=findValue(r.structuredData,['counters',id,'counter'])?.value;if(typeof value==='number')out[id]={value,date:dateOf(r),days:daysBetween(dateOf(r),date)};}
+ for(const id of Object.keys(COUNTER_LIMITS)){
+  const {valid,base}=lastValidReading(id,older.map(r=>({value:findValue(r.structuredData,['counters',id,'counter'])?.value,date:dateOf(r)})).filter(r=>typeof r.value==='number'));
+  const at=r=>({value:r.value,date:r.date,days:daysBetween(r.date,date)});if(valid)out[id]={...at(valid),...(base?{base:at(base)}:{})};
+ }
  return out;
 }
 // O leitor aceita um só número de dias: recebe os contadores do registo mais recente; os outros são verificados aqui.
@@ -147,6 +164,7 @@ export function readerPrevious(previous){
 const dayPt=iso=>`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}`;
 export function counterWarning(id,raw,previous){
  const {ok,value}=readSheetValue(id,raw),before=previous?.[id];if(!isCounter(id)||!ok||value===null||!before)return null;
+ const base=before.base;if(base&&value>=base.value&&value<=base.value+COUNTER_LIMITS[id]*Math.max(1,base.days))return null; // a leitura errada era a que subiu demais
  const key=`${value}|${before.value}|${before.date}|${before.days}`,since=`${before.value}, em ${dayPt(before.date)}`;
  if(value<before.value)return {kind:'recua',key,text:`O contador recua: a leitura anterior é ${since}.`};
  if(value>before.value+COUNTER_LIMITS[id]*Math.max(1,before.days))return {kind:'salta',key,text:`Subiu ${value-before.value} desde a leitura anterior (${since}). É mais do que o normal para ${before.days===1?'1 dia':before.days+' dias'}.`};
