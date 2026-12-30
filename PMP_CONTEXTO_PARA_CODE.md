@@ -1,6 +1,6 @@
 # PMP — Contexto de continuidade para Code / Claude Code / Codex
 
-Atualizado em 2026-12-24 (secção 14). Ler integralmente antes de intervir.
+Atualizado em 2026-12-30 (secção 16). Ler integralmente antes de intervir.
 Este documento transmite contexto e restrições; não autoriza trabalho novo,
 chamadas externas, alterações de dados, commit, push ou deploy por si só.
 O pedido atual do titular define o bloco a executar.
@@ -174,7 +174,7 @@ Não reabrir sem evidência nova de regressão. Manter:
   limpos; geração de sessão bloqueia callbacks obsoletos e listeners duplicados.
 - P06: 4 fotos; 10 MiB por input; 1 MiB por Data URL processada;
   3 MiB agregado; PNG/JPEG/WebP/GIF; validação também na gravação/edição.
-- P07: allowlist pública, `pmp-public-shell-v14`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
+- P07: allowlist pública, `pmp-public-shell-v15`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
   runtime privadas/autenticadas e limpeza explícita dos caches legacy conhecidos.
   Não restaurar cache genérico nem eliminar caches desconhecidos.
 
@@ -310,7 +310,7 @@ reais e aguardar o bloco concreto. Não criar trabalho novo para ocupar a sessã
   Preventivo 2027»). `PLAN_YEAR` é o ano ISO da semana atual;
   `SCHEDULE` e `MONTHS` apontam para o plano desse ano. A troca é automática
   na semana 1 de 2027 (segunda, 04/01/2027); a semana ISO 53 de 2026 continua
-  no plano 2026 (o `isoWeek` existente limita a 52).
+  no plano 2026 e mostra-se como semana 53, sem fichas (secção 16).
 - Fonte: `Docs/Planos/Plano_Manutencao_Preventivo_2027.jpg`. A fotografia do plano é privada e
   nunca vai para o Git. Leitura célula a
   célula da fotografia, sem células duvidosas, confirmada visualmente sobre a
@@ -477,7 +477,8 @@ testes locais. Não foi experimentado no telemóvel nem com registos reais. Tudo
 
 ## 15. Folha 44 por fotografia — FOTO-FOLHA-001 (2026-12-29, Claude)
 
-**Estado: feito localmente, sem commit, push nem deploy.** Não foi experimentado no telemóvel.
+**Estado: publicado em 2026-12-29** (commit `f02656d`), com autorização do titular. Sem deploy de Rules.
+Não foi experimentado no telemóvel.
 
 - **Leitor:** `leitor-folha44/` (4 ficheiros entregues prontos; não reescrever nem treinar outro). Corre
   num Worker, só quando se escolhe uma fotografia. Lê contadores, AQS, lava-loiça, vácuo, cloro, pH e as
@@ -504,7 +505,7 @@ testes locais. Não foi experimentado no telemóvel nem com registos reais. Tudo
   por enviar só segue depois de a lista do Diário estar atualizada (`diaryListIsFresh`); se outra já existir
   nessa data, fica em «Por enviar» com «Comparar e atualizar». O `get` a um caminho vazio serve só para
   esperar pela lista: não o retirar, senão podem ficar duas folhas da mesma data.
-- **Sem rede:** `sw.js` v14 guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
+- **Sem rede:** `sw.js` (v15) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
   de abrir) e completa-os quando a app abre com rede. Ao mudar o leitor ou o SDK, subir a versão da cache.
 - **Assistente:** `answerSheetQuestion` responde só com registos gravados: última, num dia, média, mínimo,
   máximo, consumos (com datas e valores usados), NOK, gasóleo e relatório. Diz o que falta e não estima.
@@ -527,6 +528,43 @@ testes locais. Não foi experimentado no telemóvel nem com registos reais. Tudo
   39/39; mobile, desempenho e backtest 8/8; `photo-ai` 20/20; casos antigos do Assistente, só localmente,
   127/127. As 30 fotografias privadas foram passadas pela app só neste computador: todas lidas, e todos os
   anexos ficaram só com a tabela.
+
+## 16. Semanas e registos de uma ficha, e passagem para 2027 — FICHA-SEMANAS-001 (2026-12-30, Claude)
+
+**Estado: publicado em 2026-12-30**, com autorização do titular. Sem deploy de Rules.
+Não foi experimentado no telemóvel nem com registos reais.
+Tudo está em `index.html`; `sw.js` passou à cache v15 (é a única versão que a app tem). Regras Firebase iguais.
+
+- **Pergunta:** «19», «ficha 19», «f19», «f 19», «ficha nº 19» e «fch 19», com ou sem ano, são o tipo de consulta
+  `ficha` em `parseAiQuery`. A escrita resolve-se em `understandAiQuestion`; «f 19» só é ficha no início ou depois de
+  «da», «na», «e» («erro F12» não é). Com assunto, período que não seja um ano, ou estado, segue o caminho de sempre.
+- **Número sozinho** (`readAiLoneNumber`): se a última resposta do Assistente foi uma pergunta
+  (`aiConversation[painel].waiting`: escolher palavra, ano, ficha, semana ou AQS), responde a essa pergunta; se não
+  servir, volta a perguntar. Só vale para a frase seguinte. Uma pergunta nova feita pelo Assistente tem de
+  preencher `waiting`. Sem pergunta em aberto é uma ficha; se não existir: «A Ficha 99 não existe na app.»
+- **Resposta** (`readAiFicha`, `answerAiFicha`, `renderAiFicha`): todas as semanas do plano desse ano, os registos de
+  cada uma, «sem registo na app», «prevista», e «Fora das semanas previstas». Sem ano, usa `PLAN_YEAR`. Os
+  registos vêm de `getFichaScopedEntries`, com o estado que o histórico da ficha mostra. Diário e cópia contam uma
+  vez; o mesmo texto no mesmo dia, no Diário e escrito à parte no Histórico, também. Avisa se houver registos por
+  enviar ou por carregar. O texto é o gravado: no ecrã mostra-se o início e «Ver tudo»; `fullText` leva tudo a «Copiar».
+- **Semana e ano saem da data** (`isoWeekOf`), nunca do `week` gravado. `isoWeek` só serve para gravar e
+  continua limitado a 52: mudá-lo faria a reconciliação reescrever cópias antigas do fim do ano.
+- **Marca «semana com registos»:** compara semana e ano ISO, e pinta-se quando os registos chegam (antes só depois de
+  mudar de semana). O histórico da ficha e o relatório também mostram a semana calculada pela data.
+- **Passagem de semana e de ano** (`syncPlanClock`): de minuto a minuto, ao voltar à app e antes de cada pergunta.
+  Muda `PLAN_YEAR`, `SCHEDULE`, `MONTHS`, os meses e a semana. Não troca de vista nem toca em formulários, rascunhos
+  ou registos abertos. Quem consulta outra semana do mesmo ano fica nela. O rótulo da semana mostra o ano.
+- **Semana 53 de 2026** (28/12/2026 a 03/01/2027): antes a app mostrava as fichas da 52 como se fossem as atuais.
+  Agora diz que não há fichas previstas e quando começa o plano de 2027. No calendário é um quadrado tracejado à parte.
+- **Limites:** em 2028 o Plano Semanal continua a usar o plano de 2027, mas o Assistente diz que não tem esse ano.
+  A marca do calendário só conta registos com ficha escolhida, como antes.
+- **Testes:** `tests/ficha-semanas.spec.js`, só com dados fictícios.
+- **Teste antigo adaptado:** em `ai-regression.spec.js`, «Ficha 999» aceita também «não existe» (antes «inexist…»),
+  porque o titular escolheu essa frase. Os nomes da cache nos testes passaram a v15.
+- **Validação (versão final, 2026-12-30):** sintaxe 12 scripts; Node 105/105; `ficha-semanas` 12/12; `ai-understanding`
+  23/23; casos antigos do Assistente, só localmente, 127/127; `tests/folha44` 28/28; `sem-rede` 21/21; `emulador.js` 14/14;
+  regras no emulador 20/20; sessão, cópias, fotos, XSS, ASSISTED e anomalias 39/39; mobile, desempenho e backtest 8/8;
+  `photo-ai` 20/20. Com 3000 registos inventados, «19» responde em cerca de 0,3 s neste computador.
 
 ## Prompt de arranque
 

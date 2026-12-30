@@ -53,7 +53,8 @@ h1 .hl{color:var(--accent)}
 .month.cur .mlabel{color:var(--accent)}
 .dots{display:flex;gap:3px;justify-content:center}
 .dot{width:11px;height:11px;border-radius:2px;background:var(--surface2);border:none;cursor:pointer;padding:0;transition:background .12s}
-.dot:hover{background:var(--border)}.dot.sel{background:var(--accent)}.dot.has-log{background:rgba(240,165,0,.35)}
+.dot:hover,.dot53:hover{background:var(--border)}.dot.sel,.dot53.sel{background:var(--accent)}.dot.has-log,.dot53.has-log{background:rgba(240,165,0,.35)}
+.dot53{width:11px;height:11px;border-radius:2px;background:none;border:1px dashed var(--muted);cursor:pointer;padding:0}
 
 .search{position:relative;margin-bottom:18px}
 .search input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;
@@ -558,6 +559,24 @@ body:has(.ai-helper.is-open){overflow:hidden}
 .ai-human-confirmation{color:#a8b3c7;font-weight:700}
 .ai-answer-note{font-size:12px;line-height:1.4;opacity:.8;margin:4px 0;overflow-wrap:anywhere}
 .ai-security-warning{color:#f59e0b;font-weight:700}
+.ai-copy-wrap .ai-helper-response:has(.ai-ficha-view){padding-right:10px;white-space:normal}
+.ai-ficha-name{font-size:15px;font-weight:800;color:#f6b73c;padding-right:48px;overflow-wrap:anywhere}
+.ai-ficha-summary{font-weight:700;margin-top:2px;padding-right:48px}
+.ai-ficha-note{color:var(--muted);font-size:12px;margin-top:4px}
+.ai-week{border-top:1px solid var(--border);padding:7px 0 7px 8px;border-left:3px solid transparent}
+.ai-week.done{border-left-color:rgba(63,185,80,.55)}
+.ai-week.now{border-left-color:var(--accent);background:rgba(240,165,0,.1)}
+.ai-week.next{border-left-color:#7dd3fc}
+.ai-week-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.ai-week-head>span{color:var(--muted);font-size:12px}
+.ai-week-empty{color:var(--muted);font-size:12px;font-style:italic}
+.ai-week-head>.ai-week-tag{color:var(--accent);font-weight:800}
+.ai-week.next .ai-week-tag{color:#7dd3fc}
+.ai-week-record{margin-top:6px}
+.ai-week-record-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ai-week-text{margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-week-more{background:none;border:none;color:var(--accent);font:inherit;font-weight:700;padding:6px 4px;cursor:pointer}
+.ai-week-month>summary{padding:9px 0;font-weight:700;cursor:pointer;border-top:1px solid var(--border)}
 .ai-security-blocked{color:#ef4444;font-weight:800}
 .ai-helper-list .ai-date,.ai-helper-list .ai-ficha,.ai-helper-list .ai-equipment{font-size:inherit}
 .ai-pending-list .ai-chip{margin-right:6px}
@@ -1346,10 +1365,22 @@ const MONTHS_2026=[['JAN',1,4],['FEV',5,8],['MAR',9,13],['ABR',14,17],['MAI',18,
 /* Plano Manutenção Preventivo 2027. */
 const SCHEDULE_2027={"1":[1,3,8,13,22,43],"2":[19,27,40,43],"3":[5,13,20,30,36,37,38],"4":[4,9,14,25,45],"5":[2,10,11,12,15,21,28,41,48],"6":[3,6,8,13,18,22,24,31],"7":[19,20,27,32,40],"8":[5,9,13,14,25,29,30,36,37,38,45],"9":[2,10,11,12,21,23,47,48],"10":[3,8,13,16,17,22],"11":[19,20,26,27,33,40,46],"12":[4,5,9,13,14,25,30,36,37,38,45],"13":[2,10,11,12,21,48],"14":[1,3,8,13,22],"15":[19,27,40,46],"16":[5,13,20,30],"17":[9,14,25,36,37,38,39,45],"18":[2,10,11,12,21,23,28,41,48],"19":[3,8,13,18,22,31],"20":[19,20,27,32,40,46],"21":[4,5,9,13,14,25,29,30,36,37,38,45],"22":[2,10,11,12,21,47,48],"23":[3,8,13,22],"24":[19,20,26,27,33,40,46],"25":[5,9,13,14,25,30,36,37,38,45],"26":[2,10,11,12,21,23,48],"27":[1,3,8,13,22],"28":[19,27,40,46],"29":[5,13,20,30],"30":[4,9,14,25,36,37,38,45],"31":[2,10,11,12,15,21,28,41,48],"32":[3,8,13,18,22,31],"33":[19,20,27,32,40,46],"34":[5,9,13,14,25,29,30,36,37,38,45],"35":[2,10,11,12,21,23,47,48],"36":[3,8,13,16,17,22],"37":[19,20,26,27,33,40,46],"38":[4,5,9,13,14,25,30,36,37,38,45],"39":[2,10,11,12,21,48],"40":[1,3,6,8,13,22],"41":[19,20,27,40],"42":[5,9,13,14,25,30,36,37,38,39,45],"43":[2,10,11,12,21,23,28,41,48],"44":[3,8,13,18,22,31],"45":[19,27,32,40],"46":[5,13,20,30],"47":[4,9,14,25,29,36,37,38,45],"48":[2,10,11,12,21,47,48],"49":[3,8,13,22],"50":[19,20,26,27,33,40],"51":[5,9,13,14,25,30,36,37,38,45],"52":[2,10,11,12,21,23,48]};
 const MONTHS_2027=[["JAN",1,5],["FEV",6,9],["MAR",10,13],["ABR",14,18],["MAI",19,22],["JUN",23,26],["JUL",27,31],["AGO",32,35],["SET",36,39],["OUT",40,44],["NOV",45,48],["DEZ",49,52]];
-/* Plano em vigor pelo ano ISO da semana atual: 2027 começa na semana 1 (segunda, 04/01/2027). */
-const PLAN_YEAR=(()=>{const d=new Date(),dt=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));dt.setUTCDate(dt.getUTCDate()+4-(dt.getUTCDay()||7));return dt.getUTCFullYear();})();
-const SCHEDULE=PLAN_YEAR>=2027?SCHEDULE_2027:SCHEDULE_2026;
-const MONTHS=PLAN_YEAR>=2027?MONTHS_2027:MONTHS_2026;
+/* Semanas ISO: um só cálculo para o Plano, os registos e o Assistente. */
+const aiDay=(year,month,day)=>new Date(year,month-1,day,12);
+const addAiDays=(date,days)=>new Date(date.getFullYear(),date.getMonth(),date.getDate()+days,12);
+const aiMonday=date=>addAiDays(date,1-(date.getDay()||7));
+// 2026 tem semana 53 (28/12/2026 a 03/01/2027), que o plano não tem.
+function aiIsoWeek(date){
+  const thursday=addAiDays(aiMonday(date),3),first=aiMonday(aiDay(thursday.getFullYear(),1,4));
+  return {year:thursday.getFullYear(),week:Math.round((aiMonday(date)-first)/604800000)+1,monday:aiMonday(date)};
+}
+const aiWeekStart=(year,weekNumber)=>addAiDays(aiMonday(aiDay(year,1,4)),(weekNumber-1)*7);
+const isoWeekOf=day=>{const [y,m,d]=String(day||'').slice(0,10).split('-').map(Number);return y&&m&&d?aiIsoWeek(aiDay(y,m,d)):null;};
+const weeksInIsoYear=year=>aiIsoWeek(aiDay(year,12,28)).week;
+/* Plano em vigor pelo ano ISO da semana atual: 2027 começa na semana 1 (segunda, 04/01/2027). syncPlanClock muda-o com a app aberta. */
+let planNow=aiIsoWeek(new Date()),PLAN_YEAR,SCHEDULE,MONTHS;
+function usePlanOf(year){PLAN_YEAR=year;SCHEDULE=year>=2027?SCHEDULE_2027:SCHEDULE_2026;MONTHS=year>=2027?MONTHS_2027:MONTHS_2026;}
+usePlanOf(planNow.year);
 
 // A Rotina Diária tem associação ao Diário, embora não pertença à escala semanal.
 CATALOG['44']='Rotina Diária';
@@ -1525,13 +1556,11 @@ function hasAllWholeWords(text,terms){
 function wordBoundaryRegExp(term){
   return new RegExp(`(^|[^\\p{L}\\p{N}])(${String(term).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})(?=$|[^\\p{L}\\p{N}])`,'giu');
 }
-const monthFor=w=>MONTHS.find(([,a,b])=>w>=a&&w<=b)[0];
-function isoWeek(d=new Date()){
-  const dt=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
-  const day=dt.getUTCDay()||7;dt.setUTCDate(dt.getUTCDate()+4-day);
-  const y0=new Date(Date.UTC(dt.getUTCFullYear(),0,1));
-  return Math.min(52,Math.max(1,Math.ceil(((dt-y0)/86400000+1)/7)));
-}
+const monthFor=w=>(MONTHS.find(([,a,b])=>w>=a&&w<=b)||MONTHS.at(-1))[0];
+// Número que se grava no registo: fica no máximo em 52, como sempre, para as cópias já gravadas não serem reescritas.
+// Para mostrar ou comparar semanas usa-se a data (isoWeekOf), nunca este número.
+const isoWeek=(d=new Date())=>Math.min(52,aiIsoWeek(d).week);
+const weekLabel=entry=>'Semana '+pad(isoWeekOf(entry.date)?.week??entry.week);
 const fmtDate=iso=>{const[y,m,d]=iso.split('-');return`${d}/${m}/${y}`};
 const fmtTs=ts=>ts?new Date(ts).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
 
@@ -2114,7 +2143,7 @@ function initFichasListener(session=activeAuthSession){
       else if(Array.isArray(entries))LOGS[ficha]=entries;
     }
     fichasLoaded=true;refreshSyncStatus();
-    render();
+    render();paintCalendar();
     if(typeof modalFicha!=='undefined'&&modalFicha)renderLogList();
     if($('reportView')&&$('reportView').style.display!=='none')buildReportBody();
     syncDiaryEntriesToFichaHistory({notify:true});
@@ -2183,28 +2212,52 @@ function buildCalendar(){
     for(let w=a;w<=b;w++){const d=document.createElement('button');d.className='dot';d.dataset.w=w;d.title='Semana '+pad(w);d.onclick=()=>selectWeek(w);dots.appendChild(d);}
     cell.append(lbl,dots);cal.appendChild(cell);
   });
+  // A semana 53 existe no calendário mas não no plano: fica à parte das 52.
+  if(weeksInIsoYear(PLAN_YEAR)>52){const extra=document.createElement('button');extra.className='dot53';extra.dataset.w=53;extra.title='Semana 53 (sem fichas previstas)';extra.setAttribute('aria-label',extra.title);extra.onclick=()=>selectWeek(53);cal.lastElementChild.lastElementChild.appendChild(extra);}
+  $('weekInput').max=weeksInIsoYear(PLAN_YEAR);
 }
 function paintCalendar(){
-  document.querySelectorAll('.dot').forEach(d=>{
+  // Só contam os registos do ano ISO do plano: os de 2026 não marcam semanas de 2027.
+  const logged=new Set(Object.keys(CATALOG).flatMap(f=>logsFor(f).map(e=>isoWeekOf(e.date))).filter(iso=>iso?.year===PLAN_YEAR).map(iso=>iso.week));
+  document.querySelectorAll('.dot,.dot53').forEach(d=>{
     const w=+d.dataset.w;
     const isSel=w===week;
-    const hasLogs=Object.keys(CATALOG).some(f=>logsFor(f).some(e=>e.week===w));
+    const hasLogs=logged.has(w);
     d.classList.toggle('sel',isSel);
     d.classList.toggle('has-log',!isSel&&hasLogs);
   });
-  document.querySelectorAll('.month').forEach(m=>m.classList.toggle('cur',week>=+m.dataset.a&&week<=+m.dataset.b));
+  document.querySelectorAll('.month').forEach(m=>m.classList.toggle('cur',week>=+m.dataset.a&&Math.min(week,52)<=+m.dataset.b));
 }
 
-let week=isoWeek();
+let week=planNow.week;
 function setConsulted(on){const wrap=$('weekWrap');wrap.classList.toggle('consulted',on);if(on)wrap.classList.remove('editing');}
-function selectWeek(w,consulted=true){week=Math.min(52,Math.max(1,Math.round(w)||1));$('weekInput').value=week;renderSeg($('weekSeg'),pad(week));paintCalendar();showPlan();render();setConsulted(consulted);}
+function setWeek(w){week=Math.min(weeksInIsoYear(PLAN_YEAR),Math.max(1,Math.round(w)||1));$('weekInput').value=week;renderSeg($('weekSeg'),pad(week));paintCalendar();}
+function selectWeek(w,consulted=true){setWeek(w);showPlan();render();setConsulted(consulted);}
+/* Com a app aberta na passagem de semana ou de ano: muda o plano, os meses, o ano e a semana atual.
+   Não troca de vista nem toca em formulários, rascunhos ou registos abertos. Quem consultava outra semana do mesmo ano fica nela. */
+function syncPlanClock(){
+  const now=aiIsoWeek(new Date()),before=planNow;
+  if(now.year===before.year&&now.week===before.week)return;
+  planNow=now;
+  if(now.year!==before.year){usePlanOf(now.year);buildCalendar();}
+  else if(week!==before.week)return;
+  setWeek(now.week);render();
+  if($('searchView').style.display!=='none'&&$('q').value)doSearch();
+}
+setInterval(syncPlanClock,60000);
+['focus','pageshow'].forEach(type=>addEventListener(type,syncPlanClock));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPlanClock();});
+function noPlanWeekText(){
+  const start=aiWeekStart(PLAN_YEAR,week),show=date=>fmtDate(toISODate(date));
+  return `A semana ${week} de ${PLAN_YEAR} (${show(start)} a ${show(addAiDays(start,6))}) não tem fichas previstas: o plano só tem 52 semanas.${AI_PLANS[PLAN_YEAR+1]?` O plano de ${PLAN_YEAR+1} começa na semana 1, em ${show(addAiDays(start,7))}.`:''}`;
+}
 function render(){
   const fichas=(SCHEDULE[week]||[]).slice().sort((a,b)=>CATALOG[a].localeCompare(CATALOG[b],'pt'));
-  renderSeg($('bignum'),pad(week));$('wlabel').textContent='SEMANA DO ANO · '+monthFor(week);
+  renderSeg($('bignum'),pad(week));$('wlabel').textContent=`SEMANA DO ANO · ${monthFor(week)} ${PLAN_YEAR}`;
   $('ringNum').textContent=fichas.length;$('wdesc').textContent=fichas.length===0?'Nenhuma intervenção agendada esta semana.':fichas.length===1?'1 ficha agendada para intervenção esta semana.':fichas.length+' fichas agendadas para intervenção esta semana.';
   $('ringFg').style.strokeDashoffset=String(201*(1-Math.min(1,fichas.length/14)));
   const list=$('tasks'),empty=$('empty');list.innerHTML='';
-  if(!fichas.length){empty.style.display='block';empty.textContent='Nenhum equipamento agendado para a semana '+week+'.';return;}
+  if(!fichas.length){empty.style.display='block';empty.textContent=SCHEDULE[week]?'Nenhum equipamento agendado para a semana '+week+'.':noPlanWeekText();return;}
   empty.style.display='none';
   const pendingAnomalies=getPendingAnomalies();
   fichas.forEach((f,i)=>{
@@ -2485,7 +2538,7 @@ function renderLogList(){
     const pending=pendingAnomalies.find(a=>String(a.id||'')===String(e.id||''));const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');
     const badge=logStatusBadge(e,resolvedAnomalies);
     el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span>${pending?'<button class="resolve-anomaly" type="button">Corrigir</button>':readOnly?'<span class="lw">Registo Diário</span>':'<button class="del" title="Apagar">🗑</button>'}</div>${e.tech?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}`;
-    el.querySelector('.ld').textContent=fmtDate(e.date);el.querySelector('.lw').textContent='Semana '+pad(e.week);el.querySelector('.status').textContent=badge.label;
+    el.querySelector('.ld').textContent=fmtDate(e.date);el.querySelector('.lw').textContent=weekLabel(e);el.querySelector('.status').textContent=badge.label;
     if(e.tech)el.querySelector('.lt').textContent=e.__inferred?'Registo Diário sem ficha associada':'Técnico: '+e.tech;
     if(e.note)el.querySelector('.ln').textContent=e.note;
     const resolveBtn=el.querySelector('.resolve-anomaly');
@@ -2603,7 +2656,7 @@ function buildReportBody(){
       const pending=pendingInFicha.find(item=>String(item.id||'')===String(e.id||''));const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');
       const badge=logStatusBadge(e,resolvedInFicha);
       el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span></div>${e.tech?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}`;
-      el.querySelector('.ld').textContent=fmtDate(e.date);el.querySelector('.lw').textContent='Semana '+pad(e.week);el.querySelector('.status').textContent=badge.label;
+      el.querySelector('.ld').textContent=fmtDate(e.date);el.querySelector('.lw').textContent=weekLabel(e);el.querySelector('.status').textContent=badge.label;
       if(e.tech)el.querySelector('.lt').textContent='Técnico: '+e.tech;
       if(e.note)el.querySelector('.ln').textContent=e.note;
       if(pending){el.setAttribute('role','button');el.tabIndex=0;const resolve=()=>markAnomalyAsResolved(f,pending);el.onclick=resolve;el.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();resolve();}};}
@@ -2649,7 +2702,7 @@ $('weekInput').addEventListener('keydown',e=>{if(e.key==='Enter'){selectWeek(+$(
 $('weekWrap').addEventListener('click',()=>{$('weekWrap').classList.remove('consulted');$('weekWrap').classList.add('editing');$('weekInput').focus();$('weekInput').select();});
 $('weekInput').addEventListener('focus',()=>{$('weekWrap').classList.remove('consulted');$('weekWrap').classList.add('editing');});
 $('weekInput').addEventListener('blur',()=>{$('weekWrap').classList.remove('editing');selectWeek(+$('weekInput').value);});
-$('m4').onclick=()=>selectWeek(week-4);$('m1').onclick=()=>selectWeek(week-1);$('p1').onclick=()=>selectWeek(week+1);$('p4').onclick=()=>selectWeek(week+4);$('hoje').onclick=()=>selectWeek(isoWeek());
+$('m4').onclick=()=>selectWeek(week-4);$('m1').onclick=()=>selectWeek(week-1);$('p1').onclick=()=>selectWeek(week+1);$('p4').onclick=()=>selectWeek(week+4);$('hoje').onclick=()=>{syncPlanClock();selectWeek(planNow.week);};
 $('q').addEventListener('input',()=>{
   if($('reportView')&&$('reportView').style.display!=='none'){
     // Em modo relatório: filtra por equipamento
@@ -3695,10 +3748,14 @@ function readAiNumberWords(keys,start){
   }
   return used?{total,used}:null;
 }
+// «f 19» só é uma ficha no início ou depois de «da», «na», «e»…: em «erro F12» ou «disjuntor F19» é outra coisa.
+const AI_BEFORE_FICHA=/^\s*(?:e\s*)?$|(?:^|\s)(?:d?as?|nas?|à|às)\s*$/i;
 function understandAiQuestion(input){
   const prepared=cleanAiInput(input).normalize('NFC')
     .replace(/(^|[\s(])n\s?(?:\.\s?[ºo°](?=[\s\d]|$)|[º°])\s?/gi,'$1número ').replace(/\bw\s?[/.]\s?c\b\.?/gi,'wc').replace(/\bwc\s?['’]\s?s\b/gi,'wc').replace(/(^|[\s(,])(qtos?|qrto?|q|wc)\.?\s?(\d{1,4})(?=$|[\s?;,.)])/gi,'$1$2 $3').replace(/(^|[\s(])n\.\s?(?=\d|d[eoa]s?\s)/gi,'$1número ')
     .replace(/(^|\s)([cspn])\/\s?(?=\p{L})/giu,(_,space,letter)=>`${space}${({c:'com',s:'sem',p:'para',n:'não'})[letter.toLowerCase()]} `)
+    .replace(/(^|[\s(])(fichas?|fcha?s?|f)\s?[.:-]?\s?(número\s?|n[.º°]?\s?)?(\d+)(?=$|[\s?!;,.)/])/giu,(all,space,word,_,digits,at,whole)=>word.length>1||AI_BEFORE_FICHA.test(whole.slice(0,at))?`${space}ficha ${digits}`:all)
+    .replace(/\b(ficha \d+)\s?\/\s?(20\d{2})\b/gi,'$1 em $2')
     .replace(/(\p{L})['’]\s?/gu,'$1 ').replace(/(\d)\s?[ºª]/g,'$1').replace(/[_#]+/g,' ').replace(/\bcorta[\s-]*fogos?\b/gi,'cortafogo');
   // «elev2», «ficha19»: a palavra e o número escritos colados.
   const spaced=prepared.replace(/(^|\s)(\p{L}{4,})(\d{1,4})(?=$|[\s?;,.])/gu,(all,space,word,digits)=>{const key=aiKey(word),full=AI_ABBREVIATIONS[key]||key;return AI_NUMBERED_NOUNS.has(aiStem(aiKey(full)))||AI_NUMBERED_NOUNS.has(aiKey(full))||getAiLexicon().has(aiKey(full))?`${space}${word} ${digits}`:all;});
@@ -3747,15 +3804,6 @@ function canonicalAiText(text){
 /* Datas em linguagem corrente → {kind,from,to,label}. Dias em texto AAAA-MM-DD, no calendário local. */
 const AI_MONTHS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const AI_WEEKDAYS=['domingo','segunda','terca','quarta','quinta','sexta','sabado'];
-const aiDay=(year,month,day)=>new Date(year,month-1,day,12);
-const addAiDays=(date,days)=>new Date(date.getFullYear(),date.getMonth(),date.getDate()+days,12);
-const aiMonday=date=>addAiDays(date,1-(date.getDay()||7));
-// Semana ISO sem o limite de 52 do calendário: 2026 tem semana 53, que o plano não tem.
-function aiIsoWeek(date){
-  const thursday=addAiDays(aiMonday(date),3),first=aiMonday(aiDay(thursday.getFullYear(),1,4));
-  return {year:thursday.getFullYear(),week:Math.round((aiMonday(date)-first)/604800000)+1,monday:aiMonday(date)};
-}
-const aiWeekStart=(year,weekNumber)=>addAiDays(aiMonday(aiDay(year,1,4)),(weekNumber-1)*7);
 const AI_MONTH_PATTERN=AI_MONTHS.map(aiKey).join('|');
 const AI_POINT_PATTERN=`(?:\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{1,2}/\\d{1,2}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2} (?:de )?(?:${AI_MONTH_PATTERN})(?: (?:de |do ano )?(?:de )?20\\d{2})?|(?:mes de )?(?:${AI_MONTH_PATTERN})(?: (?:de |do ano )?(?:de )?20\\d{2})?|(?:ano (?:de )?)?20\\d{2}|hoje|ontem|anteontem)`;
 function readAiDatePoint(source,now,{future=false,year=null}={}){
@@ -3871,7 +3919,9 @@ function parseAiQuery(key,options={}){
   const setKind=(kind)=>{if(!query.explicitKind){query.kind=kind;query.explicitKind=true;}};
   const past=tokens.some(token=>info(token)?.past),hasIssueWord=tokens.some(token=>info(token)?.role==='avaria');
   const fixWord='(?:resolvid|corrigid|reparad|arranjad|consertad|fechad|tratad|concluid|compost|solucionad)[oa]s?',fixVerb='(?:resolver|reparar|corrigir|arranjar|consertar|tratar|fechar|compor)';
-  const fichaMatch=q.match(/\bfichas? (?:numero )?(\d{1,3})\b/);if(fichaMatch)query.fichaId=fichaMatch[1];
+  const fichaMatch=q.match(/\bfichas? (?:numero )?(\d+)\b/);if(fichaMatch)query.fichaId=String(Number(fichaMatch[1]));
+  // Só a ficha, com ou sem ano: semanas previstas e registos.
+  if(fichaMatch&&periods.length<2&&(!period||period.unit==='year')&&/^(?:(?:mostra|mostrar|ver|abre|abrir) )?(?:a )?fichas? (?:numero )?\d+$/.test(q))setKind('ficha');
   if(has(new RegExp(`\\bpendentes?\\b|\\bpor ${fixVerb}\\b|\\ba resolver\\b|\\bem aberto\\b|\\bfalta(?:m)? ${fixVerb}\\b|\\bainda (?:esta |estao )?(?:avariad|estragad)|\\bnao (?:\\w+ ){0,3}${fixWord}\\b`)))setKind('pending');
   if(has(new RegExp(`\\b(?:tudo|tod[oa]s) (?:ja )?${fixWord}\\b`)))setKind('pending');
   if(!period&&(has(/\bpor fazer\b/)||has(/\b(?:esta|estao|anda|andam|ha) (?:\w+ ){0,2}(?:avariad|estragad)[oa]s?\b|\b(?:equipamentos?|maquinas?|coisas?|aparelhos?) (?:avariad|estragad)[oa]s?\b/)&&!has(/\bquando\b|\bquantas vezes\b/)))setKind('pending');
@@ -3955,6 +4005,8 @@ function parseAiQuery(key,options={}){
   query.hasSubject=!!(query.fichaId||query.equipment.length||query.terms.length||query.units.length||query.semantic);
   return query;
 }
+// Nada além da ficha e, se houver, do ano.
+const isAiWholeFicha=query=>!!query.fichaId&&!query.equipment.length&&!query.terms.length&&!query.units.length&&!query.excluded.length&&!query.semantic&&!query.action&&!query.issue&&!query.severity&&!query.negation&&!query.excludeIssue&&(!query.period||query.period.unit==='year')&&!/\b(?:registos?|historico|diario)\b/.test(query.q);
 // Uma pergunta que continua a anterior herda dela só o que não disser.
 function mergeAiQuery(previous,current){
   const merged={...current,inherited:true},onlyNumber=!current.fichaId&&!current.equipment.length&&!current.terms.length&&!current.semantic&&current.units.length===1&&!current.units[0].noun;
@@ -3974,10 +4026,12 @@ function mergeAiQuery(previous,current){
   if(step){merged.period=parseAiPeriod(step[1]?`proximo ${turn}`.replace('proximo semana','proxima semana'):`${turn} passado`.replace('semana passado','semana passada'),{future:true}).period||previous.period;merged.kind=step[1]&&!/^plan/.test(previous.kind)?current.kind:previous.kind;}
   else if(!current.period&&!/^plan-next|^pending|^state/.test(merged.kind))merged.period=previous.period;
   if(/^plan/.test(previous.kind)&&!current.explicitKind)merged.action=null;
+  // Depois de uma ficha completa, «e as avarias?» ou «e na semana 20?» já pede outra coisa.
+  if(merged.kind==='ficha'&&!isAiWholeFicha(merged))Object.assign(merged,{kind:'list',explicitKind:false});
   merged.asked=true;return merged;
 }
 function describeAiQuery(query){
-  const kinds={count:'quantas vezes','count-noun':'quantos',quantity:'quantidade',last:'última vez',first:'primeira vez',recurrence:'repetição',ranking:'mais registos',when:'quando',dates:'datas',list:query.issue?'':'registos',pending:'anomalias pendentes',state:'estado','plan-next':'próxima vez no plano','plan-weeks':'semanas no plano','plan-period':'plano'};
+  const kinds={count:'quantas vezes','count-noun':'quantos',quantity:'quantidade',last:'última vez',first:'primeira vez',recurrence:'repetição',ranking:'mais registos',when:'quando',dates:'datas',list:query.issue?'':'registos',pending:'anomalias pendentes',state:'estado',ficha:'semanas e registos','plan-next':'próxima vez no plano','plan-weeks':'semanas no plano','plan-period':'plano'};
   return [kinds[query.kind]||'',!query.issue&&!/^plan|^state|^pending/.test(query.kind)&&(AI_WORK_TYPES[query.action?.id]||query.action?.id!=='cortar'&&query.action&&aiShow(query.action.show))||'',query.issue&&query.kind!=='pending'?'avarias':'',describeAiSubject(query),query.period?query.period.label.replace(/^(em|esta) (?=\d{4}$)/,''):''].filter(Boolean).join(' · ');
 }
 function describeAiSubject(query){
@@ -4476,12 +4530,101 @@ const aiPlanYears=()=>Object.keys(AI_PLANS).map(Number);
 const aiFichaName=id=>`Ficha ${id}${CATALOG[id]?` — ${CATALOG[id]}`:''}`;
 const aiWeekSpan=(year,weekNumber)=>{const start=aiWeekStart(year,weekNumber);return `${toISODate(start)} a ${toISODate(addAiDays(start,6))}`;};
 const aiWeeksOf=(fichaId,year)=>Object.entries(AI_PLANS[year]||{}).filter(([,ids])=>ids.some(id=>String(id)===String(fichaId))).map(([weekNumber])=>Number(weekNumber)).sort((a,b)=>a-b);
+const aiNextWeekOf=(fichaId,{year,week:weekNumber})=>aiPlanYears().flatMap(item=>aiWeeksOf(fichaId,item).map(number=>({year:item,week:number}))).find(item=>item.year>year||item.year===year&&item.week>weekNumber);
+/* Ficha completa: todas as semanas previstas num ano e, em cada uma, os registos que lá foram feitos.
+   A semana e o ano saem sempre da data do registo; o texto é o gravado, sem resumos. */
+function getAiFichaRecords(fichaId){
+  const {resolved}=getPendingAnomalies(String(fichaId)),same=new Map(),records=[],diaries=new Map(diaryCache.map(item=>[String(item.id),item]));
+  const plain=text=>normalizeSpaces(String(text||'')).toLowerCase();
+  getFichaScopedEntries(fichaId).forEach(entry=>{
+    // Uma cópia antiga de um registo que entretanto mudou de ficha não conta aqui.
+    const original=entry.diaryId?diaries.get(String(entry.diaryId)):null;
+    if(original&&original.fichaId&&String(original.fichaId)!==String(fichaId))return;
+    const diary=!!(entry.diaryId||isDiaryMirrorEntry(entry)),status=entry.__inferred?getDiaryMirrorStatus(entry):entry.status;
+    const text=(String(entry.note||entry.text||'')+aiSheetReport(original||entry)).trim(),day=String(entry.date||'').slice(0,10);
+    const record={day:isoWeekOf(day)?day:'',status:['Concluído','Pendente','Anomalia'].includes(status)?(logStatusBadge({...entry,status},resolved).label==='ANOMALIA CORRIGIDA'?'Anomalia corrigida':status):'',text:text||'(sem texto)',diary,at:Number(entry.created)||Date.parse(entry.created||entry.timestamp||'')||0};
+    // O mesmo texto, no mesmo dia, escrito no Diário e à parte no Histórico: mostra-se uma vez.
+    const key=text?`${day}|${plain(text)}`:'',twin=key&&(same.get(key)||[]).find(item=>item.diary!==diary&&!item.both);
+    if(twin){twin.both=true;if(/^Anomalia/.test(record.status)&&!/^Anomalia/.test(twin.status))twin.status=record.status;return;}
+    if(key)same.set(key,[...(same.get(key)||[]),record]);
+    records.push(record);
+  });
+  return records.sort((a,b)=>a.day.localeCompare(b.day)||a.at-b.at);
+}
+function readAiFicha(fichaId,year,now=new Date()){
+  const current=aiIsoWeek(now),next=aiNextWeekOf(fichaId,current),planned=aiWeeksOf(fichaId,year),all=getAiFichaRecords(fichaId).map(record=>({...record,iso:isoWeekOf(record.day)}));
+  const inYear=all.filter(record=>record.iso?.year===year),others=new Map();
+  all.filter(record=>record.iso&&record.iso.year!==year).forEach(record=>others.set(record.iso.year,(others.get(record.iso.year)||0)+1));
+  return {fichaId:String(fichaId),year,current,next,hasPlan:!!AI_PLANS[year],loaded:diaryLoaded&&fichasLoaded,unsent:outboxItemsOf(fichaId).length,
+    weeks:planned.map(number=>({week:number,span:aiWeekSpan(year,number),now:year===current.year&&number===current.week,next:year===next?.year&&number===next.week,past:year<current.year||year===current.year&&number<current.week,records:inYear.filter(record=>record.iso.week===number)})),
+    outside:inYear.filter(record=>!planned.includes(record.iso.week)),undated:all.filter(record=>!record.iso),others:[...others].sort((a,b)=>a[0]-b[0])};
+}
+function answerAiFicha(query,now=new Date()){
+  const year=query.period?.unit==='year'?Number(query.period.from.slice(0,4)):PLAN_YEAR,view=readAiFicha(query.fichaId,year,now),{weeks,current,next}=view,done=weeks.filter(item=>item.records.length).length;
+  view.title=aiFichaName(view.fichaId);
+  view.summary=!view.hasPlan?`Não tenho o plano de ${year}. Só tenho os planos de ${aiPlanYears().join(' e ')}.`:weeks.length?`Plano de ${year}: ${aiPlural(weeks.length,'semana prevista','semanas previstas')}, ${done||'nenhuma'} com registo.`:`Esta ficha não tem semanas previstas no plano de ${year}.`;
+  view.notes=[
+    !view.loaded?'Os registos ainda não estão todos carregados: a lista pode estar incompleta.':'',
+    weeks.length&&year===current.year&&!weeks.some(item=>item.now)?`A semana atual é a ${current.week} (${aiWeekSpan(current.year,current.week)}) e não está prevista para esta ficha.`:'',
+    next&&next.year!==year&&year===current.year?`Próxima prevista: semana ${next.week} de ${next.year} (${aiWeekSpan(next.year,next.week)}).`:'',
+    view.unsent?`${aiPlural(view.unsent,'registo desta ficha está por enviar e ainda não aparece','registos desta ficha estão por enviar e ainda não aparecem')} aqui.`:'',
+    view.others.length?`Registos de outros anos: ${view.others.map(([item,count])=>`${item} (${count})`).join(', ')}.`:''
+  ].filter(Boolean);
+  view.emptyText=item=>item.past?view.loaded?'sem registo na app':'registos por carregar':item.now?'ainda sem registo na app':'prevista';
+  view.groups=[...(weeks.length||!view.outside.length?[]:[{title:`Registos de ${year}`,records:view.outside}]),...(weeks.length&&view.outside.length?[{title:'Fora das semanas previstas',records:view.outside}]:[]),...(view.undated.length?[{title:'Registos sem data',records:view.undated}]:[])];
+  if(!weeks.length&&!view.outside.length)view.notes.unshift(view.loaded?`Não há registos desta ficha em ${year} na app.`:'Registos por carregar.');
+  const mark=item=>item.now?' — semana atual':item.next?' — próxima prevista':'',line=record=>`- ${record.day||'Sem data'}${record.status?` — ${record.status}`:''} — ${record.text.replace(/\n/g,'\n  ')}`;
+  const text=[view.title,view.summary,...view.notes,
+    ...(weeks.length?['','Semanas previstas:',...weeks.flatMap(item=>[`Semana ${item.week} (${item.span})${mark(item)}${item.records.length?':':item.next?'':`: ${view.emptyText(item)}`}`,...item.records.map(line)])]:[]),
+    ...view.groups.flatMap(group=>['',`${group.title}:`,...group.records.map(line)])].join('\n');
+  return {intent:'ficha',fichaView:view,text,quality:view.loaded?AI_QUALITY_OK:aiPartial('Os registos ainda estão a ser carregados.'),basis:`Origem: ${view.hasPlan?`Plano Semanal de ${year}, `:''}Registos Diários e Histórico de Fichas.`};
+}
+// Texto comprido: mostra o início e um botão para o resto. Nada é cortado ao copiar.
+const AI_RECORD_START=150;
+function buildAiRecordNode(record){
+  const node=document.createElement('div');node.className='ai-week-record';
+  const head=document.createElement('div');head.className='ai-week-record-head';
+  const day=document.createElement('span');day.className='ai-date';day.textContent=record.day||'Sem data';head.appendChild(day);
+  if(record.status){const chip=document.createElement('span');chip.className=`ai-chip ${({Pendente:'ai-chip-warning',Anomalia:'ai-chip-danger'})[record.status]||'ai-chip-success'}`;chip.textContent=record.status;head.appendChild(chip);}
+  const body=document.createElement('div'),text=document.createElement('span');body.className='ai-week-text';text.textContent=record.text;body.appendChild(text);
+  const lines=record.text.split('\n');
+  if(record.text.length>AI_RECORD_START+40||lines.length>4){
+    let start=lines.slice(0,3).join('\n');if(start.length>AI_RECORD_START)start=start.slice(0,AI_RECORD_START).replace(/\s+\S*$/,'');
+    const more=document.createElement('button');more.type='button';more.className='ai-week-more';
+    const show=open=>{text.textContent=open?record.text:start+'…';more.textContent=open?'Ver menos':'Ver tudo';more.setAttribute('aria-expanded',String(open));};
+    more.onclick=()=>show(more.getAttribute('aria-expanded')!=='true');show(false);body.append(' ',more);
+  }
+  node.append(head,body);return node;
+}
+function renderAiFicha(response,analysis){
+  const view=analysis.fichaView,root=document.createElement('div');root.className='ai-ficha-view';root.fullText=`${analysis.text}\n\n${analysis.basis}`;
+  const add=(className,text,host=root)=>{const node=document.createElement('div');node.className=className;node.textContent=text;host.appendChild(node);return node;};
+  add('ai-ficha-name',view.title);add('ai-ficha-summary',view.summary);view.notes.forEach(note=>add('ai-ficha-note',note));
+  if(view.weeks.length)add('ai-pending-title','SEMANAS PREVISTAS');
+  view.weeks.forEach(item=>{
+    const box=add(`ai-week${item.now?' now':item.next?' next':''}${item.records.length?' done':''}`,''),head=add('ai-week-head','',box);
+    const name=document.createElement('strong'),span=document.createElement('span');name.textContent=`Semana ${item.week}`;span.textContent=item.span;head.append(name,span);
+    if(item.now||item.next){const tag=document.createElement('span');tag.className='ai-week-tag';tag.textContent=item.now?'semana atual':'próxima prevista';head.appendChild(tag);}
+    if(item.records.length)item.records.forEach(record=>box.appendChild(buildAiRecordNode(record)));else if(!item.next)add('ai-week-empty',view.emptyText(item),head);
+  });
+  view.groups.forEach(group=>{
+    add('ai-pending-title',group.title.toUpperCase());
+    // Muitos registos (a Rotina Diária tem um por dia): por mês, com o último aberto.
+    const months=group.records.length>15?[...new Set(group.records.map(record=>record.day.slice(0,7)))]:[''];
+    months.forEach((month,index)=>{
+      const items=month?group.records.filter(record=>record.day.slice(0,7)===month):group.records;let host=root;
+      if(month){host=document.createElement('details');host.className='ai-week-month';host.open=index===months.length-1;const title=document.createElement('summary');title.textContent=`${AI_MONTHS[Number(month.slice(5))-1]} de ${month.slice(0,4)} (${items.length})`;host.appendChild(title);root.appendChild(host);}
+      const box=add('ai-week done','',host);items.forEach(record=>box.appendChild(buildAiRecordNode(record)));
+    });
+  });
+  response.replaceChildren(root);
+}
 function answerAiPlan(query,now=new Date()){
   const hinted=query.equipment.length&&!query.equipment.some(item=>item.stems.length===1&&AI_PLAN_HINTS[item.stems[0]])?[]:[...query.equipment.flatMap(item=>item.stems),...query.terms.map(term=>term.stem)].flatMap(stem=>AI_PLAN_HINTS[stem]||[]);
   const fichas=[...new Set([query.fichaId,...query.equipment.map(item=>item.fichaId),...hinted].filter(Boolean))],current=aiIsoWeek(now),years=aiPlanYears();
   const done=(lines,extra={})=>({intent:'plan-query',quality:AI_QUALITY_OK,...extra,text:lines.join('\n')});
   const unknown=fichas.filter(id=>!years.some(year=>aiWeeksOf(id,year).length));
-  if((query.kind!=='plan-period'||query.hasSubject)&&!fichas.length)return done([`Não encontrei «${describeAiSubject(query)}» no plano semanal.`,'O plano está organizado por fichas: diz o nome do equipamento ou o número da ficha.'],{quality:AI_QUALITY_NONE});
+  if((query.kind!=='plan-period'||query.hasSubject)&&!fichas.length)return done([`Não encontrei «${describeAiSubject(query)}» no plano semanal.`,'O plano está organizado por fichas: diz o nome do equipamento ou o número da ficha.'],{quality:AI_QUALITY_NONE,waiting:{kind:'ficha',query}});
   if(fichas.length&&unknown.length===fichas.length)return done(unknown.map(id=>`A ${CATALOG[id]?aiFichaName(id):`Ficha ${id}`} não entra no plano semanal de ${years.join(' nem de ')}.`));
   if(query.kind==='plan-weeks'){
     const wanted=query.period?[Number((query.period.from||query.period.to).slice(0,4))]:[current.year,...(years.includes(current.year+1)&&!fichas.some(id=>aiWeeksOf(id,current.year).some(item=>item>=current.week))?[current.year+1]:[])];
@@ -4490,14 +4633,14 @@ function answerAiPlan(query,now=new Date()){
   }
   if(query.kind==='plan-next'||fichas.length){
     const lines=fichas.flatMap(id=>{
-      const all=years.flatMap(year=>aiWeeksOf(id,year).map(weekNumber=>({year,week:weekNumber}))),now52=all.some(item=>item.year===current.year&&item.week===current.week),next=all.find(item=>item.year>current.year||item.year===current.year&&item.week>current.week);
-      const wanted=query.kind==='plan-period'&&query.period?aiIsoWeek(aiDay(...query.period.from.split('-').map(Number))):null,inWanted=wanted&&all.some(item=>item.year===wanted.year&&item.week===wanted.week);
+      const now52=aiWeeksOf(id,current.year).includes(current.week),next=aiNextWeekOf(id,current);
+      const wanted=query.kind==='plan-period'&&query.period?aiIsoWeek(aiDay(...query.period.from.split('-').map(Number))):null,inWanted=wanted&&aiWeeksOf(id,wanted.year).includes(wanted.week);
       return [...(wanted&&query.period.unit==='week'?[`${inWanted?'Sim':'Não'}: ${aiFichaName(id)} ${inWanted?'está':'não está'} no plano ${query.period.label}.`]:[]),next?`Semana ${next.week} de ${next.year} (${aiWeekSpan(next.year,next.week)}) — ${aiFichaName(id)}.`:`${aiFichaName(id)} não tem mais semanas previstas nos planos de ${years.join(' e ')}.`,...(now52&&!wanted?[`Também está prevista para esta semana (${current.week}).`]:[]),`Origem: Plano Semanal${next?` de ${next.year}`:''}.`];
     });
     return done(lines);
   }
   const start=query.period?.from?aiDay(...query.period.from.split('-').map(Number)):now,end=query.period?.to?aiDay(...query.period.to.split('-').map(Number)):addAiDays(aiMonday(start),6);
-  if(query.period?.unit==='year'){const year=start.getFullYear();return AI_PLANS[year]?done([`O plano de ${year} tem ${Object.keys(AI_PLANS[year]).length} semanas. Diz-me a semana, o mês ou o equipamento.`,`Origem: Plano Semanal de ${year}.`]):done([`Não tenho o plano de ${year}. Só tenho os planos de ${years.join(' e ')}.`],{quality:AI_QUALITY_NONE});}
+  if(query.period?.unit==='year'){const year=start.getFullYear();return AI_PLANS[year]?done([`O plano de ${year} tem ${Object.keys(AI_PLANS[year]).length} semanas. Diz-me a semana, o mês ou o equipamento.`,`Origem: Plano Semanal de ${year}.`],{waiting:{kind:'week',year}}):done([`Não tenho o plano de ${year}. Só tenho os planos de ${years.join(' e ')}.`],{quality:AI_QUALITY_NONE});}
   const weeks=[];for(let monday=aiMonday(start);monday<=end&&weeks.length<60;monday=addAiDays(monday,7)){const info=aiIsoWeek(monday);if(query.period?.unit!=='month'||addAiDays(monday,3)>=start&&addAiDays(monday,3)<=end)weeks.push(info);}
   if(weeks.length<=1){
     const target=weeks[0]||current,ids=AI_PLANS[target.year]?.[target.week],span=aiWeekSpan(target.year,target.week);
@@ -4550,17 +4693,19 @@ function answerAiQuery(query){
   // Com número, palavra ou data, os pendentes filtram-se registo a registo: o elevador 2 não aparece como elevador 1.
   if(query.kind==='pending'&&(query.units.length||query.terms.length||query.period||query.excluded.length))return answerAiRecords({...query,kind:'list',issue:true,status:'pending',negation:false});
   if(query.kind==='pending'&&(!query.fichaId||CATALOG[query.fichaId]))return answerAiPending(query);
-  if(query.fichaId&&!CATALOG[query.fichaId])return {intent:'not-found',quality:AI_QUALITY_NONE,text:`Informação insuficiente: a Ficha ${query.fichaId} não existe na app.`};
+  if(query.fichaId&&!CATALOG[query.fichaId])return {intent:'not-found',quality:AI_QUALITY_NONE,text:`A Ficha ${query.fichaId} não existe na app.`};
+  if(query.kind==='ficha')return answerAiFicha(query);
   if(/^plan/.test(query.kind))return answerAiPlan(query);
   if(query.negation)return {intent:'not-found',quality:AI_QUALITY_NONE,text:['Não posso confirmar o que não foi feito: a app só guarda o que foi registado.','','Posso mostrar:','- as anomalias pendentes;','- o que está no plano de uma semana;','- os registos de uma data ou equipamento.','',AI_CONFIRM].join('\n')};
   if(query.period?.from&&query.period.from>toISODate(new Date()))return {intent:'not-found',quality:AI_QUALITY_NONE,text:[`Ainda não há registos ${query.period.label}: essa data ainda não chegou.`,'','Para o futuro só tenho o Plano Semanal.','',AI_CONFIRM].join('\n')};
   if(query.kind==='ranking')return answerAiRanking(query);
   const fichaId=query.fichaId||query.equipment[0]?.fichaId;
   if(query.kind==='guide'||query.kind==='recurrence'&&fichaId&&hasAiRows(query))return fichaId?{intent:'operational',text:formatAiOperationalAnswer(query.q,fichaId,text=>{const row=readAiRowWords(text);return query.units.every(unit=>aiRowHasUnit(row,unit))&&query.terms.every(term=>aiRowHasTerm(row,term,query));})}:{intent:'insufficient',text:AI_ASK_CONTEXT};
-  if(query.kind==='recurrence'&&!query.hasSubject)return {intent:'insufficient',text:AI_ASK_RECURRENCE};
+  if(query.kind==='recurrence'&&!query.hasSubject)return {intent:'insufficient',text:AI_ASK_RECURRENCE,waiting:{kind:'ficha',query}};
   return query.kind==='state'?answerAiState(query):answerAiRecords(query);
 }
 const AI_ASK_RECURRENCE=['Preciso de confirmar o equipamento ou a zona antes de procurar recorrências.','','Pode reformular, por exemplo:','- há recorrência nos elevadores;','- houve problema semelhante na garagem;','- esta avaria já apareceu antes na Ficha 19?','','Nenhuma ação foi feita automaticamente.','',AI_CONFIRM].join('\n');
+const AI_ASK_YEAR='Indica o ano pretendido.';
 const AI_ASK_CONTEXT='Informação insuficiente.\n\nDiz-me o equipamento, o local ou a data. Por exemplo:\n- última intervenção no gerador;\n- avarias do elevador 2 este ano;\n- o que está no plano desta semana.';
 /* Devolve a resposta, ou null quando a pergunta deve seguir o caminho já existente. */
 function answerAiQuestion(understood,previous,{search=false}={}){
@@ -4568,8 +4713,8 @@ function answerAiQuestion(understood,previous,{search=false}={}){
   if(!queries.length)return null;
   if(queries.length===1){
     const [query]=queries,loose=!search&&!query.explicitKind&&!query.asked&&!query.period&&!query.inherited;
-    if(/\bano\b/.test(query.q)&&!query.period&&/\bno ano\b/.test(query.q))return {intent:'insufficient',text:'Indica o ano pretendido.',queries};
-    if(!query.hasSubject&&!query.period&&!/^(pending|plan-period|ranking|recurrence)$/.test(query.kind)&&!(query.issue&&(/s$/.test(query.q)||/^(last|first|when|count)$/.test(query.kind)))&&!query.severity&&!(/^(last|first|count-noun)$/.test(query.kind)&&/\bregistos?\b/.test(query.q)))return loose?null:{intent:'insufficient',text:AI_ASK_CONTEXT};
+    if(/\bano\b/.test(query.q)&&!query.period&&/\bno ano\b/.test(query.q))return {intent:'insufficient',text:AI_ASK_YEAR,queries,waiting:{kind:'year',question:understood.text}};
+    if(!query.hasSubject&&!query.period&&!/^(pending|plan-period|ranking|recurrence)$/.test(query.kind)&&!(query.issue&&(/s$/.test(query.q)||/^(last|first|when|count)$/.test(query.kind)))&&!query.severity&&!(/^(last|first|count-noun)$/.test(query.kind)&&/\bregistos?\b/.test(query.q)))return loose?null:{intent:'insufficient',text:AI_ASK_CONTEXT,waiting:{kind:'ficha',query}};
     const needsSplit=!/^(plan|ranking|guide)/.test(query.kind)&&(query.kind!=='pending'||query.units.length>1)&&!hasAiRows(query)&&splitAiJoinedSubjects(query);
     if(needsSplit)queries.splice(0,1,...needsSplit);
     else{
@@ -4732,10 +4877,27 @@ function resumeAiClarification(inputText,panel){
   const option=open&&open.options.find(item=>aiKey(item)===answer);
   return option?open.question.replace(open.typed,option):inputText;
 }
+/* Um número sozinho. Se o Assistente fez uma pergunta, é a resposta a essa pergunta; senão, é o número de uma ficha.
+   Devolve a pergunta já completa em {input}, a consulta em {query}, ou {again} quando o número não responde ao que se perguntou. */
+function readAiLoneNumber(inputText,waiting){
+  const match=String(inputText||'').match(/^\s*(\d+)(?:\s+(?:(?:em|de|no ano de)\s+)?(20\d{2}))?\s*[.?!]*\s*$/i);if(!match)return {input:inputText};
+  const [,digits,year]=match,number=Number(digits);
+  if(waiting&&!year){
+    if(waiting.kind==='choice')return waiting.options[number-1]?{input:waiting.question.replace(waiting.typed,waiting.options[number-1])}:{again:true};
+    if(waiting.kind==='year'){const wanted=/^20\d{2}$/.test(digits)?number:/^\d{2}$/.test(digits)?2000+number:0;return wanted?{input:waiting.question.replace(/\bno ano\b/i,`em ${wanted}`)}:{again:true};}
+    if(waiting.kind==='item')return number>=1&&number<=4?{input:`e aqs ${number}`}:{again:true};
+    if(waiting.kind==='week')return number>=1&&number<=weeksInIsoYear(waiting.year)?{input:`plano da semana ${number} de ${waiting.year}`}:{again:true};
+    if(waiting.kind==='ficha'&&!/^20\d{2}$/.test(digits)){const query={...waiting.query,fichaId:String(number),equipment:[],terms:[],units:[],semantic:null,hasSubject:true,inherited:true};if(query.kind==='list'&&isAiWholeFicha(query))query.kind='ficha';return {input:inputText,query};}
+  }
+  return /^20\d{2}$/.test(digits)&&!year?{input:inputText}:{input:`ficha ${number}${year?` em ${year}`:''}`};
+}
 function buildUnifiedAiAnalysis(inputText,{panel='',description=false}={}){
-  aiQuestionMemo={};
+  aiQuestionMemo={};syncPlanClock();
   try{
-    const input=resumeAiClarification(inputText,panel),understood=understandAiQuestion(input),question=understood.text||cleanAiInput(input);
+    const waiting=panel&&aiConversation[panel]?.waiting||null,reply=description?{input:inputText}:readAiLoneNumber(inputText,waiting);
+    if(waiting){const {waiting:_,...rest}=aiConversation[panel];aiConversation[panel]=Object.keys(rest).length?rest:null;}
+    if(reply.again){aiConversation[panel]={...(aiConversation[panel]||{}),waiting};return {intent:'clarify',text:`«${String(inputText).trim()}» não responde à minha pergunta.\n\n${waiting.asked}\n\nPara veres uma ficha, escreve «ficha» e o número.`,understood:'',responseQuality:'Informação insuficiente',responseQualityDetails:{level:'Informação insuficiente',label:'Informação insuficiente',reasons:['Falta a resposta à pergunta.']}};}
+    const input=resumeAiClarification(reply.input,panel),understood=understandAiQuestion(input),question=understood.text||cleanAiInput(input);
     const previous=panel&&aiConversation[panel]?.query||null;
     let base=getAiGuardAnalysis(cleanAiInput(input),question,{key:understood.key,previous:panel&&aiConversation[panel]?.sheet||null}),clarify=null;
     if(!base&&!description&&understood.unclear.length){
@@ -4743,6 +4905,7 @@ function buildUnifiedAiAnalysis(inputText,{panel='',description=false}={}){
       clarify={typed,options,question:understood.text};
       base={intent:'clarify',quality:{level:'Informação insuficiente',label:'Informação insuficiente',reasons:[`«${typed}» pode ser mais do que uma palavra.`]},text:[`Querias dizer «${options.slice(0,-1).join('», «')}» ou «${options.at(-1)}»?`,'','Pode reformular, por exemplo:',...options.map(option=>`- ${rewritten(option)}`)].join('\n')};
     }
+    if(!base&&reply.query)base={...answerAiQuery(reply.query),queries:[reply.query]};
     if(!base&&!description)base=answerAiQuestion(understood,previous);
     if(!base){
       base=buildUnifiedAiAnalysisBase(question,{description,original:cleanAiInput(input)});
@@ -4755,7 +4918,10 @@ function buildUnifiedAiAnalysis(inputText,{panel='',description=false}={}){
     if(panel&&!refused)aiConversation[panel]=queries.length&&base.intent!=='insufficient'?{query:queries.at(-1)}:aiConversation[panel];
     if(panel&&base.structured?.sheet)aiConversation[panel]={sheet:base.structured.sheet};
     if(panel&&clarify)aiConversation[panel]={...(aiConversation[panel]||{}),clarify};
-    const analysis=base.structured?base:applyTechnicalMemoryContext(base,question);
+    // O que ficou por responder só vale para a frase seguinte.
+    const asks=clarify?{kind:'choice',...clarify}:base.structured?.status==='AMBIGUOUS_SUBITEM'?{kind:'item'}:base.waiting;
+    if(panel&&asks)aiConversation[panel]={...(aiConversation[panel]||{}),waiting:{...asks,asked:base.text}};
+    const analysis=base.structured||base.fichaView?base:applyTechnicalMemoryContext(base,question);
     if(refused&&!base.quality)return {...analysis,understood:'',responseQuality:'',responseQualityDetails:null};
     const responseQualityDetails=base.quality||getAiResponseQualityDetails(analysis,question);
     return {...analysis,understood:read,responseQuality:responseQualityDetails.level,responseQualityDetails};
@@ -4763,7 +4929,7 @@ function buildUnifiedAiAnalysis(inputText,{panel='',description=false}={}){
 }
 // A mesma apresentação nos dois painéis: o que foi percebido, a resposta e a origem.
 function renderAiAnswer(response,analysis){
-  if(analysis.intent==='pending-anomalies')renderPendingAiResponse(response,analysis);else response.innerHTML=formatAiResponseHtml(analysis.text);
+  if(analysis.intent==='pending-anomalies')renderPendingAiResponse(response,analysis);else if(analysis.fichaView)renderAiFicha(response,analysis);else response.innerHTML=formatAiResponseHtml(analysis.text);
   const line=(text,place)=>{const node=document.createElement('div');node.className='ai-answer-note';node.textContent=text;response[place](node);};
   if(analysis.understood)line(`Percebi: ${analysis.understood}`,'prepend');
   if(analysis.basis)line(analysis.basis,'append');
@@ -4873,7 +5039,7 @@ async function writeTextToClipboard(text){
 
 function visibleTextFrom(ids){
   return ids.map(id=>$(id)).filter(el=>el&&getComputedStyle(el).display!=='none')
-    .map(el=>el.innerText||el.textContent||'').join('\n').trim();
+    .map(el=>el.querySelector('.ai-ficha-view')?.fullText||el.innerText||el.textContent||'').join('\n').trim();
 }
 
 function aiOutputText(kind){
@@ -5832,7 +5998,7 @@ function initDiaryListener(session=activeAuthSession){
     // da ocorrência seja anterior a outros já existentes.
     diaryCache.sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
     const first=!diaryLoaded;diaryLoaded=true;refreshSyncStatus();
-    renderDiary();
+    renderDiary();paintCalendar();
     syncDiaryEntriesToFichaHistory({notify:true});
     if(first&&outboxItems.some(isSheetItem))flushOutbox(); // as folhas 44 esperam por esta lista antes de seguir
   },(err)=>{
