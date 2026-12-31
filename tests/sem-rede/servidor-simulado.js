@@ -1,6 +1,7 @@
 // Servidor Firebase simulado, fora das páginas: sobrevive a recarregar, fechar e abrir a app e é comum a várias janelas.
 // Imita o SDK verdadeiro no que interessa aqui: ligação que cai, resposta perdida, recusas, sessão expirada e criação condicional.
 const fs=require('node:fs'),path=require('node:path');
+const {expect}=require('@playwright/test');
 const root=path.resolve(__dirname,'..','..');
 const ficheiros=['index.html','photo-ai-contract.js','photo-ai-config.js','photo-ai-assisted-core.mjs','photo-ai-assisted-form.mjs','folha44-importar.mjs','diary-classification.mjs'];
 
@@ -29,6 +30,7 @@ const sdk=`
  // Como no SDK: uma escrita normal feita sem rede fica na memória até haver ligação.
  const escrever=async(tipo,corpo)=>{if(!s.ligado){s.foraDeRede.push(corpo.path);await new Promise(f=>s.espera.push(f));}return s.pedir(tipo,corpo);};
  export const set=(r,valor)=>escrever('gravar',{path:r.path,valor:structuredClone(valor)});
+ export const update=(r,mudancas)=>escrever('varios',{path:r.path||'',mudancas:structuredClone(mudancas)});
  export const remove=r=>escrever('gravar',{path:r.path,valor:null});
  export async function runTransaction(r,mudar){
   if(!s.ligado){s.foraDeRede.push(r.path);await new Promise(f=>s.espera.push(f));}
@@ -58,7 +60,7 @@ class Servidor{
   async outro(p,valor){this.escrever(p,valor);await this.avisar();}
   async atender(pagina,tipo,corpo){
     if(tipo==='ligar')return {ligado:this.ligado,dados:this.ligado&&corpo.uid?this.dados:null};
-    if(!this.ligado)return {erro:tipo==='criar'||tipo==='gravar'?'disconnect':'auth/network-request-failed'};
+    if(!this.ligado)return {erro:tipo==='criar'||tipo==='gravar'||tipo==='varios'?'disconnect':'auth/network-request-failed'};
     if(tipo==='entrar')return {uid:corpo.email.split('@')[0]};
     if(tipo==='renovar'){if(this.revogadas.has(corpo.uid))return {erro:'auth/user-token-expired'};this.renovar.delete(corpo.uid);return {};}
     const falha=(tipo==='criar'&&this.proximoCriar.length?this.proximoCriar:this.proximo).shift()||''; // proximoCriar: só para registos novos, sem contar as cópias nas fichas
@@ -69,8 +71,9 @@ class Servidor{
     if(tipo==='criar'){
       const existe=this.ler(corpo.path);if(corpo.vazio&&existe!==null)return {existe};
       this.criacoes.push({path:corpo.path,uid:corpo.uid});
-    }else this.gravacoes.push({path:corpo.path,uid:corpo.uid});
-    this.escrever(corpo.path,corpo.valor);
+    }else if(tipo!=='varios')this.gravacoes.push({path:corpo.path,uid:corpo.uid});
+    if(tipo==='varios')Object.entries(corpo.mudancas).forEach(([p,valor])=>{this.gravacoes.push({path:p,uid:corpo.uid});this.escrever(p,valor);});
+    else this.escrever(corpo.path,corpo.valor);
     if(falha==='cai-depois'){this.cortar();return {erro:'disconnect'};} // ficou gravado, mas a resposta perdeu-se
     await this.avisar();return {};
   }
@@ -98,4 +101,11 @@ async function abrirApp(context,servidor,{conta='ana'}={}){
   await page.goto('http://pmp.test/');
   return page;
 }
-module.exports={Servidor,preparar,abrirApp,root};
+// Toca em «Confirmar e gravar» na folha 44. Com o relatório vazio a app pergunta primeiro: responde «Gravar assim».
+async function confirmarFolha(page,opcoes={}){
+  const folha=page.locator('#assistedRoutineModal'),aviso=page.locator('#confirmOverlay.open'),erro=page.locator('[data-assisted-error]');
+  await page.locator('[data-assisted-action="confirm"]').click(opcoes);
+  await expect.poll(async()=>await folha.count()===0||await aviso.isVisible()||(await erro.textContent({timeout:500}).catch(()=>''))!=='').toBe(true);
+  if(await aviso.isVisible()&&(await aviso.locator('#confirmMsg').textContent()).startsWith('O relatório está vazio'))await aviso.locator('#confirmOk').click();
+}
+module.exports={Servidor,preparar,abrirApp,confirmarFolha,root};

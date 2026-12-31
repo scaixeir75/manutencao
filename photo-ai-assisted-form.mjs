@@ -64,7 +64,7 @@ export async function sheetTableOnly(file){
 }
 
 /* imported: folha de um ficheiro {date,values,notices,doubts,keptText(registo),others(),done(data,atualizada),closed()}: sem fotografia e com a data do ficheiro. */
-export function openAssistedForm({existing=null,preset=null,imported=null,photo=false,canEdit,canSave,date,fichaId,fichaName,confirm,allocateId,save,notify,records=()=>[],queued=()=>[],waiting=()=>false}){
+export function openAssistedForm({existing=null,preset=null,imported=null,photo=false,camera:openCamera=false,canEdit,editLimit='',textTools=null,canSave,date,fichaId,fichaName,confirm,allocateId,save,notify,records=()=>[],queued=()=>[],waiting=()=>false}){
  const open=document.getElementById('assistedRoutineModal');open?.closeAssisted?.();
  if(String(fichaId)!=='44'||(existing&&!canEdit(existing))){notify('Dados da folha disponíveis apenas para a Ficha 44 e dentro do prazo de edição.');return;}
  const modal=node('div','confirm-overlay open folha','',{id:'assistedRoutineModal',role:'dialog','aria-modal':'true','aria-label':'Folha 44 — Rotina Diária'}),box=node('div','confirm-box folha-box');
@@ -96,7 +96,7 @@ export function openAssistedForm({existing=null,preset=null,imported=null,photo=
   rows.set(l.reader,{el,name,input,state,crop,warning,text,seen});
  }
  const report=node('textarea','','',{'data-assisted':'reportItems',rows:'5','aria-label':'Relatório'}),reportBox=node('section','folha-relatorio');
- reportBox.append(node('h4','','Relatório'),report);
+ const reportTools=textTools?.(report);reportBox.append(node('h4','','Relatório'),report,...(reportTools?[reportTools.node]:[]));
  fieldset.append(doubtBox,nokNote,allBox,reportBox);
 
  /* ── Rodapé ── */
@@ -148,6 +148,7 @@ export function openAssistedForm({existing=null,preset=null,imported=null,photo=
   }
   doubtBox.hidden=!pending&&doubtBox.children.length<2;doubtTitle.textContent=pending?`Por confirmar (${pending})`:'Confirmado por ti';
   nokNote.hidden=!nok.length;nokNote.textContent=nok.length?`NOK: ${nok.join(', ')}.`:'';
+  reportTools?.refresh();
   const now=valuesNow(),list=base?sheetChanges(baseValues,now,currentDate()):[];
   changes.hidden=!base;changes.replaceChildren();
   if(base){changes.append(node('h4','',list.length?'O que muda no registo que já existe':'Ainda não mudaste nada neste registo.'));if(list.length){const ul=node('ul');list.forEach(c=>ul.append(node('li','',`${c.label}: ${c.from} → ${c.to}`,{'data-change':c.id})));changes.append(ul);}}
@@ -182,7 +183,7 @@ export function openAssistedForm({existing=null,preset=null,imported=null,photo=
    target.append(node('p','',`Há ${matches.length} folhas gravadas em ${dayPt(currentDate())}. Qual queres atualizar?`),choose);
   }
   const kept=base&&imported?.keptText(base);if(kept)target.append(node('p','',kept));
-  if(base&&!canEdit(base))target.append(node('p','folha-erro','Este registo já passou o prazo de 7 dias e não pode ser alterado.'));
+  if(base&&!canEdit(base))target.append(node('p','folha-erro',`Este registo já passou o prazo${editLimit&&` de ${editLimit}`} e não pode ser alterado.`));
  }
  function showDate(){
   dateBox.classList.toggle('confirmada',dateConfirmed);dateButton.hidden=dateConfirmed||!!existing;
@@ -233,7 +234,7 @@ export function openAssistedForm({existing=null,preset=null,imported=null,photo=
  }
 
  /* ── Fechar ── */
- function close(){if(closed)return;closed=true;dropPhoto();document.removeEventListener('keydown',escape,true);window.removeEventListener('pagehide',close);modal.remove();imported?.closed();}
+ function close(){if(closed)return;closed=true;reportTools?.stop();dropPhoto();document.removeEventListener('keydown',escape,true);window.removeEventListener('pagehide',close);modal.remove();imported?.closed();}
  async function askClose(){
   if(closed||asking||busy)return;
   if(!(imported?edited:touched.size)&&!reading&&!job)return close();
@@ -245,8 +246,8 @@ export function openAssistedForm({existing=null,preset=null,imported=null,photo=
 
  /* ── Gravar ── */
  function stopAt(message,place){error.textContent=message;place?.scrollIntoView({block:'center'});if(place?.matches?.('input,select,textarea,button'))place.focus({preventScroll:true});}
- async function confirmAndSave(){
-  if(busy||closed)return;error.textContent='';
+ async function confirmAndSave(emptyReport=false){
+  if(busy||closed||asking)return;error.textContent='';reportTools?.stop();
   if(!currentDate())return stopAt('Escolhe a data da folha.',dateInput);
   if(!existing&&currentDate()>today)return stopAt('Essa data ainda não chegou.',dateInput);
   if(!dateConfirmed)return stopAt('Confirma primeiro a data da folha.',dateButton);
@@ -262,12 +263,17 @@ export function openAssistedForm({existing=null,preset=null,imported=null,photo=
    const latest=records().find(r=>r.id===base.id);
    if(!latest)return stopAt('Este registo já não existe no servidor.');
    if(JSON.stringify(latest.structuredData)!==JSON.stringify(base.structuredData)){setBase(latest);update();return stopAt('Este registo foi alterado noutro aparelho. Vê outra vez o que vai mudar.',changes);}
-   base=latest;if(!canEdit(base))return stopAt('Este registo já passou o prazo de 7 dias e não pode ser alterado.');
+   base=latest;if(!canEdit(base))return stopAt(`Este registo já passou o prazo${editLimit&&` de ${editLimit}`} e não pode ser alterado.`);
   }
   const {pending,list,now,before}=refresh(),[bad]=sheetErrors(now,currentDate());
   if(bad)return stopAt(bad.text,control(bad.id));
   if(pending){const first=lines.find(l=>unresolved(l,before).length),row=rows.get(first.reader);return stopAt(`Falta confirmar ${pending===1?'1 valor':pending+' valores'}: corrige ou carrega em «${row.seen.textContent}».`,row.seen);}
   if(base?!list.length:sheetIsEmpty(now,currentDate()))return stopAt(base?'Não há nada para mudar neste registo.':'Ainda não há nada preenchido.');
+  if(!now.reportItems.trim()&&!emptyReport){
+   asking=true;let yes;try{yes=await confirm('O relatório está vazio. Gravar assim?',{title:'Relatório vazio',okText:'Gravar assim',danger:false});}finally{asking=false;}
+   if(closed)return;if(yes)return confirmAndSave(true); // entretanto podia ter mudado alguma coisa: volta a ver tudo
+   report.scrollIntoView({block:'center'});return report.focus({preventScroll:true});
+  }
   const updating=!!base,entry={...(base||{text:'Preenchimento assistido da Rotina Diária',severity:'info',date:currentDate(),timestamp:preset?.timestamp||new Date().toISOString(),fichaId:'44',fichaNome:fichaName}),structuredData:buildSheetData(base?.structuredData,now,currentDate())};delete entry.id;
   if(updating)entry.editedAt=new Date().toISOString();
   // O ID escolhe-se uma só vez: repetir nunca cria outro registo.
@@ -286,7 +292,7 @@ export function openAssistedForm({existing=null,preset=null,imported=null,photo=
  dateInput.addEventListener('change',changeDate);dateButton.onclick=()=>{if(!currentDate())return stopAt('Escolhe a data da folha.',dateInput);dateConfirmed=true;error.textContent='';showDate();};
  cameraButton.onclick=()=>camera.click();galleryButton.onclick=()=>gallery.click();
  camera.onchange=()=>choosePhoto(camera.files?.[0]);gallery.onchange=()=>choosePhoto(gallery.files?.[0]);
- details.addEventListener('toggle',showTable);stopButton.onclick=stopReading;cancelButton.onclick=askClose;saveButton.onclick=confirmAndSave;
+ details.addEventListener('toggle',showTable);stopButton.onclick=stopReading;cancelButton.onclick=askClose;saveButton.onclick=()=>confirmAndSave();
 
  if(existing)dateInput.disabled=true;
  if(preset||imported){
@@ -295,5 +301,6 @@ export function openAssistedForm({existing=null,preset=null,imported=null,photo=
  }
  findTarget();showDate();update();
  (photo?cameraButton:dateConfirmed?box:dateButton).focus?.({preventScroll:true});
+ if(openCamera)camera.click(); // no mesmo toque que abriu este ecrã; se o telemóvel não deixar, fica o botão «Tirar foto»
  return modal;
 }

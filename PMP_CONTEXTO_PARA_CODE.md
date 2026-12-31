@@ -1,6 +1,6 @@
 # PMP — Contexto de continuidade para Code / Claude Code / Codex
 
-Atualizado em 2026-12-31 (secção 20). Ler integralmente antes de intervir.
+Atualizado em 2026-12-31 (secção 21). Ler integralmente antes de intervir.
 Este documento transmite contexto e restrições; não autoriza trabalho novo,
 chamadas externas, alterações de dados, commit, push ou deploy por si só.
 O pedido atual do titular define o bloco a executar.
@@ -174,7 +174,7 @@ Não reabrir sem evidência nova de regressão. Manter:
   limpos; geração de sessão bloqueia callbacks obsoletos e listeners duplicados.
 - P06: 4 fotos; 10 MiB por input; 1 MiB por Data URL processada;
   3 MiB agregado; PNG/JPEG/WebP/GIF; validação também na gravação/edição.
-- P07: allowlist pública, `pmp-public-shell-v19`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
+- P07: allowlist pública, `pmp-public-shell-v20`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
   runtime privadas/autenticadas e limpeza explícita dos caches legacy conhecidos.
   Não restaurar cache genérico nem eliminar caches desconhecidos.
 
@@ -360,7 +360,7 @@ Origem: AUDIT-CODE-001 (relatório local, fora do Git), pontos 4 e 5.
   versão anterior); restantes suites locais sem regressões.
   `auth-session-cleanup.spec.js` usa um registo de 22/09/2026 e falhava 1/2 desde que
   passaram os 7 dias em que se pode editar. Em 2026-12-24 o relógio do teste ficou fixo
-  em 23/09/2026 (2/2). O prazo de 7 dias da app não mudou.
+  em 23/09/2026 (2/2). O prazo de 7 dias da app não mudou nessa altura (agora é 1 mês: secção 21).
 
 ## 13. Compreensão do Assistente — ASSISTENTE-001 (2026-12-24, Claude)
 
@@ -456,7 +456,7 @@ testes locais. Não foi experimentado no telemóvel nem com registos reais. Tudo
   ligação (`.info/connected`), listas recebidas, nada por enviar e nenhuma escrita por confirmar.
 - **Sem espaço:** só diz que guardou se o servidor confirmar; senão avisa e o texto fica no ecrã.
 - **Atualização da app:** espera se houver edição ou folha aberta, ou escrita por confirmar
-  (`prepareAppReload`). Regras Firebase, 7 dias e limites das fotos não mudaram.
+  (`prepareAppReload`). Regras Firebase e limites das fotos não mudaram (prazo de edição: secção 21).
 - **Cópias nas fichas:** `syncDiaryEntriesToFichaHistory` espera pelos diários e pelas fichas.
   Antes, ao abrir, podia comparar com a lista das fichas ainda vazia e reescrever as cópias todas.
 - **Assistente:** `splitAiGluedNumbers` separa «8bot», «6lâmpadas», «2x botijas» («25kg» fica
@@ -510,7 +510,7 @@ Não foi experimentado no telemóvel.
   por enviar só segue depois de a lista do Diário estar atualizada (`diaryListIsFresh`); se outra já existir
   nessa data, fica em «Por enviar» com «Comparar e atualizar». O `get` a um caminho vazio serve só para
   esperar pela lista: não o retirar, senão podem ficar duas folhas da mesma data.
-- **Sem rede:** `sw.js` (v19) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
+- **Sem rede:** `sw.js` (v20) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
   de abrir) e completa-os quando a app abre com rede. Ao mudar o leitor ou o SDK, subir a versão da cache.
 - **Assistente:** `answerSheetQuestion` responde só com registos gravados: última, num dia, média, mínimo,
   máximo, consumos (com datas e valores usados), NOK, gasóleo e relatório. Diz o que falta e não estima.
@@ -591,7 +591,7 @@ Cache v16. Não foi experimentado no telemóvel nem com registos reais do Fireba
   guarda-se a anterior; se a seguinte bater certo com essa, não é assinalada. Três seguidas mais baixas e certas entre si
   são um contador novo.
 - **A saber:** `timestamp` é o momento da importação (as folhas aparecem no topo do Diário e podem ser corrigidas durante
-  7 dias); o vácuo com três algarismos fica em mbar, como no leitor.
+  1 mês, secção 21); o vácuo com três algarismos fica em mbar, como no leitor.
 
 ### Visitas de empresas no Assistente
 
@@ -713,6 +713,47 @@ Cache v16. Não foi experimentado no telemóvel nem com registos reais do Fireba
 - **778 perguntas em 4 conjuntos inventados**, antes e depois: 68 respostas diferentes em 3112, todas sobre visitas.
 - **Testes antigos ajustados ao pedido:** frases que estavam «Por confirmar» e passam a contar, e as fichas revistas.
 - **3000 registos inventados:** uma pergunta de visitas responde em cerca de 0,5 s neste computador, como antes.
+
+## 21. Diário mais fácil — DIARIO-FACIL-001 (2026-12-31, Claude)
+
+**Estado: publicado em 2026-12-31**, com autorização do titular. Cache v20. Regras do Firebase iguais: não é preciso deploy de Rules. Nenhum registo muda sozinho.
+
+- **Prazo de edição: 1 mês** (`EDIT_DAYS=31`, `canEditRecord`), contado de `timestamp` ou `created`. É o único valor em todo o código e
+  substitui os 7 dias. Vale para Diário, folhas 44 (à mão, fotografadas e importadas) e registos das fichas. A ficha pode trocar-se
+  sempre (`changeRecordFicha`). O prazo é da app: as regras do Firebase não o verificam.
+- **«Folha 44 de hoje»** (`renderSheetToday`): cartão no topo dos Registos Diários. Mostra por preencher, gravada ou «Por enviar» e
+  muda à meia-noite (`syncSheetDay`). «Fotografar» abre a folha e a câmara no mesmo toque; se o telemóvel recusar, a folha fica aberta.
+- **Editar e eliminar nas fichas** (`addLogActions`): o que vem do Diário é o próprio registo, com o mesmo formulário dos dois lados
+  (`buildEditBox`, `startEditDiary`). Uma folha 44 abre os dados da folha. Registos diretos: `startEditLog`. A correção de uma anomalia
+  só muda texto e data.
+- **Nada fica para trás:** ao mudar de ficha, o registo e as suas correções seguem numa só escrita (`correctionMoves`, `update` com
+  vários caminhos). `mergedLogsFor` não mostra cópias cujo registo já não existe ou mudou de ficha.
+- **Eliminar:** com vários assuntos ou numa folha 44, avisa que apaga tudo e oferece «Retirar só desta ficha». Numa ligação
+  automática, retirar é uma correção como o ✕: textos parecidos também saem. Na própria Ficha 44 só se pode apagar a folha.
+- **Sem rede:** editar e eliminar avisam e guardam o texto no ecrã, como antes. Fechar a ficha com uma edição a meio pergunta.
+- **Caixas de texto** (`addTextTools`): «Ditar», «Selecionar tudo», «Apagar tudo» e «Anular» (8 s), na descrição do Diário e no
+  relatório da folha 44. O ditado usa o do navegador e continua até se parar. Relatório vazio: pergunta antes de gravar.
+- **Visitas:** uma empresa que os registos já conhecem conta mesmo com o nome a seguir a um equipamento; um nome desconhecido só conta
+  a seguir a partes do edifício sem marca (`AI_V_UNBRANDED`: fossa, caleiras, chaminé…), senão fica «Por confirmar». Recolha de águas ou
+  amostras e calibração são só visita. Avaria ou reparação ligada à preventiva por «e» ou vírgula dá os dois tipos
+  (`hasAiRepairToo`); entre parênteses a seguir a «M.P.» é da própria preventiva. Medições comparadas não contam (`isAiMeasured`).
+- **Ligações:** aparelhos de cozinha na 20; fossa e esgoto na 4 (esgoto de banhos e WC continua na 29); botijas, rampa e concentrador
+  de O2 na 13 (botija de gás pergunta); bip da chamada na 14; muro do terraço na 17; «BM» e um número é um cacifo; tomada pergunta 41.
+- **Corrigido de passagem:** com uma ficha aberta no telemóvel, o ✨ tapava o ✕; «nº» deixou de ser lido como nome de empresa.
+
+### Validação (2026-12-31)
+
+- `tests/diario-facil.spec.js` 32/32, só com toques reais em 390 px e 1366 px: folha de hoje (nova, gravada, sem rede, meia-noite), editar
+  e eliminar pela ficha, 6, 29 e 32 dias, ditar (microfone simulado), selecionar, apagar, anular, ligações e visitas.
+- Sintaxe 13 scripts; Node 83/83; `visitas`, `visitas-tipo` e `ligacoes` 52/52; `ai-understanding`, `ficha-semanas` e
+  `anomaly-dates-report` 47/47; `tests/folha44` no navegador 48/48; sessão, cópias, fotos, XSS, ASSISTED, mobile do Diário e do
+  histórico e backtest 33/33; `photo-ai` e mobile 21/21; desempenho 1/1; `sem-rede` 21/21; `emulador.js` 16/16; regras no emulador
+  21/21; casos antigos do Assistente, só localmente, 127/127.
+- **703 perguntas em 4 conjuntos inventados**, antes e depois: 32 respostas diferentes em 2812, todas pedidas ou por causa de «nº».
+- **Testes antigos ajustados ao pedido:** prazo de 1 mês, botões das caixas de texto, pergunta do relatório vazio, «Eliminar» nas fichas.
+- **Falhas ocasionais** com muitos testes ao mesmo tempo (três, em `ficha-semanas`, `ligacoes` e `sem-rede`), 8/8, 16/16 e 10/10 na
+  repetição. São esperas pela base local ao abrir (secção 17), em código que não mudou; causa por apurar.
+- **Por confirmar num telemóvel verdadeiro:** abrir a câmara com um toque e ditar.
 
 ## Prompt de arranque
 

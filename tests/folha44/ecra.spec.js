@@ -1,6 +1,6 @@
 // FOTO-FOLHA-001 — ecrã da folha 44 com leitor simulado e servidor simulado. Valores inventados; nunca se contacta o site nem o Firebase.
 const {test,expect}=require('@playwright/test');
-const {Servidor,preparar,abrirApp}=require('../sem-rede/servidor-simulado');
+const {Servidor,preparar,abrirApp,confirmarFolha}=require('../sem-rede/servidor-simulado');
 const {leitorSimulado,fotografia}=require('./leitor-simulado');
 test.use({channel:process.env.PMP_PLAYWRIGHT_CHANNEL||(process.platform==='win32'?'msedge':undefined),trace:'off',serviceWorkers:'block',viewport:{width:390,height:844},locale:'pt-PT',timezoneId:'Europe/Lisbon'});
 test.setTimeout(45000);
@@ -23,7 +23,7 @@ const campo=id=>page.locator(`[data-assisted="${id}"]`),botao=id=>page.locator(`
 const abrir=async(foto=true)=>{if(!await page.locator('#folhaFotoBtn').isVisible())await page.evaluate(()=>openModal('44'));await page.locator(foto?'#folhaFotoBtn':'#photoAiOpenBtn').click();await expect(janela()).toBeVisible();};
 const fotografar=(f=fotografia())=>page.locator('[data-assisted-photo]').setInputFiles(f);
 const lida=()=>expect(nota()).toContainText('Folha lida');
-const gravar=async()=>{await botao('confirm').click();await expect(janela()).toHaveCount(0);};
+const gravar=async()=>{await confirmarFolha(page);await expect(janela()).toHaveCount(0);};
 const valor=(r,s,i,t)=>r.structuredData.measurements.find(m=>m.section===s&&m.item===i&&m.type===t)?.value;
 const estado=(r,s,i)=>r.structuredData.checks.find(c=>c.section===s&&c.item===i)?.status;
 test.afterEach(()=>{expect(page.erros).toEqual([]);});
@@ -38,8 +38,8 @@ test('fotografar, conferir, corrigir e gravar: certo, duvidoso, corrigido, NOK, 
   await expect(campo('racksStatus')).toHaveValue('Não registado');await expect(campo('racksStatus').locator('option:checked')).toHaveText('Sem marca');
   await expect(campo('dish2Status')).toHaveValue('Não registado');await expect(campo('generator')).toHaveValue('Não registado');
   // Sem data confirmada ou com dúvidas por ver, não grava.
-  await botao('confirm').click();await expect(erro()).toContainText('Confirma primeiro a data');await expect(erro()).toBeInViewport();await botao('date').click();
-  await botao('confirm').click();await expect(erro()).toContainText('Falta confirmar 3 valores');await expect(erro()).toBeInViewport();expect(servidor.diario).toEqual([]);
+  await confirmarFolha(page);await expect(erro()).toContainText('Confirma primeiro a data');await expect(erro()).toBeInViewport();await botao('date').click();
+  await confirmarFolha(page);await expect(erro()).toContainText('Falta confirmar 3 valores');await expect(erro()).toBeInViewport();expect(servidor.diario).toEqual([]);
   await campo('ph').fill('7,49');await linha('gas').locator('[data-seen]').click();await linha('caldeiras').locator('[data-seen]').click();
   await campo('generator').selectOption('3/4');await campo('reportItems').fill('Lâmpada trocada\nFiltro limpo');await gravar();
   await expect.poll(()=>servidor.diario.length).toBe(1);const [r]=servidor.diario;
@@ -86,7 +86,7 @@ test('mudar a data: contadores anteriores, avisos, nova leitura e campo do cloro
   await campo('date').fill('2026-11-15');await expect(botao('date')).toBeVisible();await expect(linha('cloroSegundo')).toContainText('CL Total');
   await expect.poll(()=>page.evaluate(()=>window.pedidos.at(-1).anterior)).toEqual({dias:5,eletricidade:1000000,agua:19000,gas:30000});await lida();
   await expect(linha('agua')).toContainText('Subiu 1561');
-  await botao('confirm').click();await expect(erro()).toContainText('Confirma primeiro a data');
+  await confirmarFolha(page);await expect(erro()).toContainText('Confirma primeiro a data');
 });
 
 test('cloro: 15/11/2026 grava Total e 16/11/2026 grava Combinado',async({context})=>{
@@ -103,7 +103,7 @@ test('contador que recua ou salta: avisa, volta a verificar ao corrigir e só gr
   await expect(linha('agua')).toContainText('O contador recua');await expect(linha('gas')).toContainText('mais do que o normal para 2 dias');
   await campo('water').fill('20561');await expect(linha('agua').locator('.folha-aviso')).toBeHidden();
   await campo('water').fill('30000');await expect(linha('agua')).toContainText('mais do que o normal');await linha('agua').locator('[data-seen]').click();await campo('water').fill('30001');
-  await linha('gas').locator('[data-seen]').click();await botao('confirm').click();await expect(erro()).toContainText('Falta confirmar 1 valor');
+  await linha('gas').locator('[data-seen]').click();await confirmarFolha(page);await expect(erro()).toContainText('Falta confirmar 1 valor');
   await linha('agua').locator('[data-seen]').click();await gravar();expect(valor(servidor.diario.find(r=>r.date===HOJE),'counters','water','counter')).toBe(30001);
 });
 
@@ -117,18 +117,18 @@ test('mesma data: atualiza o registo, mostra o que muda e conserva o que o leito
   expect(estado(r,'generator','unit')).toBe('NOK');expect(r.structuredData.reportItems).toEqual(['Texto antigo']);
 });
 
-test('dois registos na mesma data: pergunta qual; prazo de 7 dias respeitado',async({context})=>{
-  await iniciar(context,{x:folha(HOJE,contadores(1033100,20555,31900)),y:folha(HOJE,contadores(1033100,20556,31900),{timestamp:HOJE+'T09:30:00.000Z'}),velho:folha('2026-12-01',contadores(1020000,20300,31000))});
-  await abrir(false);await botao('date').click();await campo('ph').fill('7,3');await botao('confirm').click();await expect(erro()).toContainText('Escolhe qual');
+test('dois registos na mesma data: pergunta qual; prazo de 1 mês respeitado',async({context})=>{
+  await iniciar(context,{x:folha(HOJE,contadores(1033100,20555,31900)),y:folha(HOJE,contadores(1033100,20556,31900),{timestamp:HOJE+'T09:30:00.000Z'}),velho:folha('2026-11-20',contadores(1020000,20300,31000))});
+  await abrir(false);await botao('date').click();await campo('ph').fill('7,3');await confirmarFolha(page);await expect(erro()).toContainText('Escolhe qual');
   await page.locator('[data-assisted-choose]').selectOption('y');await gravar();expect(servidor.diario).toHaveLength(3);
   expect(valor(servidor.diario.find(r=>r.id==='y'),'water','ph','ph')).toBe(7.3);expect(valor(servidor.diario.find(r=>r.id==='x'),'water','ph','ph')).toBeUndefined();
-  await abrir(false);await campo('date').fill('2026-12-01');await expect(page.locator('[data-assisted-target]')).toContainText('prazo de 7 dias');await botao('date').click();await campo('ph').fill('7');await botao('confirm').click();await expect(erro()).toContainText('prazo de 7 dias');
+  await abrir(false);await campo('date').fill('2026-11-20');await expect(page.locator('[data-assisted-target]')).toContainText('prazo de 1 mês');await botao('date').click();await campo('ph').fill('7');await confirmarFolha(page);await expect(erro()).toContainText('prazo de 1 mês');
 });
 
 test('dois toques e repetição depois de falhar: um só registo e nada se perde',async({context})=>{
   await iniciar(context);await abrir(false);await botao('date').click();await campo('ph').fill('7,2');servidor.proximo.push('recusa','recusa');
-  await botao('confirm').click();await expect(erro()).toContainText('continua neste ecrã');await expect(campo('ph')).toHaveValue('7,2');
-  await page.evaluate(()=>{const b=document.querySelector('[data-assisted-action="confirm"]');b.click();b.click();});await expect(janela()).toHaveCount(0);
+  await confirmarFolha(page);await expect(erro()).toContainText('continua neste ecrã');await expect(campo('ph')).toHaveValue('7,2');
+  await page.evaluate(()=>{const b=document.querySelector('[data-assisted-action="confirm"]');b.click();b.click();});await page.getByRole('button',{name:'Gravar assim'}).click();await expect(janela()).toHaveCount(0);
   await expect.poll(()=>servidor.diario.length).toBe(1);await expect(page.locator('#syncText')).toHaveText('Sincronizado');expect(servidor.diario).toHaveLength(1);
 });
 
@@ -136,7 +136,7 @@ test('sem rede: lê, grava no telemóvel e segue uma só vez quando a rede volta
   await iniciar(context);await servidor.cortar();await abrir();await fotografar();await lida();await botao('date').click();await gravar();
   await expect(page.locator('#syncText')).toContainText('1 por enviar');expect(servidor.diario).toEqual([]);
   // A mesma data não cria uma segunda folha enquanto a primeira espera.
-  await abrir(false);await botao('date').click();await campo('ph').fill('7');await botao('confirm').click();await expect(erro()).toContainText('por enviar neste telemóvel');await botao('cancel').click();await page.locator('#confirmOk').click();
+  await abrir(false);await botao('date').click();await campo('ph').fill('7');await confirmarFolha(page);await expect(erro()).toContainText('por enviar neste telemóvel');await botao('cancel').click();await page.locator('#confirmOk').click();
   await servidor.repor();await expect.poll(()=>servidor.diario.length).toBe(1);await expect(page.locator('#syncText')).toHaveText('Sincronizado');expect(valor(servidor.diario[0],'counters','water','counter')).toBe(20561);
 });
 
@@ -153,7 +153,7 @@ test('sem rede e outro aparelho gravou a mesma data: não duplica, compara e atu
 
 test('sem rede com um registo já existente: diz que precisa de rede e não perde nada',async({context})=>{
   await iniciar(context,{x:folha(HOJE,contadores(1033100,20555,31900))});await servidor.cortar();await abrir(false);await botao('date').click();await campo('ph').fill('7,3');
-  await botao('confirm').click();await expect(erro()).toContainText('só dá para a atualizar com ligação');await expect(campo('ph')).toHaveValue('7,3');await servidor.repor();await gravar();expect(servidor.diario).toHaveLength(1);
+  await confirmarFolha(page);await expect(erro()).toContainText('só dá para a atualizar com ligação');await expect(campo('ph')).toHaveValue('7,3');await servidor.repor();await gravar();expect(servidor.diario).toHaveLength(1);
 });
 
 test('fotografia grande (mais de 8 MB) é reduzida a 2200 px e a orientação do telemóvel é corrigida',async({context})=>{

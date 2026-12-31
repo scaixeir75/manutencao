@@ -3,6 +3,7 @@ const {test,expect}=require('@playwright/test');
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const root=path.resolve(__dirname,'..','..'),sdk=path.join(root,'node_modules','firebase');
 const versao=require(path.join(sdk,'package.json')).version,cdn='/sdk-verdadeiro/',GSTATIC=/https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\//g;
+const {confirmarFolha}=require('./servidor-simulado');
 const {folhaInventada,VALORES_INVENTADOS}=require('../folha44/leitor-simulado');
 const BASE='http://127.0.0.1:9000',NS='demo-pmp-default-rtdb',AUTH='http://127.0.0.1:9099';
 test.skip(!process.env.PMP_EMULADOR,'Precisa dos emuladores: node tests/sem-rede/emulador.js');
@@ -202,16 +203,28 @@ test('correção de uma ligação, sem rede: segue uma vez, as regras aceitam-na
   expect(await ler('registos_diarios')).toEqual({r1:registo});expect(await ler('registos_fichas')).toBeNull();
 });
 
+// ── DIARIO-FACIL-001: editar, mudar de ficha e eliminar a partir da ficha, com as regras que já existem.
+test('mudar de ficha a partir da ficha: as regras aceitam a mudança inteira e nada fica para trás',async({context})=>{
+  const quando=new Date().toISOString(),data=quando.slice(0,10),base={date:data,week:1,status:'Concluído',tech:'Fictício',created:Date.now()};
+  await gravar('registos_diarios/r1',{text:'Revisão geral',severity:'urgente',date:data,timestamp:quando,fichaId:'29',fichaNome:'Instalações Sanitárias'});
+  await gravar('registos_fichas/29/c1',{...base,id:'c1',tech:'Correção de anomalia',origin:'Correção de anomalia',note:'Anomalia marcada como corrigida: Revisão geral',resolvesAnomalyId:'diary_r1',confirmation:'Confirmação humana'});await gravar('registos_fichas/29/d1',{...base,id:'d1',note:'Limpeza do sifão'});
+  const page=await abrirApp(context);await entrar(page);await expect.poll(async()=>Object.keys(await ler('registos_fichas/29')).sort()).toEqual(['c1','d1','diary_r1']);
+  await page.evaluate(()=>openModal('29'));const linha=texto=>page.locator('#logList .logentry',{hasText:texto}),caixa=page.locator('.de-editbox');
+  for(const texto of ['Limpeza do sifão','Registo Diário']){await linha(texto).getByRole('button',{name:'✏️ Editar'}).click();await caixa.getByLabel('Ficha').selectOption('47');await caixa.locator('.de-save').click();await expect(caixa).toHaveCount(0);}
+  await expect.poll(()=>ler('registos_fichas/29')).toBeNull();await expect.poll(async()=>Object.keys(await ler('registos_fichas/47')).sort()).toEqual(['c1','d1','diary_r1']);expect(await ler('registos_diarios/r1')).toMatchObject({text:'Revisão geral',timestamp:quando,fichaId:'47'});
+  await page.evaluate(()=>{closeModal();openModal('47');});await linha('Limpeza do sifão').getByRole('button',{name:'🗑 Eliminar'}).click();await page.locator('#confirmOk').click();await expect.poll(async()=>Object.keys(await ler('registos_fichas/47')).sort()).toEqual(['c1','diary_r1']);
+});
+
 // ── FOTO-FOLHA-001: leitor verdadeiro, regras verdadeiras e modo de avião. A folha é inventada.
 const naFolha=(page,id)=>page.locator(`[data-assisted="${id}"]`),acao=(page,id)=>page.locator(`[data-assisted-action="${id}"]`);
 const novaFolha=page=>page.evaluate(folhaInventada,{referencia:fs.readFileSync(path.join(root,'leitor-folha44/referencia.bin')).toString('base64'),valores:VALORES_INVENTADOS});
 const ficheiro=base64=>({name:'folha.jpg',mimeType:'image/jpeg',buffer:Buffer.from(base64,'base64')});
-const confirmar=async page=>{for(const b of await page.locator('[data-seen]:visible').all())await page.locator('[data-seen]:visible').first().click();await acao(page,'confirm').click();await expect(page.locator('#assistedRoutineModal')).toHaveCount(0);};
+const confirmar=async page=>{for(const b of await page.locator('[data-seen]:visible').all())await page.locator('[data-seen]:visible').first().click();await confirmarFolha(page);await expect(page.locator('#assistedRoutineModal')).toHaveCount(0);};
 const valorDe=(r,s,i)=>r.structuredData.measurements.find(m=>m.section===s&&m.item===i&&m.type!=='check')?.value;
 
 test('modo de avião depois de abrir uma vez: abrir, ler a folha, corrigir e gravar; segue uma vez quando há rede',async({context})=>{
   let page=await abrirApp(context);await entrar(page);const imagem=await novaFolha(page);
-  await expect.poll(()=>page.evaluate(async()=>(await (await caches.open('pmp-public-shell-v19')).keys()).filter(r=>/leitor-folha44|folha44-tabela|\/sdk/.test(r.url)).length)).toBe(11);
+  await expect.poll(()=>page.evaluate(async()=>(await (await caches.open('pmp-public-shell-v20')).keys()).filter(r=>/leitor-folha44|folha44-tabela|\/sdk/.test(r.url)).length)).toBe(11);
   await page.close();await rede.desligar();page=await abrirApp(context);await expect(page.locator('#syncText')).toHaveText('Sem rede');
   await page.evaluate(()=>openModal('44'));await page.locator('#folhaFotoBtn').click();await page.locator('[data-assisted-photo]').setInputFiles(ficheiro(imagem));
   await expect(page.locator('[data-assisted-reading]')).toContainText('Folha lida',{timeout:40000});await expect(naFolha(page,'aqs1')).toHaveValue('60');await expect(naFolha(page,'ph')).toHaveValue('7,49');

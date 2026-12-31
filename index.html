@@ -351,7 +351,9 @@ h1 .hl{color:var(--accent)}
 .resolve-anomaly{border:1px solid rgba(248,81,73,.6);background:rgba(248,81,73,.12);color:var(--bad);border-radius:6px;padding:4px 8px;cursor:pointer;font-size:11px;font-weight:700}
 .logentry .lt{color:var(--muted);font-size:12px;margin-top:2px}
 .logentry .ln{font-size:13px;margin-top:5px;white-space:pre-wrap}
-.logentry .del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:3px 7px;border-radius:5px}
+.le-actions{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.le-actions button{min-height:44px;padding:8px 10px}
+.logentry .del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;border-radius:5px}
 .logentry .del:hover{color:var(--bad);background:rgba(248,81,73,.1)}
 
 .rsearch{margin-bottom:16px}
@@ -451,7 +453,7 @@ footer{margin-top:34px;text-align:center;color:var(--muted);font-size:12px}
 @media print{
   body{background:#fff;color:#000;padding:0}
   .calendar,.search,.selector,.navrow,.wbtns,footer,.overlay,
-  .logchip,#searchView,.mhead .close,.logentry .del,.ghbar,.rsearch,.maintabs,.diary-form{display:none!important}
+  .logchip,#searchView,.mhead .close,.logentry .le-actions,.sheet-today,.ghbar,.rsearch,.maintabs,.diary-form{display:none!important}
   .task,.workload,.rficha,.logentry,.sres,.diary-entry{border-color:#bbb;background:#fff;color:#000;break-inside:avoid}
 }
 
@@ -484,6 +486,27 @@ footer{margin-top:34px;text-align:center;color:var(--muted);font-size:12px}
 
 /* Registos Diários */
 #diaryView{display:none}
+.sheet-today{background:var(--surface);border:2px solid var(--accent);border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
+.sheet-today-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.sheet-today-title{font-size:15px;font-weight:800}
+.sheet-today-date{color:var(--muted);font-size:13px;font-weight:700}
+.sheet-today-new{display:flex;gap:8px;flex-wrap:wrap}
+.sheet-today-new[hidden]{display:none}
+.sheet-today button{flex:1 1 130px;min-height:48px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;color:var(--text);font:inherit;font-size:14px;font-weight:700;padding:10px 12px;cursor:pointer}
+.sheet-today button.sheet-today-main{background:var(--accent);border-color:var(--accent);color:#000}
+.sheet-today button.sheet-today-open{width:100%;text-align:left;border-color:var(--ok);color:var(--ok)}
+.sheet-today.waiting,.sheet-today.waiting button.sheet-today-open{border-color:var(--warn)}
+.sheet-today.waiting button.sheet-today-open{color:var(--warn)}
+.sheet-today.done{border-color:var(--ok)}
+.sheet-today-note{color:var(--muted);font-size:13px;line-height:1.4;margin:8px 0 0}
+.text-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.text-tools button{flex:1 1 auto;min-height:44px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;color:var(--text);font:inherit;font-size:13px;font-weight:700;padding:8px 10px;cursor:pointer;white-space:nowrap}
+.text-tools button[hidden]{display:none}
+.text-tools .tt-mic{border-color:var(--accent);color:var(--accent)}
+.text-tools .tt-mic.listening{background:var(--bad);border-color:var(--bad);color:#fff}
+.text-tools .tt-undo{border-color:var(--warn);color:var(--warn)}
+.text-status{font-size:12.5px;line-height:1.4;color:var(--accent);margin-top:6px}
+.text-status:empty{display:none}
 .diary-form{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:22px;box-shadow:var(--shadow)}
 .diary-form .dlabel{color:var(--muted);font-size:11px;font-weight:800;letter-spacing:2px;margin-bottom:8px;display:block}
 .diary-form .drow{margin-bottom:14px}
@@ -507,14 +530,7 @@ footer{margin-top:34px;text-align:center;color:var(--muted);font-size:12px}
 .sev-btn.active[data-level=aviso]{background:rgba(240,165,0,.15);border-color:var(--accent);color:var(--accent)}
 .sev-btn.active[data-level=urgente]{background:rgba(248,81,73,.15);border-color:var(--bad);color:var(--bad)}
 .diary-textwrap{position:relative}
-.diary-textwrap textarea{min-height:112px;max-height:280px;resize:none;overflow-y:hidden;padding-bottom:56px}
-.mic-btn{position:absolute;bottom:10px;right:10px;width:42px;height:42px;border-radius:50%;
-  background:var(--surface2);border:1px solid var(--border);color:var(--muted);cursor:pointer;
-  display:flex;align-items:center;justify-content:center;font-size:18px;transition:all .2s}
-.mic-btn:hover{border-color:var(--accent);color:var(--accent)}
-.mic-btn.listening{background:var(--bad);border-color:var(--bad);color:#fff;animation:micpulse 1.2s infinite}
-@keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(248,81,73,.5)}50%{box-shadow:0 0 0 10px rgba(248,81,73,0)}}
-.mic-status{font-size:12px;color:var(--accent);margin-top:6px;min-height:16px}
+.diary-textwrap textarea{min-height:112px;max-height:280px;resize:none;overflow-y:hidden}
 .diary-save{width:100%;border:none;border-radius:8px;padding:14px;cursor:pointer;
   background:linear-gradient(90deg,var(--accent),var(--accent2));color:#000;font-size:15px;font-weight:800;letter-spacing:1px}
 .diary-save:hover{filter:brightness(1.08)}
@@ -545,6 +561,8 @@ footer{margin-top:34px;text-align:center;color:var(--muted);font-size:12px}
 .ai-pending-title{margin:10px 0 6px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.8px}
 .ai-helper.is-open .ai-helper-toggle{background:rgba(240,165,0,.14)}
 body:has(.ai-helper.is-open){overflow:hidden}
+/* Com uma ficha aberta, o ✨ ficava por cima do ✕ no telemóvel e não a deixava fechar. */
+body:has(#overlay.open) .ai-helper:not(.is-open){display:none}
 @media(max-width:560px){.ai-helper:not(.is-open){top:58px;right:14px}.ai-helper.is-open{padding:12px}.ai-helper.is-open>.ai-helper-head{margin-top:8px;padding:10px;align-items:flex-start}.ai-helper.is-open>.ai-helper-actions{justify-content:flex-start;padding:0}.ai-helper.is-open>div[id$="HelperContent"]{padding:12px}.ai-helper.is-open .ai-helper-toggle{max-width:160px;white-space:normal;text-align:left;line-height:1.2}}
 .ai-helper-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .ai-helper-title{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--muted)}
@@ -724,7 +742,7 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
 .de-editbox textarea{width:100%;background:#0A0E13;border:1px solid var(--accent);border-radius:8px;
   color:var(--text);font-size:14px;padding:10px 12px;outline:none;font-family:inherit;min-height:72px;max-height:280px;resize:none;overflow-y:hidden;line-height:1.5}
 .de-editrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.de-editrow input[type=date]{flex:1;min-width:130px;background:#0A0E13;border:1px solid var(--border);
+.de-editrow input[type=text],.de-editrow input[type=date]{flex:1;min-width:130px;background:#0A0E13;border:1px solid var(--border);
   border-radius:7px;color:var(--text);font-size:13px;padding:8px 10px;outline:none;font-family:inherit}
 .de-editrow select{flex:1;min-width:130px;background:#0A0E13;border:1px solid var(--border);
   border-radius:7px;color:var(--text);font-size:13px;padding:8px 10px;outline:none;font-family:inherit}
@@ -741,7 +759,6 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
   padding:12px;cursor:pointer;margin-top:4px;transition:all .15s}
 .diary-more:hover{border-color:var(--accent);color:var(--accent)}
 @media(max-width:560px){
-  .mic-btn{width:45px;height:45px}
   .photo-thumb{width:84px;height:84px}
   .photo-thumb .pt-remove{width:44px;height:44px;font-size:16px}
   .dh-searchbtn,.diary-filter,.dsp-reset,.dsp-quickbtn{min-height:44px}
@@ -981,6 +998,15 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
 
   <!-- REGISTOS DIÁRIOS -->
   <div id="diaryView">
+    <section class="sheet-today" id="sheetToday" aria-label="Folha 44 de hoje">
+      <div class="sheet-today-head"><span class="sheet-today-title">Folha 44 de hoje</span><span class="sheet-today-date" id="sheetTodayDate"></span></div>
+      <div class="sheet-today-new" id="sheetTodayNew">
+        <button type="button" class="sheet-today-main" id="sheetTodayPhoto">📷 Fotografar</button>
+        <button type="button" id="sheetTodayHand">📝 Preencher à mão</button>
+      </div>
+      <button type="button" class="sheet-today-open" id="sheetTodayOpen" hidden></button>
+      <p class="sheet-today-note" id="sheetTodayNote" role="status" hidden></p>
+    </section>
     <div class="diary-form">
       <div class="draft-note" id="diaryDraftNote" role="status" hidden></div>
       <div class="drow">
@@ -1004,10 +1030,9 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
       <div class="drow">
         <label class="dlabel">DESCRIÇÃO DA OCORRÊNCIA / ANOMALIA</label>
         <div class="diary-textwrap">
-          <textarea id="diaryText" placeholder="Descreva a ocorrência, ou use o microfone para ditar…"></textarea>
-          <button class="mic-btn" id="micBtn" title="Ditar texto">🎤</button>
+          <textarea id="diaryText" placeholder="Descreva a ocorrência, ou toque em «Ditar»…"></textarea>
         </div>
-        <div class="mic-status" id="micStatus"></div>
+        <div id="diaryTextTools"></div>
         <div class="ai-helper-text" id="diaryCategorySuggestion" data-state="NO_DESCRIPTION" aria-live="polite">Sem descrição: não há sugestão de categoria.</div>
         <div class="diary-links" id="diaryLinks" hidden></div>
       </div>
@@ -1254,12 +1279,12 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
     appId: "1:579188993107:web:370f49c4640bf24671aaa6"
   };
   const app = initializeApp(firebaseConfig);
-  const { getDatabase, ref, push, set, remove, onValue, get, runTransaction } = rtdb;
+  const { getDatabase, ref, push, set, remove, update, onValue, get, runTransaction } = rtdb;
   const db = getDatabase(app);
   const auth = getAuth(app);
   // Cada escrita conta como «por confirmar» até o servidor responder (ver refreshSyncStatus).
   const tracked = write => (...args) => window.trackServerWrite(write(...args));
-  window.fb = { db, ref, push, set: tracked(set), remove: tracked(remove), onValue, get, runTransaction: tracked(runTransaction) };
+  window.fb = { db, ref, push, set: tracked(set), remove: tracked(remove), update: tracked(update), onValue, get, runTransaction: tracked(runTransaction) };
   window.fbAuth = { auth, signInWithEmailAndPassword, signOut, onAuthStateChanged };
   window.firebaseReady = true;
   if (typeof window.initAuthGate === 'function') window.initAuthGate();
@@ -1291,9 +1316,9 @@ function clearAuthenticatedSessionState(){
   diaryCache=[];LOGS={};technicalMemoryCache=[];linkMemoryCache=[];linkSaved=[];modalFicha=null;
   diaryFichaSyncBusy=false;diaryFichaSyncPending=false;
   clearTimeout(diaryMirrorRetryTimer);diaryMirrorRetryTimer=null;diaryMirrorRetryAttempted=false;diaryMirrorSyncIssue=false;
-  if(isListening)stopListening();
+  stopDictation(true);
   if(aiActiveDictation?.rec){try{aiActiveDictation.rec.stop();}catch(e){}}
-  aiActiveDictation=null;aiSuggestionText='';baseText='';interimText='';
+  aiActiveDictation=null;aiSuggestionText='';
   securityViolationCount=0;isAiSecurityBlocked=false;
   currentSeverity='info';document.querySelectorAll('.sev-btn').forEach(button=>button.classList.toggle('active',button.dataset.level==='info'));
   diaryQ='';diaryFrom='';diaryTo='';diaryVisibleCount=DIARY_PAGE_SIZE;
@@ -1305,13 +1330,13 @@ function clearAuthenticatedSessionState(){
   $('overlay')?.classList.remove('open');$('lightbox')?.classList.remove('open');if($('lbImg'))$('lbImg').src='';
   if($('confirmOverlay')?.classList.contains('open'))$('confirmCancel')?.click();
   $('confirmOverlay')?.classList.remove('open');
-  if($('diaryText')){$('diaryText').value='';resizeDiaryTextarea($('diaryText'));}
+  if($('diaryText')){$('diaryText').value='';diaryTextTools.forget();resizeDiaryTextarea($('diaryText'));}
   if($('diaryFicha'))$('diaryFicha').value='';if($('diaryQuery'))$('diaryQuery').value='';
   ['diaryFrom','diaryTo'].forEach(id=>{if($(id))$(id).value='';});
   if($('diaryFilter'))$('diaryFilter').value='';if($('diaryCount'))$('diaryCount').textContent='';
   resetDiaryAssistant({clearInput:true,forceInitialState:true});resetPlanAssistant({clearInput:true});
   if($('searchView'))$('searchView').style.display='none';if($('reportView'))$('reportView').style.display='none';if($('planView'))$('planView').style.display='block';
-  setSyncStatus('pending','Sessão terminada');
+  renderSheetToday();setSyncStatus('pending','Sessão terminada');
 }
 window.cleanupAuthenticatedSession=clearAuthenticatedSessionState;
 function initAuthGate(){
@@ -1427,11 +1452,11 @@ function askConfirm(message,{title='Confirmar',okText='Apagar',danger=true}={}){
     const ov=$('confirmOverlay'),ok=$('confirmOk'),cancel=$('confirmCancel');
     $('confirmTitle').textContent=title;$('confirmMsg').textContent=message;
     ok.textContent=okText;ok.className='ok'+(danger?'':' warn');
-    ov.classList.add('open');ok.focus();
+    ov.classList.add('open');ok.focus();const opened=performance.now();
     const cleanup=()=>{ov.classList.remove('open');ok.onclick=null;cancel.onclick=null;ov.onclick=null;document.removeEventListener('keydown',onKey);};
     const done=v=>{cleanup();resolve(v);};
     ok.onclick=()=>done(true);cancel.onclick=()=>done(false);
-    ov.onclick=e=>{if(e.target===ov)done(false);};
+    ov.onclick=e=>{if(e.target===ov&&performance.now()-opened>400)done(false);}; // o segundo de dois toques rápidos não responde à pergunta
     const onKey=e=>{if(e.key==='Escape')done(false);if(e.key==='Enter')done(true);};
     document.addEventListener('keydown',onKey);
   });
@@ -1602,6 +1627,13 @@ const fmtDate=iso=>{const[y,m,d]=iso.split('-');return`${d}/${m}/${y}`};
 const fmtTs=ts=>ts?new Date(ts).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
 
 /* ═══ REGISTOS DE FICHAS (Firebase, sincronização em tempo real) ═══ */
+/* Prazo para alterar o texto, a data e os valores de um registo: conta desde o momento em que foi escrito. É o único sítio onde
+   está; os ecrãs da folha 44 e da importação recebem-no daqui. A ligação a uma ficha pode trocar-se sempre. */
+const EDIT_DAYS=31,EDIT_LIMIT='1 mês';
+// Um registo com hora um pouco adiantada (relógio de outro telemóvel) também se pode alterar.
+function canEditRecord(entry){const age=Date.now()-new Date(entry?.timestamp??entry?.created??NaN).getTime();return Number.isFinite(age)&&age>-864e5&&age<EDIT_DAYS*864e5;}
+const editLockedText=`Este registo já passou o prazo de ${EDIT_LIMIT} e não pode ser alterado.`;
+const isSheetRecord=entry=>!!entry?.structuredData&&String(entry.fichaId||'')==='44';
 let LOGS={}; // { fichaId: [ {id,date,week,status,tech,note,created}, ... ] }
 let fichasListenerStarted=false;
 let technicalMemoryCache=[];
@@ -1641,9 +1673,16 @@ function stableMirrorValue(value){
 function sameDiaryMirrorEntry(a,b){
   return !!a&&!!b&&JSON.stringify(stableMirrorValue(a))===JSON.stringify(stableMirrorValue(b));
 }
+let diaryIndex=null;
+function diaryById(){
+  if(diaryIndex?.source!==diaryCache||diaryIndex.size!==diaryCache.length)diaryIndex={source:diaryCache,size:diaryCache.length,map:new Map(diaryCache.map(entry=>[String(entry.id),entry]))};
+  return diaryIndex.map;
+}
 function mergedLogsFor(f){
-  const merged=new Map();
+  const merged=new Map(),current=diaryLoaded?diaryById():null;
   (LOGS[f]||[]).forEach(entry=>{
+    // Cópia de um registo que já foi apagado ou mudou de ficha: deixa logo de aparecer, sem esperar que o servidor a retire.
+    if(current&&isDiaryMirrorEntry(entry)&&String(current.get(String(entry.diaryId))?.fichaId||'')!==String(f))return;
     const key=entry.id||`${entry.date}-${entry.created||''}-${entry.note||''}`;
     merged.set(String(key),entry);
   });
@@ -1958,7 +1997,7 @@ function renderOutbox(){
   $('outboxHint').textContent=refused?`${countText(refused,'não foi aceite','não foram aceites')}: escolhe o que fazer.`:'Guardado neste telemóvel. É enviado sozinho quando houver rede.';
   $('outboxList').replaceChildren(...outboxItems.map(buildOutboxCard));
   if(modalFicha)renderLogList();
-  refreshSyncStatus();
+  renderSheetToday();refreshSyncStatus();
 }
 // Só diz «Sincronizado» quando o servidor confirmou tudo.
 function refreshSyncStatus(){
@@ -2036,7 +2075,7 @@ function setDiarySeverity(level){currentSeverity=safeDiarySeverity(level);docume
 function fillDiaryForm(draft,photos=[]){
   draftApplying=true;
   try{
-    $('diaryText').value=draft?.text||'';baseText='';interimText='';
+    stopDictation(true);$('diaryText').value=draft?.text||'';diaryTextTools.forget();
     $('diaryFicha').value=draft?.fichaId||'';$('diaryDate').value=draft?.date||toISODate(new Date());
     setDiarySeverity(draft?.severity||'info');
     pendingPhotos=photos.filter(isSafePhotoSrc);renderPhotoThumbs();
@@ -2050,7 +2089,7 @@ async function restoreDiaryDraft(session=activeAuthSession,{announce=false}={}){
   if(!isActiveAuthSession(session))return;
   let stored=[];touchDiaryDraft();
   try{await flushDrafts();stored=await readLocalItems(DRAFTS,session.uid);}catch(error){console.error(error);return;}
-  if(!isActiveAuthSession(session)||isListening||draftFailures.size||diarySaving||(!announce&&Date.now()-draftTouchedAt<1500))return;
+  if(!isActiveAuthSession(session)||dictation||draftFailures.size||diarySaving||(!announce&&Date.now()-draftTouchedAt<1500))return;
   const draft=stored.find(item=>item.name===DIARY_DRAFT),photos=stored.find(item=>item.name===DIARY_DRAFT_PHOTOS)?.value.photos||[];
   if(JSON.stringify([draft?.value||null,photos])===JSON.stringify([readDiaryForm(),pendingPhotos]))return;
   fillDiaryForm(draft?.value||null,photos);
@@ -2126,19 +2165,21 @@ async function refreshLoginNotice(){
   $('loginNotice').hidden=!lines.length;
 }
 // Com registos por enviar ou rascunhos, quem sai escolhe: ficar, sair e guardar no telemóvel, ou sair e apagar.
-function askLogoutChoice(message){
+// Pergunta com três respostas: 'ok', 'extra' ou 'cancel' (também Esc e tocar fora).
+function askChoice(message,{title,ok:okText,extra:extraText,cancel:cancelText='Cancelar'}){
   return new Promise(resolve=>{
     const ov=$('confirmOverlay'),ok=$('confirmOk'),cancel=$('confirmCancel'),extra=$('confirmExtra'),buttons=ok.parentElement;
-    $('confirmTitle').textContent='Terminar sessão';$('confirmMsg').textContent=message;
-    cancel.textContent='Ficar na app';ok.textContent='Sair e guardar no telemóvel';ok.className='ok warn';extra.hidden=false;buttons.classList.add('stack');
+    $('confirmTitle').textContent=title;$('confirmMsg').textContent=message;
+    cancel.textContent=cancelText;ok.textContent=okText;ok.className='ok warn';extra.textContent=extraText;extra.hidden=false;buttons.classList.add('stack');
     ov.classList.add('open');cancel.focus();
     const done=choice=>{ov.classList.remove('open');buttons.classList.remove('stack');extra.hidden=true;cancel.textContent='Cancelar';ok.onclick=cancel.onclick=extra.onclick=ov.onclick=null;document.removeEventListener('keydown',onKey);resolve(choice);};
-    const onKey=event=>{if(event.key==='Escape')done('stay');};
-    ok.onclick=()=>done('keep');extra.onclick=()=>done('discard');cancel.onclick=()=>done('stay');
-    ov.onclick=event=>{if(event.target===ov)done('stay');};
+    const onKey=event=>{if(event.key==='Escape')done('cancel');};
+    ok.onclick=()=>done('ok');extra.onclick=()=>done('extra');cancel.onclick=()=>done('cancel');
+    ov.onclick=event=>{if(event.target===ov)done('cancel');};
     document.addEventListener('keydown',onKey);
   });
 }
+const askLogoutChoice=async message=>({ok:'keep',extra:'discard',cancel:'stay'})[await askChoice(message,{title:'Terminar sessão',ok:'Sair e guardar no telemóvel',extra:'Sair e apagar',cancel:'Ficar na app'})];
 async function confirmLogout(){
   const uid=activeAuthSession?.uid;let drafts=0;
   try{await flushDrafts();drafts=(await readLocalItems(DRAFTS,uid)).length;}catch(error){console.error(error);}
@@ -2580,10 +2621,25 @@ function openModal(f){
   renderLogList();$('overlay').classList.add('open');$('fObs').focus({preventScroll:true});
   restoreFichaDraft(f);
 }
-function closeModal(){clearPhotoAiSession();$('overlay').classList.remove('open');modalFicha=null;if($('searchView').style.display!=='none'&&$('q').value)doSearch();else render();}
+// Uma alteração a meio não se perde sem perguntar.
+async function askCloseModal(){
+  if([...$('logList').querySelectorAll('.de-editbox')].some(box=>box.isDirty())&&!await askConfirm('Tens uma alteração por guardar. Fechar sem a guardar?',{title:'Fechar a ficha',okText:'Fechar sem guardar'}))return false;
+  closeModal();return true;
+}
+function closeModal(){clearPhotoAiSession();$('logList').replaceChildren();$('overlay').classList.remove('open');modalFicha=null;if($('searchView').style.display!=='none'&&$('q').value)doSearch();else render();}
 function renderLogList(){
-  const list=$('logList');list.innerHTML='';
-  const {pending:pendingAnomalies,resolved:resolvedAnomalies}=getPendingAnomalies(String(modalFicha));
+  const list=$('logList'),open=[...list.querySelectorAll('.de-editbox')].map(box=>({box,card:box.closest('.logentry'),focused:box.contains(document.activeElement)?document.activeElement:null}));
+  renderLogEntries(list);
+  // Uma edição aberta fica como está, mesmo que a lista mude por baixo dela.
+  open.reverse().forEach(({box,card,focused})=>{
+    let target=[...list.querySelectorAll('.logentry')].find(node=>node.dataset.entry===card.dataset.entry);
+    if(!target){list.prepend(card);target=card;}
+    showEditBox(target,box);focused?.focus({preventScroll:true});
+  });
+}
+function renderLogEntries(list){
+  list.replaceChildren();
+  const ficha=String(modalFicha),{pending:pendingAnomalies,resolved:resolvedAnomalies}=getPendingAnomalies(ficha);
   const entries=historyFor(modalFicha),unsent=outboxItemsOf(modalFicha);
   unsent.forEach(item=>list.appendChild(buildOutboxCard(item)));
   if(!entries.length){
@@ -2593,27 +2649,28 @@ function renderLogList(){
     return;
   }
   entries.forEach(e=>{
-    const readOnly=isDiaryMirrorEntry(e)||e.__inferred;
-    const pending=pendingAnomalies.find(a=>String(a.id||'')===String(e.id||''));const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');
+    const pending=pendingAnomalies.find(a=>String(a.id||'')===String(e.id||''));const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');el.dataset.entry=String(e.id||'');
     const badge=logStatusBadge(e,resolvedAnomalies);
-    el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span>${pending?'<button class="resolve-anomaly" type="button">Corrigir</button>':readOnly?`<span class="lw">${e.__inferred?'':'Registo Diário'}</span>`:'<button class="del" title="Apagar">🗑</button>'}</div>${e.tech||e.__inferred?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}`;
+    el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span>${pending?'<button class="resolve-anomaly" type="button">Corrigir</button>':isDiaryMirrorEntry(e)?'<span class="lw">Registo Diário</span>':''}</div>${e.tech||e.__inferred?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}<div class="le-actions"></div>`;
     el.querySelector('.ld').textContent=e.date?fmtDate(e.date):'Sem data';el.querySelector('.lw').textContent=e.date?weekLabel(e):'';el.querySelector('.status').textContent=badge.label;
     if(e.tech||e.__inferred)el.querySelector('.lt').textContent=e.__inferred?e.origin:'Técnico: '+e.tech;
     if(e.note)el.querySelector('.ln').textContent=e.note;
     const resolveBtn=el.querySelector('.resolve-anomaly');
     if(resolveBtn)resolveBtn.onclick=()=>markAnomalyAsResolved(modalFicha,pending);
-    const delBtn=el.querySelector('.del');
-    if(delBtn)delBtn.onclick=async()=>{
-      if(!requireConnection('só dá para eliminar quando houver ligação.'))return;
-      const ok=await askConfirm('Apagar o registo de '+fmtDate(e.date)+'?',{title:'Apagar registo'});
-      if(!ok)return;
-      try{
-        await deleteLog(modalFicha,e.id);
-        showToast('Registo eliminado');
-      }catch(err){console.error(err);alert('Erro ao eliminar. Verifique a ligação.');}
-    };
+    addLogActions(el.querySelector('.le-actions'),e,ficha);
     list.appendChild(el);
   });
+}
+/* «Editar» e «Eliminar» em cada registo da ficha. O que vem do Diário ou da folha 44 é o próprio registo, não uma cópia. */
+function addLogActions(host,entry,ficha){
+  const record=entry.diaryId?diaryById().get(String(entry.diaryId)):null,add=(text,className,run)=>{const button=linkNode('button',className,text);button.onclick=run;host.appendChild(button);return button;};
+  if(entry.diaryId&&!record||!entry.id){host.remove();return;} // cópia ainda sem o seu registo: nada para alterar
+  const owner=record||entry,sheet=isSheetRecord(record),editable=canEditRecord(owner);
+  if(editable)add('✏️ Editar','de-edit',()=>sheet?openAssistedRoutineForm('44',record):record?startEditDiary(record.id,ficha):startEditLog(ficha,entry.id));
+  // A ligação à ficha pode trocar-se sempre. Uma correção fica com a sua anomalia e a folha 44 na sua ficha.
+  if((sheet?ficha!=='44':!editable)&&!entry.resolvesAnomalyId)add('📋 Trocar ficha','de-edit',()=>openFichaPicker({title:'Trocar a ficha deste registo',label:'Trocar a ficha deste registo',quote:entry.note||'Sem observações.',current:ficha,save:'Passar para esta ficha',none:record?'Retirar desta ficha':'',onPick:chosen=>changeRecordFicha(record,entry,ficha,chosen)}));
+  add('🗑 Eliminar','del',()=>record?deleteFromFicha(record,ficha,entry):deleteLogEntry(ficha,entry));
+  if(!editable)host.appendChild(linkNode('span','de-locked',`🔒 Bloqueado (mais de ${EDIT_LIMIT})`));
 }
 $('logForm').addEventListener('submit',async e=>{
   e.preventDefault();const date=$('fData').value;if(!date)return;
@@ -2630,9 +2687,9 @@ $('logForm').addEventListener('submit',async e=>{
   btn.disabled=false;btn.textContent=orig;
 });
 ['input','change'].forEach(type=>$('logForm').addEventListener(type,touchFichaDraft));
-$('mClose').onclick=closeModal;
-$('mGoReport').onclick=()=>{const ficha=Number(modalFicha);closeModal();showReport(ficha);};
-$('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closeModal();});
+$('mClose').onclick=askCloseModal;
+$('mGoReport').onclick=async()=>{const ficha=Number(modalFicha);if(await askCloseModal())showReport(ficha);};
+$('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))askCloseModal();});
 $('folhaImportarBtn').onclick=openSheetImport;
 $('photoAiOpenBtn').onclick=()=>openAssistedRoutineForm(modalFicha||null);
 $('folhaFotoBtn').onclick=()=>openAssistedRoutineForm(modalFicha||null,null,{photo:true});
@@ -2795,7 +2852,6 @@ document.addEventListener('keydown',e=>{
 /* ═══ REGISTOS DIÁRIOS ═══ */
 let currentSeverity='info';
 let diaryCache=[];
-let recognition=null,isListening=false,baseText='',interimText='';
 function diaryDateOf(e){return e.date||(e.timestamp?e.timestamp.slice(0,10):'');}
 let aiSuggestionText='';
 const AI_NEXT_ACTION='Validar a ocorrência, consultar histórico do equipamento e confirmar a ação necessária.';
@@ -2823,6 +2879,7 @@ function startAiDictation({button,target,status,onText,onEnd}){
     if(active.status)active.status.textContent='';
     return;
   }
+  stopDictation();
   const rec=new SpeechRecognition();
   aiActiveDictation={rec,button,status};
   rec.lang='pt-PT';
@@ -3119,16 +3176,15 @@ function operationalEntryIdFor(entry){
   return `daily_operational_${(hash>>>0).toString(36)}`;
 }
 
-function canEditAssistedEntry(entry){const age=Date.now()-new Date(entry.timestamp).getTime();return Number.isFinite(age)&&age>=0&&age<7*24*60*60*1000;}
 // preset: folha por enviar que chocou com outra da mesma data.
 // imported: folha que vem do ficheiro escolhido em «Importar folhas» (ver createImportedSheet).
-function openAssistedRoutineForm(contextFicha=null,existing=null,{photo=false,preset=null,imported=null}={}){
+function openAssistedRoutineForm(contextFicha=null,existing=null,{photo=false,camera=false,preset=null,imported=null}={}){
   if(!window.PmpAssistedForm){showToast('Formulário a carregar.');return;}
   let outcome='sent',refusedId=null;
   // Tira da fila uma folha que já ficou resolvida noutro registo.
   const settle=async id=>{outboxItems=outboxItems.filter(other=>other.id!==id);renderOutbox();try{await removeOutboxItem(id);}catch(error){console.error(error);}localChannel?.postMessage('outbox');};
   return window.PmpAssistedForm.openAssistedForm({existing,preset,imported,photo,fichaId:String(contextFicha||'44'),fichaName:CATALOG['44'],
-    canEdit:canEditAssistedEntry,canSave:()=>!!(window.firebaseReady&&window.fbAuth?.auth?.currentUser),
+    canEdit:canEditRecord,editLimit:EDIT_LIMIT,textTools:addTextTools,camera,canSave:()=>!!(window.firebaseReady&&window.fbAuth?.auth?.currentUser),
     date:toISODate(new Date()),confirm:askConfirm,
     records:()=>diaryCache,queued:()=>outboxItems.filter(isSheetItem).map(item=>({...item.entry,id:item.id})),
     waiting:(date,id)=>outboxItems.some(item=>isSheetItem(item)&&item.entry.date===date&&item.id!==id),
@@ -3150,6 +3206,31 @@ function openAssistedRoutineForm(contextFicha=null,existing=null,{photo=false,pr
       if(preset&&id!==preset.id)await settle(preset.id); // a folha por enviar ficou resolvida na que já existia
     },notify:message=>announceSave(outcome,message)});
 }
+
+/* ── «Folha 44 de hoje», no topo dos Registos Diários ── Mostra o que existe; nunca cria nada sozinho. */
+let sheetTodayRecord=null,sheetTodayDay='';
+function renderSheetToday(){
+  const host=$('sheetToday');if(!host)return;
+  const day=sheetTodayDay=toISODate(new Date()),queued=outboxItems.filter(item=>isSheetItem(item)&&item.entry.date===day),saved=diaryCache.filter(entry=>isSheetRecord(entry)&&diaryDateOf(entry)===day);
+  const say=(text,note)=>{$('sheetTodayOpen').textContent=text;$('sheetTodayOpen').hidden=!text;$('sheetTodayNew').hidden=!!text;$('sheetTodayNote').textContent=note;$('sheetTodayNote').hidden=!note;};
+  $('sheetTodayDate').textContent=fmtDate(day);host.classList.toggle('waiting',!!queued.length);host.classList.toggle('done',!queued.length&&!!saved.length);
+  sheetTodayRecord=queued.length?{queued:queued[0]}:saved.length?{entry:saved.length===1?saved[0]:null}:null;
+  if(queued.length)say('📤 Por enviar',queued[0].conflict?'Já existe outra folha de hoje. Toca para comparar as duas.':queued[0].state==='refused'?'O servidor não a aceitou. Toca para ver o motivo.':'Está guardada neste telemóvel e segue sozinha quando houver rede.');
+  else if(saved.length===1)say('✓ Folha de hoje gravada','Toca para ver ou alterar.');
+  else if(saved.length)say(`✓ ${saved.length} folhas de hoje gravadas`,'Toca para escolher qual queres ver ou alterar.');
+  else say('',diaryLoaded||!activeAuthSession?'':serverConnected?'A ver se a folha de hoje já está gravada…':'Sem rede: se já a gravaste, só aparece aqui quando houver ligação.');
+}
+$('sheetTodayPhoto').onclick=()=>openAssistedRoutineForm('44',null,{photo:true,camera:true});
+$('sheetTodayHand').onclick=()=>openAssistedRoutineForm('44');
+$('sheetTodayOpen').onclick=()=>{
+  if(sheetTodayRecord?.queued)$('outboxPanel').scrollIntoView({block:'start',behavior:'smooth'});
+  else openAssistedRoutineForm('44',sheetTodayRecord?.entry||null);
+};
+// À meia-noite passa a ser a folha do novo dia; também quando se volta à app depois de o telemóvel ter estado parado.
+function syncSheetDay(){if(toISODate(new Date())!==sheetTodayDay)renderSheetToday();}
+(function waitForMidnight(){const now=new Date(),next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);setTimeout(()=>{syncSheetDay();waitForMidnight();},Math.max(1000,next-now+50));})();
+setInterval(syncSheetDay,30000);
+['focus','pageshow','visibilitychange'].forEach(type=>(type==='visibilitychange'?document:window).addEventListener(type,syncSheetDay));
 
 /* ── Importar folhas 44 de um ficheiro ── */
 const importOnline=()=>serverConnected&&diaryLoaded&&!!activeAuthSession&&!!window.fbAuth?.auth?.currentUser;
@@ -3191,7 +3272,7 @@ async function openSheetImport(){
   const session=activeAuthSession;let importer;
   try{importer=await import('./folha44-importar.mjs');}catch(error){console.error(error);showToast('Não consegui abrir a importação. Verifica a ligação e tenta outra vez.','err');return;}
   if(!isActiveAuthSession(session)||document.getElementById('folhaImportar'))return;
-  return importer.openSheetImport({today:()=>toISODate(new Date()),fichaName:CATALOG['44'],records:()=>diaryCache,canEdit:canEditAssistedEntry,
+  return importer.openSheetImport({today:()=>toISODate(new Date()),fichaName:CATALOG['44'],records:()=>diaryCache,canEdit:canEditRecord,editLimit:EDIT_LIMIT,
     waiting:date=>outboxItems.some(item=>isSheetItem(item)&&item.entry.date===date),online:importOnline,fresh:diaryListIsFresh,create:createImportedSheet,
     openForm:imported=>openAssistedRoutineForm('44',null,{imported}),confirm:askConfirm,notify:message=>showToast(message)});
 }
@@ -3931,28 +4012,28 @@ const LINK_RULES=[
   ['19','certo','elevador|ascensor|botao chamada elevador|botoneira elevador|elevador botoneira'],
   ['27','certo','bloco autonomo|iluminacao emergencia|luz emergencia|lampada emergencia'],
   ['28','certo','lampada|led|candeeiro|iluminaria|iluminacao|luz|foco|projetor|sensor iluminacao|sensor luz|sensor movimento|detetor movimento'],
-  ['20','certo','maquina lavar loica|maquina lavar louca|maquina loica|maquina louca|forno|marmita|frigorifico|fogao|fritadeira'],
+  ['20','certo','maquina lavar loica|maquina lavar louca|maquina loica|maquina louca|forno|marmita|frigorifico|fogao|fritadeira|panela|panela sopa|robot cozinha|robo cozinha|batedeira|microondas|micro onda|torradeira|tostadeira|varinha magica|liquidificador|picadora|passevite|triturador|descascadora|fiambreira|grelhador|banho maria|chaleira|placa inducao|maquina cafe|maquina gelo|maquina sopa|arca congeladora|arca frigorifica|congelador|camara frigorifica'],
   ['21','certo','maquina lavar roupa|maquina roupa|maquina secar roupa|maquina secar|secador roupa|secadora'],
   ['20 21','duvida','maquina lavar'],['29 20','duvida','lava loica|lava louca|lavaloica|lavalouca'],
   ['11','certo','detetor gas|central gas|modulo gas|alarme gas|detecao gas|sonda gas'],['11','duvida','fuga gas'],
   ['10','certo','detetor co|detetor monoxido|central co|modulo co|alarme co|detecao co|monoxido'],
   ['12','certo','central detecao incendio|central incendio|detecao incendio|alarme incendio|modulo incendio|detetor incendio|detetor fumo|detetor termico|detetor'],
-  ['13','certo','gas medicinal|central gas medicinal|central oxigenio|botija oxigenio|garrafa oxigenio|oxigenio'],['13','duvida','botija|vacuo|bomba vacuo'],
-  ['14','certo','pera|chamada enfermeiro|chamada enfermeira|chamada enfermagem|chamada emergencia|sistema chamada|botao chamada|pera chamada|campainha'],
+  ['13','certo','gas medicinal|central gas medicinal|central oxigenio|botija oxigenio|garrafa oxigenio|oxigenio|botija|rampa botija|concentrador|concentrador oxigenio'],['13 20','duvida','botija gas|botija butano|botija propano'],['13','duvida','vacuo|bomba vacuo'],
+  ['14','certo','pera|chamada enfermeiro|chamada enfermeira|chamada enfermagem|chamada emergencia|sistema chamada|botao chamada|pera chamada|campainha|bip chamada|bip enfermeiro|bip enfermagem'],['14','duvida','bip'],
   ['15','certo','arcondicionado|ar condicionado|avac|chiller|bomba calor'],
   ['18','certo','codigo porta|codigo acesso|controlo acesso|intercomunicador|videoporteiro'],
   ['23','certo','chamine|exaustor|exaustor cozinha|extrator cozinha|ventilador cozinha|hotte|extracao cozinha'],['23 29','duvida','extrator'],
   ['29','certo','sanita|retrete|autoclismo|lavatorio|torneira|chuveiro|duche|urinol|bide|sifao|ventilador wc|wc ventilador|exaustor wc|extrator wc|valvula wc|valvula esquadro|valvula esquadria'],['29','esgoto','tubagem escoamento|tubagem esgoto|tubo escoamento|tubo esgoto|cano escoamento|cano esgoto|escoamento|esgoto'],['29 23','duvida','ventilador'],
   ['29','zona','wc|casa banho|instalacao sanitaria'],
-  ['5','certo','caldeira|deposito inercia'],['6','certo','algeroz|caleira|ralo'],
+  ['5','certo','caldeira|deposito inercia'],['6','certo','algeroz|caleira|ralo'],['4','certo','fossa|fossa septica|caixa esgoto|saneamento'],
   ['2','certo','bomba incendio|bomba rede incendio'],['1 20','duvida','bomba doseadora'],
   ['46','certo','rega'],['30','certo','relva|relvado|jardinagem'],['30','zona','jardim'],
   ['47','peca','porta|fechadura|manipulo|puxador|dobradica'],['47','certo','estore|janela|teto falso'],
-  ['48','certo','ups'],['41','certo','quadro eletrico|quadro distribuicao|disjuntor|diferencial'],['41','duvida','quadro'],['40','certo','posto transformacao|baixa tensao|quadro geral'],
+  ['48','certo','ups'],['41','certo','quadro eletrico|quadro distribuicao|disjuntor|diferencial'],['41','duvida','quadro|tomada|tomada eletrica|tomada corrente'],['40','certo','posto transformacao|baixa tensao|quadro geral'],
   ['7','certo','cancela|portao parque|portao estacionamento'],['39','certo','portao garagem'],['7 39','duvida','portao'],
   ['8','certo','carretel|hidrante|boca incendio|mangueira incendio'],['31','certo','dispensador agua|maquina agua|bebedouro'],['45','certo','camara vigilancia|camara seguranca'],
-  ['17','zona','cobertura|telhado|terraco|varanda|fachada'],['20','sitio','cozinha|copa'],['21','sitio','lavandaria'],['39','sitio','garagem'],
-  ['','nada','cama|cama porta|cama janela|cama meio|grade|grade cama|cabeceira|cabeceira cama|cadeira|cadeira roda|cadeira banho|cadeira sanita|pintura|parede|termoacumulador|camara ar|cacifo|chave cacifo|agua potavel|teste agua potavel']
+  ['17','certo','muro terraco|muro varanda|muro cobertura|muro telhado'],['17','zona','cobertura|telhado|terraco|varanda|fachada'],['20','sitio','cozinha|copa'],['21','sitio','lavandaria'],['39','sitio','garagem'],
+  ['','nada','cama|cama porta|cama janela|cama meio|grade|grade cama|cabeceira|cabeceira cama|cadeira|cadeira roda|cadeira banho|cadeira sanita|pintura|parede|termoacumulador|camara ar|cacifo|chave cacifo|agua potavel|teste agua potavel|tomada agua|tomada ar']
 ];
 const LINK_LOCATIVE=/^(?:em|n[oa]s?|n?um|n?uma|nuns|numas|aos?|pel[oa]s?)$/,LINK_OF=/^d(?:e|[oa]s?|um|uma)$/,LINK_TO=/^(?:para|por|com|sem|entre|sobre|apos|devido)$/,LINK_JOIN=/^(?:e|ou|mais|tambem)$/;
 const LINK_WORK=/^(?:manutenc(?:ao|oes)|preventiv[oa]s?|intervenc(?:ao|oes)|visitas?|presenca|vinda|assistencia|fixac(?:ao|oes)|afixac(?:ao|oes)|arrumac(?:ao|oes)|arranjos?)$/;
@@ -3961,6 +4042,8 @@ const LINK_BESIDE=new Set('sala corredor zona hall arrumo arrecadacao junto fren
 const LINK_PLACE=new Set('piso quarto sala gabinete corredor hall copa salao enfermaria enfermagem recepcao rececao entrada saida garagem ginasio cabeleireiro edificio zona lado exterior interior fundo topo casa arrumo arrecadacao andar ala rua parque refeitorio capela bar receber bastidor'.split(' ').map(aiStem));
 const LINK_LOOSE=new Set('agua aguas quente fria trabalho servico tecnico equipa empresa fornecedor material problema avaria anomalia erro falha perda pressao obra dia manha tarde noite hora cheiro ruido barulho infiltracao entupimento fuga inundacao curto alarme vez motivo abrigo causa novo velho usado pequeno grande geral bom mau principal primeiro segundo terceiro meio parte rede sistema equipamento aparelho lado direito esquerdo'.split(' ').map(aiStem));
 const LINK_LOCKER=aiStem('cacifo'),LINK_PLATE=aiStem('placa'),LINK_BATH=/^(?:banhos?|duches?|chuveiros?|wc|sanitas?|sanitari[oa]s?|lavatorios?)$/,LINK_TAP=new Set('chuveiro torneira lavatorio'.split(' ').map(aiStem));
+// «Fechadura BM34», «BM nº 34»: BM e um número é um cacifo.
+const isLinkLocker=tokens=>tokens.some((token,i)=>token.stem===LINK_LOCKER||/^bm\d+$/.test(token.key)||token.key==='bm'&&tokens.slice(i+1,i+4).find(next=>!next.cut&&!/^(?:n|no|nr|num|numero)$/.test(next.key))?.digits);
 const LINK_FURNITURE=new Set('armario bancada movel cacifo gaveta roupeiro estante vitrina vitrine secretaria'.split(' ').map(aiStem));
 const LINK_SHORT=/^(?:ext|seg|enf|sra?|eng|dra?|tel|ref|aprox|ex|etc|nr|min|max|tec|inst|rep|resp|adm|coz|lav|man|prev|res|alim|hosp|just|elet|emp)$/;
 const LINK_GOES_ON=/^(?:nao|ainda|ja|ficou|ficaram|falta|faltam|aguard\w*|mas|porque|pois|depois|entretanto|continua\w*|foi|foram|esta|estao|estava|tambem|agora|sem|com|apos|causa|motivo)$/;
@@ -4064,7 +4147,7 @@ function readLinkPiece(tokens,matches){
   const rooms=matches.filter(match=>(match.kind==='sitio'||match.kind==='zona')&&!match.beside),room=id=>rooms.some(match=>match.fichas.includes(id));
   const judge=(head,index)=>{
     // A fechadura, a porta ou a chave de um cacifo não são do edifício.
-    if(head.kind==='nada'||head.kind==='peca'&&tokens.some(token=>token.stem===LINK_LOCKER))return {fichas:[],opts:[]};
+    if(head.kind==='nada'||head.kind==='peca'&&isLinkLocker(tokens))return {fichas:[],opts:[]};
     // A torneira, o chuveiro ou o lavatório da cozinha ou da copa são da cozinha.
     if(head.fichas[0]==='29'&&head.stems.some(stem=>LINK_TAP.has(stem))&&room('20')&&!room('29'))return {fichas:['20'],opts:[]};
     if(head.kind==='duvida'){const key=head.stems.join(' ');if(key==='maquin lavar'&&room('20')!==room('21'))return {fichas:[room('20')?'20':'21'],opts:[]};if(key==='portao'&&room('39'))return {fichas:['39'],opts:[]};return {fichas:[],opts:head.fichas};}
@@ -4234,8 +4317,10 @@ async function saveLinkCorrection(subject,fichas){
   await saveNewRecord({kind:'memory',entry,id,onSafe:()=>{linkSaved=[...linkSaved,known];refreshLinks();}}).then(outcome=>announceSave(outcome,fichas.length?'Ligação guardada. Serve também para textos parecidos.':'Fica sem ficha. Serve também para textos parecidos.'));
 }
 // As ligações mudaram: volta a mostrar o que depende delas. Nada é escrito nos registos.
-function refreshLinks(){
-  render();paintCalendar();renderDiary();renderDiaryFormLinks();
+function refreshLinks(){renderDiary();renderDiaryFormLinks();refreshFichaViews();}
+// O mesmo registo vê-se no Diário, na ficha, no plano e no relatório: o que muda num lado muda logo nos outros.
+function refreshFichaViews(){
+  render();paintCalendar();
   if(modalFicha)renderLogList();
   if($('reportView').style.display!=='none')buildReportBody();
 }
@@ -5139,10 +5224,13 @@ const AI_V_TECHNICAL=/^(?:iso|sst|hst|intern[oa]s?|extern[oa]s?|clinic[oa]s?|ene
 // Pessoas e serviços da casa: «visita da família», «presença da direção».
 const AI_V_PEOPLE=/^(?:famili\w*|filh[oa]s?|medic[oa]s?|enfermeir\w+|enfermagem|direc(?:ao|cao)|direc?tor\w*|administra(?:cao|dor\w*)|residentes?|utentes?|governanta|chefe|senhor\w*|visitantes?|bombeiros?|policia|engenheir\w+|arquitet\w+|doutor\w*|padre|colegas?|auxiliar\w*|cozinheir\w+|seguranca|voluntari\w+|estagiari\w+|sra?|dra?|eng|enf|dona|guiadas?)$/;
 const AI_V_FAULT=/^(?:avarias?|alarmes?|erros?|falhas?|anomalias?|problemas?|defeitos?)$/;
-// Auditorias, inspeções e amostras: a empresa esteve cá, mas não foi preventiva nem corretiva.
-const AI_V_CHECK=/^(?:auditorias?|auditar|auditou|auditaram|inspe[ck]?(?:ao|oes|cao|coes)|inspe[ck]?cionar|inspe[ck]?cion(?:ou|aram|ad[oa]s?)|vistorias?|vistoriar|vistori(?:ou|aram|ad[oa]s?))$/,AI_V_SAMPLE=/^amostr(?:as?|agem|agens)$/;
+// Auditorias, inspeções, recolhas de águas ou de amostras e calibrações: a empresa esteve cá, mas não foi preventiva nem corretiva.
+const AI_V_CHECK=/^(?:auditorias?|auditar|auditou|auditaram|inspe[ck]?(?:ao|oes|cao|coes)|inspe[ck]?cionar|inspe[ck]?cion(?:ou|aram|ad[oa]s?)|vistorias?|vistoriar|vistori(?:ou|aram|ad[oa]s?))$/,AI_V_SAMPLE=/^amostr(?:as?|agem|agens)$/,AI_V_CALIBRATE=/^(?:calibr|aferi)\w+$/;
+const AI_V_COLLECT=/^(?:recolh\w+|colheitas?)$/;
 // Trabalhos em que se põe um produto: «colocação de batentes (Marca)» pode dizer a marca e não quem fez.
 const AI_V_SUPPLY=/^(?:coloc|instal|mont|substitu|troc|aplic|fix|afix|compr|pint|adicion|acrescent|repo[sr]|mud)/;
+// Partes do edifício que não têm marca: em «limpeza da fossa X», o nome a seguir é de quem a fez.
+const AI_V_UNBRANDED=/^(?:fossas?|septicas?|esgotos?|coletor(?:es)?|saneamento|caleiras?|alger(?:oz|ozes)|ralos?|chamines?|condutas?|telhados?|coberturas?|terracos?|fachadas?|vidros?|relva|arvores?|cisternas?|reservatorios?|sarjetas?|sumidouros?|tubage(?:m|ns)|canalizac(?:ao|oes))$/;
 const AI_V_VEHICLE=/^(?:carrinhas?|carros?|viaturas?|veiculos?|tra[ct]?tor(?:es)?|automovel|automoveis|camiao|motas?|motociclos?)$/;
 const AI_V_PERIODIC=/^(?:semana[li]s?|semanais|quinzena(?:l|is)|mensa(?:l|is)|bimestra(?:l|is)|trimestra(?:l|is)|quadrimestra(?:l|is)|semestra(?:l|is)|anua(?:l|is)|biena(?:l|is)|periodic[oa]s?)$/;
 const isAiVisitJob=key=>{
@@ -5178,7 +5266,8 @@ function readAiVisitLine(line){
 /* Um nome a partir de uma posição: palavras que a app não conhece ou, a meio da frase, com maiúscula. Devolve o fim, ou 0.
    governed: vem logo depois de «presença da» ou «empresa»; aí a primeira palavra pode ser corrente («a catering Fictícia»). */
 function readAiNameEnd(tokens,from,governed=false){
-  const first=tokens[from];if(!first||first.stop||first.digits||first.key.length<2||AI_V_ARTICLE.test(first.key)||AI_V_ADVERB.test(first.key)||AI_V_TECHNICAL.test(first.key)||AI_V_PEOPLE.test(first.key))return 0;
+  // «nº 3»: abreviatura de número, não é um nome.
+  const first=tokens[from];if(!first||first.stop||first.digits||first.key.length<2||/^n(?:[ºª°]s?|r|rs|um)$/.test(first.key)||AI_V_ARTICLE.test(first.key)||AI_V_ADVERB.test(first.key)||AI_V_TECHNICAL.test(first.key)||AI_V_PEOPLE.test(first.key))return 0;
   const unknown=token=>!isAiKnownWord(token.key),proper=token=>token.cap&&!token.digits&&!AI_V_ARTICLE.test(token.key)&&!AI_V_TECHNICAL.test(token.key)&&!isAiVisitJob(token.key)&&!AI_V_STAFF.test(token.key)&&!AI_V_PRESENCE.test(token.key)&&!AI_V_CALL.test(token.key)&&!AI_V_WAIT.test(token.key)&&!AI_V_CAME.test(token.key);
   const common=governed&&!first.cap&&getAiLexicon().get(first.key)?.role==='assunto';
   if(!common&&!(unknown(first)&&(first.key.length>2||first.caps))&&!(proper(first)&&!first.start))return 0;
@@ -5290,7 +5379,7 @@ function judgeAiVisit(tokens,a,b,named,unsure=false){
     if(AI_V_WAIT.test(first)||AI_V_CALL.test(first)||AI_V_LATER.test(first)||AI_V_LATER_WORD.test(first)||AI_V_CANCEL.test(first)||AI_V_SENT.test(first)||first==='nao'&&comes(i)||/^(?:ficou|ficaram)$/.test(first)&&key(i+1)==='de')return 'nao';
     if(arrived(i))return 'sim';
     const planned=rest.some(k=>AI_V_LATER_WORD.test(k)||AI_V_CANCEL.test(k)||AI_V_WAIT.test(k)||/^(?:pendente|pendentes)$/.test(k))||rest.some((k,j)=>k==='por'&&/[aei]r$/.test(rest[j+1]||''));
-    if(AI_V_PRESENCE.test(first)||AI_V_CHECK.test(first)||isAiVisitJob(first)&&(!/[aei]r$/.test(first)))return planned?'nao':'sim';
+    if(AI_V_PRESENCE.test(first)||AI_V_CHECK.test(first)||isAiPreventive(tokens,i)||isAiVisitJob(first)&&(!/[aei]r$/.test(first)))return planned?'nao':'sim';
     if(mark&&mark!==','&&rest.some(isAiVisitDoneWord))return planned||rest.includes('nao')?null:'sim';
     return null;
   };
@@ -5325,8 +5414,10 @@ function judgeAiVisit(tokens,a,b,named,unsure=false){
     const jobs=list.filter(k=>(isAiVisitJob(k)||isAiVisitDoneWord(k))&&!/[aei]r$/.test(k));if(!jobs.length)return null;
     if(prep==='of')return isAiVisitJob(last)&&!AI_V_SUPPLY.test(last)?'sim':null;
     if(mark||prep==='with')return unsure&&jobs.every(k=>AI_V_SUPPLY.test(k))?null:'sim';
-    return unsure||jobs.every(k=>AI_V_SUPPLY.test(k))?null:'sim';
+    // «Reparação da bomba X»: com uma empresa que os registos já conhecem, foi ela. Sem se saber, X pode ser a marca da bomba.
+    return !unsure||AI_V_UNBRANDED.test(last)&&!jobs.every(k=>AI_V_SUPPLY.test(k))?'sim':null;
   };
+  if(isAiMeasured(tokens,b))return 'nao';
   const next=after(b),prior=before();let verdict=next==='ca'?prior||'sim':next??prior;
   if(verdict==null&&e>b)verdict=after(e)==='ca'?'sim':after(e);
   if(verdict==null||verdict==='')verdict=heads()||verdict;
@@ -5334,6 +5425,13 @@ function judgeAiVisit(tokens,a,b,named,unsure=false){
   if(verdict!=='sim'&&later==='sim'||(verdict==null||verdict==='')&&later==='nao')return later;
   if(later==='cancelada')return 'nao';
   return verdict||signed()||'duvida';
+}
+// «Cloro: meu 0,26, X 0,24»: valores comparados. Não é um trabalho nem diz que a empresa esteve cá.
+function isAiMeasured(tokens,b){
+  const number=i=>tokens[i]?.digits&&/^\d+(?:[.,]\d+)?$/.test(tokens[i].show);let at=b;while(tokens[at]&&(/^[:(-]$/.test(tokens[at].stop||'')||/^(?:deu|mediu|leu|com|de)$/.test(tokens[at].key||'')))at+=1;
+  if(!number(at))return false;
+  const others=tokens.map((_,i)=>i).filter(i=>i!==at&&number(i));
+  return others.some(i=>/^(?:meus?|minhas?|nossos?|nossas?|nos|eu|interno|app)$/.test(tokens[i-1]?.key||''))||/[.,]/.test(tokens[at].show)&&others.some(i=>/[.,]/.test(tokens[i].show));
 }
 // «man. prev.», «manutenção preventiva», «M.P.», «PMP», «manutenção mensal», «plano de manutenção»: a palavra i diz que é preventiva?
 function isAiPreventive(tokens,i){
@@ -5347,6 +5445,13 @@ function isAiPreventive(tokens,i){
   function nextLetter(at){let j=at+1;while(tokens[j]?.stop==='.')j+=1;return raw(j);}
   return says&&!denied();
 }
+/* «Presença da X (fugas e M.P.)», «M.P. e reparação da porta»: ao lado da preventiva, ligado por «e» ou vírgula, há uma avaria ou uma
+   reparação. O que foi feito «ao abrigo» da preventiva, e o que vem entre parênteses a explicá-la, é da própria preventiva. */
+function hasAiRepairToo(tokens,own,word){
+  if(own.some(i=>/^(?:abrigo|ambito)$/.test(word(i))))return false;
+  const parts=[[]];for(let i=own[0];i<=own.at(-1);i+=1){if(word(i)==='e'||word(i)==='mais'||/^[,.]$/.test(tokens[i].stop||''))parts.push([]);else if(own.includes(i))parts.at(-1).push(i);}
+  return parts.some(part=>part.length&&!part.some(i=>isAiPreventive(tokens,i))&&!part.some(i=>/^(?:sem|nao|nenhuma?|filtros?|oleos?|testes?|ensaios?|verific\w+|detec\w+)$/.test(word(i)))&&part.some(i=>{const k=word(i);return AI_V_FAULT.test(k)||/^(?:fugas?|ruidos?|barulhos?|entupimentos?|infiltrac(?:ao|oes))$/.test(k)||/^(?:repar|conser|arranj|substitu|troc|instal|desentup)/.test(k)&&(isAiVisitJob(k)||isAiVisitDone(k)||isAiVisitDoneWord(k));}));
+}
 /* O tipo de uma visita, só pelo que está escrito: ['preventiva'], ['corretiva'], os dois, ['visita'] (auditoria, inspeção, amostras)
    ou [] quando a linha só diz que a empresa esteve cá. Numa linha com várias empresas vale a parte que fala desta. */
 function readAiVisitTypes(tokens,a,b,named){
@@ -5359,9 +5464,10 @@ function readAiVisitTypes(tokens,a,b,named){
   }
   const own=[];for(let i=from;i<to;i+=1)if(word(i)&&!named(i))own.push(i);
   const types=[];if(own.some(i=>isAiPreventive(tokens,i)))types.push('preventiva');if(own.some(i=>/^corr?ec?tiv[oa]s?$/.test(word(i))))types.push('corretiva');
+  if(types.join()==='preventiva'&&hasAiRepairToo(tokens,own,word))types.push('corretiva');
   if(types.length)return types;
-  const checks=own.some(i=>AI_V_CHECK.test(word(i))||AI_V_SAMPLE.test(word(i)))||own.some(i=>/^(?:recolh\w+|colheitas?)$/.test(word(i)))&&own.some(i=>/^analises?$/.test(word(i)));
-  if(checks)return own.some(i=>{const k=word(i);return (isAiVisitJob(k)||isAiVisitDoneWord(k))&&!AI_V_CHECK.test(k)&&!/^(?:recolh\w+|colheitas?|analis\w+|ver|verific\w+|control[eo]|medic(?:ao|oes)|fez|fizeram|feit[oa]s?|realiz\w+|efetu\w+|execut\w+|conclu\w+|termin\w+|acab\w+|inici\w+|comec\w+|trabalh(?:ou|aram|os?))$/.test(k);})?['corretiva']:['visita'];
+  const checks=own.some(i=>AI_V_CHECK.test(word(i))||AI_V_SAMPLE.test(word(i))||AI_V_CALIBRATE.test(word(i)))||own.some(i=>AI_V_COLLECT.test(word(i)))&&own.some(i=>/^(?:analises?|aguas?)$/.test(word(i)));
+  if(checks)return own.some(i=>{const k=word(i);return (isAiVisitJob(k)||isAiVisitDoneWord(k))&&!AI_V_CHECK.test(k)&&!AI_V_CALIBRATE.test(k)&&!AI_V_COLLECT.test(k)&&!/^(?:analis\w+|ver|verific\w+|control[eo]|medic(?:ao|oes)|fez|fizeram|feit[oa]s?|realiz\w+|efetu\w+|execut\w+|conclu\w+|termin\w+|acab\w+|inici\w+|comec\w+|trabalh(?:ou|aram|os?))$/.test(k);})?['corretiva']:['visita'];
   return own.some(i=>{const k=word(i);return !(tokens[i].digits||AI_V_ARTICLE.test(k)||AI_V_ADVERB.test(k)||AI_V_PRESENCE.test(k)||AI_V_STAFF.test(k)||AI_V_COMPANY.test(k)||AI_V_CAME.test(k)||/^(?:e|local|empresa|instalacoes)$/.test(k));})?['corretiva']:[];
 }
 // Linhas de todos os registos, cada uma com as suas palavras. O Diário e o seu espelho contam uma só vez (getAiQuestionRows).
@@ -5475,7 +5581,7 @@ function readAiCompanyVisits(company,{period=null,extra=[],type=''}={}){
     const spans=findAiMentions(line.tokens,company,all);if(!spans.length)return;
     if(extra.length){const stems=new Set(line.tokens.filter(token=>!token.stop).map(token=>aiStem(token.key)));if(!extra.every(word=>stems.has(aiStem(word))||line.row.stems?.has(aiStem(word))))return;}
     const named=aiNamedIn(line,company,all);
-    const verdicts=spans.map(([a,b])=>line.tech?(/pendente|anomalia/i.test(line.row.status||'')?'duvida':'sim'):judgeAiVisit(line.tokens,a,b,named,!company.sure)),verdict=order.find(item=>verdicts.includes(item));
+    const verdicts=spans.map(([a,b])=>line.tech?(/pendente|anomalia/i.test(line.row.status||'')?'duvida':'sim'):judgeAiVisit(line.tokens,a,b,named,!company.sure||!!company.literal)),verdict=order.find(item=>verdicts.includes(item));
     const day=line.row.day||'',entry=days.get(day)||{day,sim:[],duvida:[],nao:[]},text=aiProofLine(line)||aiSentenceOf(line,spans[Math.max(0,verdicts.indexOf(verdict))][0]);days.set(day,entry);
     if(entry[verdict].some(item=>item.text===text))return;
     // O nome no campo do técnico: o trabalho está no texto do registo.
@@ -5511,7 +5617,7 @@ const aiVisitTag=types=>types?.length?` — ${types.map(type=>AI_V_TYPE_TAG[type
 // «Preventivas: 2 · Corretivas: 3 · Só visita: 1»: um dia com os dois tipos conta nos dois.
 const countAiVisits=(visits,type)=>visits.filter(item=>item.types.includes(type)).length;
 const aiVisitSplit=visits=>[`Preventivas: ${countAiVisits(visits,'preventiva')}`,`Corretivas: ${countAiVisits(visits,'corretiva')}`,...(countAiVisits(visits,'visita')?[`Só visita: ${countAiVisits(visits,'visita')}`]:[])].join(' · ');
-const aiVisitShort=visits=>visits.length&&visits.every(item=>item.types.join()==='visita')?'auditoria, inspeção ou amostras':[['preventiva','preventivas'],['corretiva','corretivas'],['visita','só visita']].map(([type,many])=>[countAiVisits(visits,type),type==='visita'?many:type,many]).filter(([count])=>count).map(([count,one,many])=>aiPlural(count,one,many)).join(', ').replace(/, ([^,]*)$/,' e $1');
+const aiVisitShort=visits=>visits.length&&visits.every(item=>item.types.join()==='visita')?'auditoria, inspeção, recolha ou calibração':[['preventiva','preventivas'],['corretiva','corretivas'],['visita','só visita']].map(([type,many])=>[countAiVisits(visits,type),type==='visita'?many:type,many]).filter(([count])=>count).map(([count,one,many])=>aiPlural(count,one,many)).join(', ').replace(/, ([^,]*)$/,' e $1');
 function aiVisitBoth(visits){const both=visits.filter(item=>item.types.length>1).length;return both?[`${both===1?'Um dia teve':`${both} dias tiveram`} preventiva e corretiva: conta nos dois tipos e uma só vez no total.`]:[];}
 // «preventivas», «corretivas», «man. prev.», «MP», «PMP» numa pergunta, também mal escritas → {preventiva,corretiva,words}
 function readAiAskedType(keys){
@@ -5538,7 +5644,7 @@ function readAiVisitQuestion(input,understood,previous){
   const {periods}=parseAiPeriods(key),period=periods[0]||null;
   const kind=typeAsked&&/\bquant[oa]s\b/.test(key)||/\bquant[oa]s vezes\b|\bnumero de (?:vezes|visitas)\b|\bquantas visitas\b/.test(key)?'count':work?'what':/\bprimeira (?:vez|visita)\b/.test(key)?'first':/\bultim[oa]s?\b|\bquando\b|\bha quanto tempo\b|\bdesde quando\b/.test(key)?'last':/\bnao\b|\bnunca\b/.test(key)&&!/\bou nao\b/.test(key)?'missing':/\bja\b|\besteve\b|\bveio\b|\bestiveram\b|\bvieram\b/.test(key)?'ever':'list';
   const companies=getAiCompanies();
-  const common=word=>AI_V_LOOSE.test(word)||AI_V_ARTICLE.test(word)||AI_MONTHS.some(month=>aiKey(month)===word)||Object.hasOwn(AI_SHORT_MONTHS,word)||/^\d/.test(word)||/^(?:vazia|geral|verbo)$/.test(getAiLexicon().get(word)?.role||'');
+  const common=word=>/^n[ºª°]s?$/.test(word)||AI_V_LOOSE.test(word)||AI_V_ARTICLE.test(word)||AI_MONTHS.some(month=>aiKey(month)===word)||Object.hasOwn(AI_SHORT_MONTHS,word)||/^\d/.test(word)||/^(?:vazia|geral|verbo)$/.test(getAiLexicon().get(word)?.role||'');
   const done=(company,used)=>{
     const rest=keys.filter((word,index)=>!used.has(index)&&!asked.words.has(index)&&!common(word)),extra=rest.filter(word=>getAiLexicon().get(word)?.role==='assunto'&&!getAiLexicon().get(word).plain);
     // «quando veio o gasóleo da X»: pergunta por uma entrega, não por uma visita.
@@ -6890,25 +6996,56 @@ $('lbClose').onclick=()=>{$('lightbox').classList.remove('open');$('lbImg').src=
 $('lightbox').onclick=(e)=>{if(e.target===$('lightbox')){$('lightbox').classList.remove('open');$('lbImg').src='';}};
 
 function normalizeSpaces(s){return s.replace(/\s+/g,' ');}
-function setupSpeech(){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){$('micStatus').textContent='Reconhecimento de voz não suportado.';$('micBtn').style.display='none';return;}
-  recognition=new SR();recognition.lang='pt-PT';recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
-  recognition.onresult=(event)=>{
-    interimText='';let finalChunk='';
-    for(let i=0;i<event.results.length;i++){const r=event.results[i];if(r.isFinal)finalChunk+=r[0].transcript+' ';else interimText+=r[0].transcript;}
-    if(finalChunk)baseText=normalizeSpaces(baseText+' '+finalChunk).replace(/^\s+/,'');
-    $('diaryText').value=normalizeSpaces(baseText+' '+interimText).replace(/^\s+/,'');
-    resizeDiaryTextarea($('diaryText'));
-    resetDiaryAssistant();touchDiaryDraft();
-    $('micStatus').textContent='🎤 A ouvir... fale agora';
-  };
-  recognition.onerror=(e)=>{if(e.error==='no-speech'||e.error==='aborted')return;$('micStatus').textContent='Erro: '+e.error;stopListening();};
-  recognition.onend=()=>{interimText='';if(isListening){try{recognition.start();}catch(e){}}};
+/* ── Caixas de texto: ditar, selecionar tudo, apagar tudo e anular ──
+   Usa-se na descrição do Diário e no relatório da folha 44. Uma só caixa ouve de cada vez. */
+const DICTATE='🎙️ Ditar',UNDO_MS=8000;
+let dictation=null;
+const joinDictated=(head,said)=>{const text=normalizeSpaces(said).trim();return !text?head:!head||/\s$/.test(head)?head+text:head+' '+text;};
+// closed: o que ainda chegar do microfone já não se escreve (a caixa foi gravada, apagada ou fechada).
+function stopDictation(closed=false){
+  const job=dictation;if(!job)return;
+  dictation=null;job.closed=closed;job.button.classList.remove('listening');job.button.textContent=DICTATE;job.status.textContent='';
+  try{job.rec.stop();}catch(error){}
 }
-function startListening(){const ta=$('diaryText');baseText=ta.value?normalizeSpaces(ta.value).replace(/\s+$/,''):'';interimText='';isListening=true;$('micBtn').classList.add('listening');$('micStatus').textContent='🎤 A ouvir... fale agora';try{recognition.start();}catch(e){}}
-function stopListening(){isListening=false;interimText='';$('diaryText').value=normalizeSpaces(baseText).trim();resizeDiaryTextarea($('diaryText'));resetDiaryAssistant();touchDiaryDraft();$('micBtn').classList.remove('listening');$('micStatus').textContent='';try{recognition.stop();}catch(e){}}
-$('micBtn').onclick=()=>{if(!recognition)return;isListening?stopListening():startListening();};
+function startDictation(box,button,status){
+  stopDictation();const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){status.textContent='O ditado não está disponível neste navegador. Podes usar o microfone do teclado.';return;}
+  if(aiActiveDictation){try{aiActiveDictation.rec.stop();}catch(error){}}
+  const rec=new SR(),job=dictation={rec,button,status,head:box.value,shown:box.value,closed:false};
+  rec.lang='pt-PT';rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=1;
+  rec.onresult=event=>{
+    if(job.closed||!box.isConnected||dictation!==job&&box.value!==job.shown)return;
+    if(box.value!==job.shown)job.head=box.value; // entretanto escreveu-se ou apagou-se à mão
+    box.value=job.shown=joinDictated(job.head,Array.from(event.results).map(result=>result[0].transcript).join(' '));
+    box.dispatchEvent(new Event('input',{bubbles:true}));box.scrollTop=box.scrollHeight;
+  };
+  rec.onerror=event=>{
+    if(event.error==='no-speech'||event.error==='aborted'||dictation!==job)return;
+    stopDictation();status.textContent=event.error==='network'?'Sem rede: o ditado precisa de ligação.':/not-allowed|service-not-allowed/.test(event.error)?'O microfone está bloqueado. Autoriza-o nas definições do navegador.':'O ditado falhou. Tenta outra vez.';
+  };
+  // O navegador pára em cada silêncio: continua a ouvir até a pessoa parar.
+  rec.onend=()=>{if(dictation!==job)return;job.head=job.shown=box.value;try{rec.start();}catch(error){stopDictation();}};
+  button.classList.add('listening');button.textContent='⏹ Parar';status.textContent='🎤 A ouvir… fala agora';
+  try{rec.start();}catch(error){stopDictation();status.textContent='O ditado falhou. Tenta outra vez.';}
+}
+// Devolve {node, refresh, forget, stop}: refresh depois de mudar o texto por código; forget quando a caixa passa a ser de outro texto.
+function addTextTools(box,micId=''){
+  const node=linkNode('div',''),row=linkNode('div','text-tools'),status=linkNode('div','text-status','',{role:'status'});
+  const mic=linkNode('button','tt-mic',DICTATE),all=linkNode('button','','Selecionar tudo'),clear=linkNode('button','','Apagar tudo'),undo=linkNode('button','tt-undo','↩ Anular');
+  let erased='',timer=null;
+  const refresh=()=>{all.hidden=clear.hidden=!box.value;},forget=()=>{clearTimeout(timer);erased='';undo.hidden=true;refresh();};
+  const change=text=>{box.value=text;box.dispatchEvent(new Event('input',{bubbles:true}));refresh();};
+  mic.onclick=()=>dictation?.button===mic?stopDictation():startDictation(box,mic,status);
+  all.onclick=()=>{box.focus();box.setSelectionRange(0,box.value.length);};
+  clear.onclick=()=>{if(dictation?.button===mic)stopDictation(true);erased=box.value;change('');undo.hidden=false;clearTimeout(timer);timer=setTimeout(forget,UNDO_MS);};
+  // O que se escreveu depois de apagar também não se perde.
+  undo.onclick=()=>{const text=box.value.trim()?erased+'\n'+box.value:erased;if(dictation?.button===mic)stopDictation(true);forget();change(text);};
+  box.addEventListener('input',refresh);
+  if(micId)mic.id=micId;
+  row.append(mic,all,clear,undo);node.append(row,status);forget();
+  return {node,refresh,forget,stop:()=>{if(dictation?.button===mic)stopDictation(true);}};
+}
+const diaryTextTools=addTextTools($('diaryText'),'micBtn');$('diaryTextTools').replaceWith(diaryTextTools.node);
 ['input','change','click'].forEach(type=>document.querySelector('.diary-form').addEventListener(type,touchDiaryDraft));
 $('diaryText').addEventListener('input',()=>resetDiaryAssistant());
 $('diaryFicha').addEventListener('change',()=>resetDiaryAssistant());
@@ -6993,7 +7130,7 @@ function initDiaryListener(session=activeAuthSession){
     // da ocorrência seja anterior a outros já existentes.
     diaryCache.sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
     const first=!diaryLoaded;diaryLoaded=true;refreshSyncStatus();
-    renderDiary();paintCalendar();
+    renderDiary();refreshFichaViews();renderSheetToday();
     document.getElementById('folhaImportar')?.refreshImport?.();
     syncDiaryEntriesToFichaHistory({notify:true});
     if(first&&outboxItems.some(isSheetItem))flushOutbox(); // as folhas 44 esperam por esta lista antes de seguir
@@ -7013,7 +7150,7 @@ let diarySaving=false;
 $('diarySave').onclick=async()=>{
   if(diarySaving)return;
   if(diaryPhotosBusy){showToast('Espera um momento: ainda estou a verificar a fotografia.','err');return;}
-  if(isListening)stopListening();
+  stopDictation(true);
   const text=$('diaryText').value.trim();
   if(!text){alert('Por favor escreva ou dite a descrição.');return;}
   if(!window.firebaseReady){alert('Ligação à base de dados ainda a carregar.');return;}
@@ -7034,112 +7171,183 @@ $('diarySave').onclick=async()=>{
 async function deleteDiary(id){
   if(!requireConnection('só dá para eliminar quando houver ligação.'))return;
   const ok=await askConfirm('Apagar este registo diário permanentemente?',{title:'Apagar registo'});
-  if(!ok)return;
+  if(ok)await removeDiaryRecord(id);
+}
+window.deleteDiary=deleteDiary;
+async function removeDiaryRecord(id){
   try{
     const{db,ref,remove}=window.fb;
     await remove(ref(db,'registos_diarios/'+id));
     diaryCache=diaryCache.filter(entry=>entry.id!==id);
-    renderDiary();
+    renderDiary();refreshFichaViews();renderSheetToday();showToast('Registo eliminado');
     syncDiaryEntriesToFichaHistory({notify:true});
   }
-  catch(err){alert('Erro ao eliminar.');}
+  catch(err){console.error(err);alert('Erro ao eliminar.');}
 }
-window.deleteDiary=deleteDiary;
 
-/* Edição de registo (permitida só nos primeiros 7 dias) */
-function startEditDiary(id){
+/* ── Editar um registo ── No Diário ou no histórico de uma ficha é sempre o mesmo registo e o mesmo formulário. */
+const editNoConnection='Sem rede: as alterações NÃO foram guardadas. O texto continua no ecrã.';
+function buildEditBox({text,date,kinds,kind,tech,ficha,fichas='',maxDate='',minDate='',ids='',onSave,onCancel}){
+  const box=linkNode('div','de-editbox'),name=field=>ids?{id:field+'-'+ids}:{};
+  const row=(...nodes)=>{const line=linkNode('div','de-editrow');line.append(...nodes);box.appendChild(line);};
+  const fields={text:linkNode('textarea','','',{...name('editText'),'aria-label':'Texto do registo'}),date:linkNode('input','','',{...name('editDate'),type:'date','aria-label':'Data do registo'})};
+  box.appendChild(fields.text);
+  if(maxDate)fields.date.max=maxDate;if(minDate)fields.date.min=minDate;
+  if(kinds){fields.kind=linkNode('select','','',{...name('editSev'),'aria-label':'Tipo de registo'});kinds.forEach(([value,label])=>{const option=linkNode('option','',label);option.value=value;fields.kind.appendChild(option);});}
+  row(fields.date,...(fields.kind?[fields.kind]:[]));
+  if(tech!==undefined){fields.tech=linkNode('input','','',{type:'text',maxlength:'60',placeholder:'Técnico (opcional)','aria-label':'Técnico'});row(fields.tech);}
+  if(fichas){fields.ficha=linkNode('select','','',{...name('editFicha'),'aria-label':'Ficha'});populateFichaSelect(fields.ficha);if(fichas==='obrigatoria')fields.ficha.options[0].remove();row(fields.ficha);}
+  const note=linkNode('div','de-editnote','',{role:'status'}),buttons=linkNode('div','de-editbtns'),save=linkNode('button','de-save','GUARDAR'),cancel=linkNode('button','de-cancel','Cancelar');
+  buttons.append(save,cancel);box.append(note,buttons);
+  const start={text:text||'',date:date||'',kind,tech:tech||'',ficha:ficha||''};
+  Object.entries(fields).forEach(([key,field])=>{field.value=start[key]??'';});
+  box.fields=fields;box.isDirty=()=>Object.entries(fields).some(([key,field])=>field.value!==(start[key]??''));
+  // Guardar: sem rede não se perde nada, e o botão volta a ficar disponível se o servidor recusar.
+  box.run=async work=>{
+    if(!serverConnected){note.textContent=note.dataset.text='Sem rede: as alterações ainda não foram guardadas. O texto fica aqui; toca em GUARDAR quando houver ligação.';alert(editNoConnection);return;}
+    note.textContent=note.dataset.text='';note.dataset.saving='1';save.disabled=true;save.textContent='A GUARDAR…';
+    try{await work();box.remove();renderDiary();refreshFichaViews();showToast('Alterações guardadas');}
+    catch(error){console.error(error);alert(error?.code==='DIARY_PHOTO_LIMIT'||error?.code==='PMP_LOCAL'?error.message:'Erro ao guardar as alterações. Verifique a ligação.');}
+    finally{delete note.dataset.saving;note.textContent=note.dataset.text||'';save.disabled=false;save.textContent='GUARDAR';}
+  };
+  save.addEventListener('click',()=>onSave(box));cancel.addEventListener('click',()=>{box.remove();onCancel();});
+  return box;
+}
+// O texto e os botões do cartão dão lugar ao formulário.
+function showEditBox(card,box){
+  card.querySelectorAll('.de-text,.de-actions,.ln,.le-actions').forEach(node=>{node.style.display='none';});
+  card.appendChild(box);
+}
+const diaryCardOf=id=>[...document.querySelectorAll('.diary-entry')].find(card=>card.dataset.id===String(id));
+const logCardOf=id=>[...$('logList').querySelectorAll('.logentry')].find(card=>card.dataset.entry===String(id));
+/* ficha: quando se edita a partir do histórico de uma ficha, é nela que o registo está. Sem ficha, é a edição no Diário. */
+function startEditDiary(id,ficha=''){
   const e=diaryCache.find(x=>x.id===id);
   if(!e)return;
   // confirma novamente o prazo (segurança)
-  const SETE_DIAS=7*24*60*60*1000;
-  if(!e.timestamp||(Date.now()-new Date(e.timestamp).getTime())>=SETE_DIAS){
-    alert('Este registo já não pode ser editado (mais de 7 dias).');
-    renderDiary();return;
-  }
-  const card=[...document.querySelectorAll('.diary-entry')].find(node=>node.dataset.id===String(id));
+  if(!canEditRecord(e)){alert(editLockedText);renderDiary();if(ficha)renderLogList();return;}
+  // Já estava a ser editado no outro lado: continua aqui, com o que lá está escrito, para não haver duas versões.
+  const opened=[...document.querySelectorAll('.de-editbox')].filter(box=>box.recordId===String(id)),other=opened.find(box=>box.isDirty());
+  if(opened.length){opened.forEach(box=>box.remove());renderDiary();if(modalFicha)renderLogList();}
+  const card=ficha?logCardOf(getDiaryMirrorId(id)):diaryCardOf(id);
   if(!card)return;
-  const textDiv=card.querySelector('.de-text');
-  const actions=card.querySelector('.de-actions');
-  // esconde texto e acções, mostra editor
-  textDiv.style.display='none';
-  actions.style.display='none';
-  const box=document.createElement('div');
-  box.className='de-editbox';
-  const editText=document.createElement('textarea'),dateRow=document.createElement('div'),editDate=document.createElement('input'),editSev=document.createElement('select'),fichaRow=document.createElement('div'),editFicha=document.createElement('select'),buttons=document.createElement('div'),editNote=document.createElement('div'),save=document.createElement('button'),cancel=document.createElement('button');
-  editText.id='editText-'+id;editDate.id='editDate-'+id;editFicha.id='editFicha-'+id;editSev.id='editSev-'+id;editDate.type='date';dateRow.className='de-editrow';fichaRow.className='de-editrow';editNote.className='de-editnote';editNote.setAttribute('role','status');buttons.className='de-editbtns';save.className='de-save';save.textContent='GUARDAR';cancel.className='de-cancel';cancel.textContent='Cancelar';
-  [['info','✅ Tarefa'],['aviso','👁️ Visita'],['urgente','🚨 Importante']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;editSev.appendChild(option);});
-  const emptyOption=document.createElement('option');emptyOption.value='';emptyOption.textContent='— Nenhum —';editFicha.appendChild(emptyOption);
-  dateRow.append(editDate,editSev);fichaRow.appendChild(editFicha);buttons.append(save,cancel);box.append(editText,dateRow,fichaRow,editNote,buttons);
-  save.addEventListener('click',()=>saveEditDiary(id,box));cancel.addEventListener('click',()=>cancelEditDiary(id));
-  card.appendChild(box);
-  populateFichaSelect(editFicha);
-  editText.value=e.text||'';
-  resizeDiaryTextarea(editText);
-  editDate.value=e.date||(e.timestamp?e.timestamp.slice(0,10):'');
-  editSev.value=e.severity||'info';
-  editFicha.value=e.fichaId||'';
-  editText.focus();
+  const box=buildEditBox({text:e.text,date:diaryDateOf(e),kinds:Object.entries(SEV_LABELS),kind:e.severity||'info',ficha:ficha||String(e.fichaId||''),fichas:'opcional',ids:ficha?'':id,
+    onSave:box=>saveEditDiary(id,box),onCancel:()=>{renderDiary();if(modalFicha)renderLogList();}});
+  box.recordId=String(id);box.ficha=ficha;
+  if(ficha)box.fields.ficha.options[0].textContent='— Nenhuma ficha —';
+  if(other)['text','date','kind'].forEach(key=>{box.fields[key].value=other.fields[key].value;});
+  showEditBox(card,box);resizeDiaryTextarea(box.fields.text);box.fields.text.focus();
 }
 window.startEditDiary=startEditDiary;
-
-async function saveEditDiary(id,box=null){
+/* Correções («Corrigir») da anomalia que muda de ficha: vão com ela, para não ficar nada para trás. Devolve os caminhos a gravar. */
+function correctionMoves(anomalyId,to){
+  const paths={};
+  Object.entries(LOGS).forEach(([ficha,list])=>{if(ficha!==String(to))(list||[]).forEach(entry=>{if(String(entry.resolvesAnomalyId||'')===String(anomalyId)&&entry.id){paths[`registos_fichas/${ficha}/${entry.id}`]=null;paths[`registos_fichas/${to}/${entry.id}`]=entry;}});});
+  return paths;
+}
+// Grava um registo do Diário já existente. Se mudou de ficha, leva as correções numa só escrita: ou muda tudo ou nada.
+async function updateDiaryRecord(record,changes,ficha=String(record.fichaId||'')){
+  const updated={...record,...changes,timestamp:record.timestamp,editedAt:new Date().toISOString()};
+  delete updated.id;delete updated.fichaId;delete updated.fichaNome;
+  if(ficha){updated.fichaId=ficha;updated.fichaNome=String(record.fichaId)===ficha?(record.fichaNome||CATALOG[ficha]):CATALOG[ficha];}
+  const moves=ficha&&ficha!==String(record.fichaId||'')?correctionMoves(getDiaryMirrorId(record.id),ficha):{};
+  if(!Object.keys(moves).length)return saveDiaryCanonical(updated,record.id);
+  if(updated.photos)updated.photos=validateDiaryPhotoSet(updated.photos);
+  const{db,ref,update}=window.fb;await update(ref(db),{['registos_diarios/'+record.id]:updated,...moves});
+}
+const subjectsOfFicha=(subjects,ficha)=>subjects.filter(subject=>subject.fichas.includes(ficha));
+// Troca (ou retira, se «to» for vazio) uma ficha nos assuntos que lhe estão ligados. Pára se alguma escolha não ficar guardada.
+async function relinkSubjects(subjects,from,to=''){
+  for(const subject of subjects)if(!await chooseLink(subject,[...subject.fichas.filter(id=>id!==from),...(to?[to]:[])]))throw localError('A ligação não ficou guardada. Tenta outra vez.');
+}
+async function saveEditDiary(id,box){
   const e=diaryCache.find(x=>x.id===id);
-  if(!e&&box){alert('Este registo já não está no servidor. Copia o texto antes de cancelar.');return;}
-  if(!e||!canEditAssistedEntry(e))return;
-  const form=box||document;
-  const newText=(form.querySelector('.de-editbox textarea')||$('editText-'+id)).value.trim();
+  if(!e){alert('Este registo já não está no servidor. Copia o texto antes de cancelar.');return;}
+  if(!canEditRecord(e)){alert(editLockedText);return;}
+  const {text,date,kind,ficha}=box.fields,newText=text.value.trim(),from=box.ficha,manual=String(e.fichaId||''),chosen=ficha.value;
   if(!newText){alert('A descrição não pode ficar vazia.');return;}
-  const newDate=(form.querySelector('.de-editbox input[type="date"]')||$('editDate-'+id)).value;
-  const newSev=(form.querySelector('.de-editbox select')||$('editSev-'+id)).value;
-  const fichaSelect=form.querySelectorAll('.de-editbox select')[1]||$('editFicha-'+id);
-  const newFichaId=fichaSelect&&fichaSelect.value?fichaSelect.value:'';
-  const note=form.querySelector('.de-editnote'),saveButton=form.querySelector('.de-save');
-  if(!serverConnected){
-    if(note)note.textContent=note.dataset.text='Sem rede: as alterações ainda não foram guardadas. O texto fica aqui; toca em GUARDAR quando houver ligação.';
-    alert('Sem rede: as alterações NÃO foram guardadas. O texto continua no ecrã.');return;
-  }
-  if(note){note.textContent=note.dataset.text='';note.dataset.saving='1';}
-  if(saveButton){saveButton.disabled=true;saveButton.textContent='A GUARDAR…';}
-  try{
-    const updated={
-      ...e,
-      text:newText,
-      severity:newSev,
-      date:newDate,
-      timestamp:e.timestamp,        // mantém a data/hora original de registo
-      editedAt:new Date().toISOString()  // marca quando foi editado
-    };
-    delete updated.id;
-    delete updated.fichaId;
-    delete updated.fichaNome;
-    if(newFichaId){
-      updated.fichaId=newFichaId;
-      updated.fichaNome=String(e.fichaId)===newFichaId?(e.fichaNome||CATALOG[newFichaId]):CATALOG[newFichaId];
+  if(!date.value){alert('Escolhe a data do registo.');return;}
+  await box.run(async()=>{
+    let target=chosen;
+    if(from){
+      const subjects=readLinkSubjects(newText),mine=subjectsOfFicha(subjects,from);
+      if(!manual){
+        // Está nesta ficha pelo que o texto diz. Com vários assuntos, só muda o desta ficha; com um só, fica a ficha escolhida.
+        if(subjects.length>1)target='';else if(chosen===from&&mine.length)target='';
+        if(chosen!==from&&(subjects.length>1||!chosen))await relinkSubjects(mine,from,chosen);
+      }else if(!chosen)await relinkSubjects(mine,from); // retirada: o texto não a pode voltar a ligar
     }
-    if(Array.isArray(e.photos)&&e.photos.length)updated.photos=e.photos; // preserva fotos
-    if(e.structuredData)updated.structuredData=e.structuredData; // preserva dados estruturados assistidos
-    await saveDiaryCanonical(updated,id);
-    closeDiaryEdit(id);renderDiary();
-    showToast('Alterações guardadas');
-  }catch(err){console.error(err);alert(err?.code==='DIARY_PHOTO_LIMIT'?err.message:'Erro ao guardar as alterações. Verifique a ligação.');}
-  finally{if(note){delete note.dataset.saving;note.textContent=note.dataset.text||'';}if(saveButton){saveButton.disabled=false;saveButton.textContent='GUARDAR';}}
+    await updateDiaryRecord(e,{text:newText,severity:kind.value,date:date.value},target);
+  });
 }
-window.saveEditDiary=saveEditDiary;
 
-const diaryCardOf=id=>[...document.querySelectorAll('.diary-entry')].find(card=>card.dataset.id===String(id));
-function closeDiaryEdit(id){diaryCardOf(id)?.querySelector('.de-editbox')?.remove();}
-function cancelEditDiary(id){
-  closeDiaryEdit(id);
-  renderDiary();
+/* Registos escritos diretamente numa ficha. */
+const logEntryOf=(ficha,id)=>(LOGS[ficha]||[]).find(entry=>String(entry.id)===String(id));
+async function saveLogEntry(from,entry,changes,to=from){
+  const {db,ref,set,update}=window.fb,updated=Object.fromEntries(Object.entries({...entry,...changes}).filter(([,value])=>value!==undefined));
+  if(to===from)return set(ref(db,`registos_fichas/${from}/${entry.id}`),updated);
+  await update(ref(db),{[`registos_fichas/${from}/${entry.id}`]:null,[`registos_fichas/${to}/${entry.id}`]:updated,...correctionMoves(entry.id,to)});
 }
-window.cancelEditDiary=cancelEditDiary;
+function startEditLog(ficha,id){
+  const entry=logEntryOf(ficha,id),card=logCardOf(id);if(!entry||!card)return;
+  if(!canEditRecord(entry)){alert(editLockedText);renderLogList();return;}
+  // Uma correção pertence à sua anomalia: muda-se o texto e a data, nunca o estado nem a ficha.
+  const correction=!!entry.resolvesAnomalyId,fixed=correction&&getFichaScopedEntries(ficha).find(other=>String(other.id)===String(entry.resolvesAnomalyId));
+  const box=buildEditBox({text:entry.note,date:entry.date,...(correction?{maxDate:toISODate(new Date()),minDate:fixed?.date||''}:{kinds:['Concluído','Pendente','Anomalia'].map(value=>[value,value]),kind:safeLogStatus(entry.status),tech:entry.tech||'',ficha,fichas:'obrigatoria'}),
+    onSave:box=>saveEditLog(ficha,id,box),onCancel:renderLogList});
+  showEditBox(card,box);resizeDiaryTextarea(box.fields.text);box.fields.text.focus();
+}
+async function saveEditLog(ficha,id,box){
+  const entry=logEntryOf(ficha,id),{text,date,kind,tech,ficha:select}=box.fields;
+  if(!entry){alert('Este registo já não está no servidor. Copia o texto antes de cancelar.');return;}
+  if(!canEditRecord(entry)){alert(editLockedText);return;}
+  if(!date.value){alert('Escolhe a data do registo.');return;}
+  if(!date.checkValidity()){alert('Uma correção não pode ter data anterior à anomalia nem futura.');return;}
+  await box.run(()=>saveLogEntry(ficha,entry,{note:text.value.trim(),date:date.value,week:isoWeek(new Date(date.value+'T12:00:00')),...(kind?{status:kind.value}:{}),...(tech?{tech:tech.value.trim()}:{})},select?.value||ficha));
+}
+
+/* ── Trocar só a ficha, mesmo depois do prazo ── */
+async function changeRecordFicha(record,entry,from,to){
+  const manual=!!record&&String(record.fichaId||'')===from&&!entry.__inferred;
+  if((!record||manual)&&!requireConnection('só dá para trocar a ficha quando houver ligação.'))return;
+  try{
+    if(!record)await saveLogEntry(from,entry,{},to);
+    else{
+      const mine=subjectsOfFicha(manual?readLinkSubjects(record.text||''):getRecordLinks(record),from);
+      if(!manual||!to)await relinkSubjects(mine,from,to);
+      if(manual)await updateDiaryRecord(record,{},to);
+    }
+    renderDiary();refreshFichaViews();showToast(to?`Passou para a ficha ${to}`:`Retirado da ficha ${from}`);
+  }catch(error){console.error(error);alert(error?.code==='PMP_LOCAL'?error.message:'Não foi possível trocar a ficha. Verifique a ligação.');}
+}
+
+/* ── Eliminar a partir de uma ficha ── */
+async function deleteLogEntry(ficha,entry){
+  if(!requireConnection('só dá para eliminar quando houver ligação.'))return;
+  if(!await askConfirm(`Apagar o registo de ${entry.date?fmtDate(entry.date):'sem data'}?`,{title:'Apagar registo'}))return;
+  try{await deleteLog(ficha,entry.id);showToast('Registo eliminado');}
+  catch(error){console.error(error);alert('Erro ao eliminar. Verifique a ligação.');}
+}
+async function deleteFromFicha(record,ficha,entry){
+  const day=diaryDateOf(record)?fmtDate(diaryDateOf(record)):'sem data',sheet=isSheetRecord(record);
+  const links=entry.__inferred?getRecordLinks(record):readLinkSubjects(record.text||''),others=entry.__inferred?links.some(subject=>subject.fichas.length!==1||subject.fichas[0]!==ficha):links.length>1;
+  if(sheet&&ficha==='44'||!sheet&&!others){
+    const text=sheet?`Apagar a folha 44 de ${day}? Apaga o registo inteiro: todos os valores e o relatório, também nas outras fichas.`:`Apagar o registo de ${day}? É o mesmo registo do Diário: desaparece dos dois lados.`;
+    if(requireConnection('só dá para eliminar quando houver ligação.')&&await askConfirm(text,{title:sheet?'Apagar a folha':'Apagar registo'}))await removeDiaryRecord(record.id);
+    return;
+  }
+  const choice=await askChoice(`${sheet?`Este assunto vem da folha 44 de ${day}. Eliminar apaga a folha inteira: todos os valores e o relatório.`:`O registo de ${day} tem outros assuntos. Eliminar apaga o registo inteiro, também no Diário e nas outras fichas.`} «Retirar só desta ficha» não apaga nada: deixa só de aparecer aqui${entry.__inferred?', e os textos parecidos também':''}.`,
+    {title:'Eliminar ou retirar?',ok:'Retirar só desta ficha',extra:sheet?'Apagar a folha inteira':'Apagar o registo inteiro'});
+  if(choice==='ok')await changeRecordFicha(record,entry,ficha,'');
+  else if(choice==='extra'&&requireConnection('só dá para eliminar quando houver ligação.'))await removeDiaryRecord(record.id);
+}
 
 /* ── As ligações no ecrã ── */
 function linkName(ficha){return `${ficha} — ${CATALOG[ficha]}`;}
 function linkNode(tag,className,text,attributes={}){const node=document.createElement(tag);node.className=className;if(text)node.textContent=text;Object.entries(attributes).forEach(([name,value])=>node.setAttribute(name,value));if(tag==='button')node.type='button';return node;}
 async function chooseLink(subject,fichas){
-  try{await saveLinkCorrection(subject,[...new Set(fichas)]);}
-  catch(error){console.error(error);showToast(error?.code==='PMP_LOCAL'?'A ligação não ficou guardada: não há espaço neste telemóvel nem ligação ao servidor.':'Não foi possível guardar a ligação.','err');}
+  try{await saveLinkCorrection(subject,[...new Set(fichas)]);return true;}
+  catch(error){console.error(error);showToast(error?.code==='PMP_LOCAL'?'A ligação não ficou guardada: não há espaço neste telemóvel nem ligação ao servidor.':'Não foi possível guardar a ligação.','err');return false;}
 }
 // Um assunto e a sua ficha: trocar, retirar ou, se houver dúvida, escolher. Nunca impede de gravar.
 function buildLinkItem(subject,showText){
@@ -7161,16 +7369,21 @@ function buildLinkItem(subject,showText){
   item.appendChild(chips);return item;
 }
 function openLinkPicker(subject,current){
+  openFichaPicker({title:'Ficha deste assunto',label:'Escolher a ficha deste assunto',quote:subject.text,current,save:'Ligar a esta ficha',none:current||subject.opts.length?(subject.fichas.length>1?'Retirar esta ficha':'Sem ficha'):'',
+    onPick:chosen=>chooseLink(subject,[...subject.fichas.filter(id=>id!==current),...(chosen?[chosen]:[])])});
+}
+// Janela para escolher uma ficha. none: texto do botão que a retira; onPick recebe a ficha escolhida, ou '' para retirar.
+function openFichaPicker({title,label,quote,current,save:saveText,none,onPick}){
   document.getElementById('linkPicker')?.remove();
-  const overlay=linkNode('div','confirm-overlay open','',{id:'linkPicker',role:'dialog','aria-modal':'true','aria-label':'Escolher a ficha deste assunto'}),box=linkNode('div','confirm-box'),select=linkNode('select','link-select','',{'aria-label':'Ficha'}),buttons=linkNode('div','cbtns stack');
+  const overlay=linkNode('div','confirm-overlay open','',{id:'linkPicker',role:'dialog','aria-modal':'true','aria-label':label}),box=linkNode('div','confirm-box'),select=linkNode('select','link-select','',{'aria-label':'Ficha'}),buttons=linkNode('div','cbtns stack');
   const close=()=>{overlay.remove();document.removeEventListener('keydown',onKey);},onKey=event=>{if(event.key==='Escape')close();};
   const act=(text,className,run)=>{const button=linkNode('button',className,text);button.onclick=()=>{if(run()!==false)close();};buttons.appendChild(button);return button;};
   populateFichaSelect(select);select.options[0].textContent='— Escolhe a ficha —';select.value=current;
   act('Cancelar','cancel',()=>true);
-  if(current||subject.opts.length)act(subject.fichas.length>1?'Retirar esta ficha':'Sem ficha','cancel',()=>{chooseLink(subject,subject.fichas.filter(id=>id!==current));});
-  const save=act('Ligar a esta ficha','ok warn',()=>{if(!select.value)return false;if(select.value!==current)chooseLink(subject,[...subject.fichas.filter(id=>id!==current),select.value]);});
+  if(none)act(none,'cancel',()=>{onPick('');});
+  const save=act(saveText,'ok warn',()=>{if(!select.value)return false;if(select.value!==current)onPick(select.value);});
   const refresh=()=>{save.disabled=!select.value;};select.onchange=refresh;refresh();
-  box.append(linkNode('div','ct','Ficha deste assunto'),linkNode('div','cm link-quote',`«${subject.text}»`),select,buttons);overlay.appendChild(box);
+  box.append(linkNode('div','ct',title),linkNode('div','cm link-quote',`«${quote}»`),select,buttons);overlay.appendChild(box);
   overlay.onclick=event=>{if(event.target===overlay)close();};document.addEventListener('keydown',onKey);
   document.body.appendChild(overlay);select.focus();
 }
@@ -7261,8 +7474,7 @@ function renderDiary(){
   edits.reverse().forEach(({box,card,focused})=>{
     let target=[...list.querySelectorAll('.diary-entry')].find(node=>node.dataset.id===card.dataset.id);
     if(!target){list.prepend(card);target=card;}
-    target.querySelector('.de-text').style.display='none';target.querySelector('.de-actions').style.display='none';
-    target.appendChild(box);focused?.focus({preventScroll:true});
+    showEditBox(target,box);focused?.focus({preventScroll:true});
   });
 }
 function renderDiaryEntries(list){
@@ -7299,13 +7511,10 @@ function renderDiaryEntries(list){
 
   const visible=filtered.slice(0,diaryVisibleCount);
 
-  const now=Date.now();
-  const SETE_DIAS=7*24*60*60*1000;
-
   list.replaceChildren();
   const fragment=document.createDocumentFragment();
   visible.forEach((e,i)=>{
-    const severity=safeDiarySeverity(e.severity),id=String(e.id||''),editavel=e.timestamp&&(now-new Date(e.timestamp).getTime())<SETE_DIAS;
+    const severity=safeDiarySeverity(e.severity),id=String(e.id||''),editavel=canEditRecord(e);
     const card=document.createElement('div'),top=document.createElement('div'),meta=document.createElement('div'),date=document.createElement('span'),badge=document.createElement('span'),text=document.createElement('div'),actions=document.createElement('div');
     card.className='diary-entry '+severity;card.dataset.id=id;card.style.animationDelay=(i*22)+'ms';top.className='de-top';meta.className='de-meta';date.className='date';date.textContent=e.date?fmtDate(e.date):fmtDiaryDate(e.timestamp);badge.className='de-badge '+severity;badge.textContent=SEV_LABELS[severity];meta.appendChild(date);
     if(e.date&&e.timestamp&&e.date!==e.timestamp.slice(0,10)){const registered=document.createElement('span');registered.className='reg-ts';registered.textContent=' · registado em '+fmtDiaryDate(e.timestamp);meta.appendChild(registered);}
@@ -7318,9 +7527,11 @@ function renderDiaryEntries(list){
     if(e.editedAt){const edited=document.createElement('div');edited.className='de-edited';edited.textContent='editado em '+fmtDiaryDate(e.editedAt);card.appendChild(edited);}
     actions.className='de-actions';
     if(editavel){const edit=document.createElement('button');edit.className='de-edit';edit.textContent='✏️ Editar';edit.addEventListener('click',()=>startEditDiary(id));actions.appendChild(edit);}
-    if(e.structuredData&&editavel&&String(e.fichaId)==='44'){const assisted=document.createElement('button');assisted.className='de-edit';assisted.textContent='📝 Dados da folha';assisted.addEventListener('click',()=>openAssistedRoutineForm(String(e.fichaId),e));actions.appendChild(assisted);}
+    if(isSheetRecord(e)&&editavel){const assisted=document.createElement('button');assisted.className='de-edit';assisted.textContent='📝 Dados da folha';assisted.addEventListener('click',()=>openAssistedRoutineForm(String(e.fichaId),e));actions.appendChild(assisted);}
+    // Depois do prazo, a ficha escolhida à mão ainda se pode trocar. As ligações do texto trocam-se nos próprios assuntos.
+    if(!editavel&&e.fichaId&&!isSheetRecord(e)){const change=document.createElement('button');change.className='de-edit';change.textContent='📋 Trocar ficha';change.addEventListener('click',()=>openFichaPicker({title:'Trocar a ficha deste registo',label:'Trocar a ficha deste registo',quote:e.text||'',current:String(e.fichaId),save:'Passar para esta ficha',none:'Sem ficha escolhida',onPick:chosen=>changeRecordFicha(e,{},String(e.fichaId),chosen)}));actions.appendChild(change);}
     const remove=document.createElement('button');remove.className='de-del';remove.textContent='🗑 Eliminar';remove.addEventListener('click',()=>deleteDiary(id));actions.appendChild(remove);
-    if(!editavel){const locked=document.createElement('span');locked.className='de-locked';locked.textContent='🔒 Bloqueado (>7 dias)';actions.appendChild(locked);}
+    if(!editavel){const locked=document.createElement('span');locked.className='de-locked';locked.textContent=`🔒 Bloqueado (mais de ${EDIT_LIMIT})`;actions.appendChild(locked);}
     card.appendChild(actions);fragment.appendChild(card);
   });
   list.appendChild(fragment);
@@ -7471,7 +7682,7 @@ function populateFichaSelect(sel){
   populateFichaSelect(document.getElementById('diaryFicha'));
 })();
 
-buildCalendar();selectWeek(week,false);setupSpeech();
+buildCalendar();selectWeek(week,false);renderSheetToday();
 // Os listeners do Firebase (fichas + registos diários) NÃO arrancam aqui — só após login (ver initAuthGate)
 </script>
 <script>

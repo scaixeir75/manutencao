@@ -119,7 +119,7 @@ const count=(n,one,many)=>`${n} ${n===1?one:many}`;
 const STATES={pronta:'Pronta',avisos:'Com avisos',igual:'Já existe, igual',diferente:'Já existe, diferente',gravada:'Gravada',atualizada:'Atualizada',falhou:'Falhou'};
 /* records(): registos do servidor. online(): há ligação e a lista já chegou? fresh(): espera pela lista atualizada.
    create(entrada): cria só se a data ainda estiver livre. openForm(opções): o ecrã da folha 44, com a folha do ficheiro. */
-export function openSheetImport({today,fichaName,records,canEdit,waiting,online,fresh,create,openForm,confirm,notify}){
+export function openSheetImport({today,fichaName,records,canEdit,editLimit='',waiting,online,fresh,create,openForm,confirm,notify}){
  document.getElementById('folhaImportar')?.closeImport?.();
  const modal=node('div','confirm-overlay open folha','',{id:'folhaImportar',role:'dialog','aria-modal':'true','aria-label':'Importar folhas 44'}),box=node('div','confirm-box folha-box');
  const file=node('input','','',{type:'file',accept:'.json,application/json,text/plain,application/octet-stream','data-import-file':'','aria-label':'Ficheiro de folhas'});file.hidden=true;
@@ -135,7 +135,7 @@ export function openSheetImport({today,fichaName,records,canEdit,waiting,online,
   if(sheet.failure)return sheet.failure;
   if(isDone(sheet))return sheet.savedOn&&sheet.savedOn!==sheet.date?`Gravada com a data ${pt(sheet.savedOn)}.`:'';
   if(state.state==='diferente'){
-   if(state.locked)return 'O registo já passou o prazo de 7 dias e não pode ser alterado.';
+   if(state.locked)return `O registo já passou o prazo${editLimit&&` de ${editLimit}`} e não pode ser alterado.`;
    if(state.several>1)return `Há ${state.several} folhas gravadas nesta data. Toca para escolher.`;
    return state.changes.map(c=>`${c.label}: ${c.from.replaceAll('\n',' / ')} → ${c.to.replaceAll('\n',' / ')}`).join(' · ');
   }

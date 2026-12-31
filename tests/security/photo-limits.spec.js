@@ -41,6 +41,6 @@ test('P06: falha de uma foto preserva texto e a foto válida; edição rejeita c
  await open(page);await page.locator('#diaryText').fill('Texto não perdido');await page.evaluate(async bytes=>{const binary=Uint8Array.from(atob(bytes),c=>c.charCodeAt(0));await handlePhotoFiles([new File(['not image'],'bad.txt',{type:'text/plain'}),new File([binary],'ok.png',{type:'image/png'})],$('photoAddBtn'));},png.toString('base64'));
  await expect(page.locator('#photoThumbs .photo-thumb')).toHaveCount(1);await expect(page.locator('#diaryText')).toHaveValue('Texto não perdido');
  const dialogs=[];page.on('dialog',async dialog=>{dialogs.push(dialog.message());await dialog.accept();});
- const edit=await page.evaluate(async()=>{const large='data:image/jpeg;base64,'+'a'.repeat(1024*1024+1);diaryCache=[{id:'legacy',text:'Existente',severity:'info',date:'2026-09-22',timestamp:new Date().toISOString(),photos:[large]}];renderDiary();startEditDiary('legacy');await saveEditDiary('legacy');return {writes:writes.length};});
+ const edit=await page.evaluate(async()=>{const large='data:image/jpeg;base64,'+'a'.repeat(1024*1024+1);diaryCache=[{id:'legacy',text:'Existente',severity:'info',date:'2026-09-22',timestamp:new Date().toISOString(),photos:[large]}];renderDiary();startEditDiary('legacy');document.querySelector('.de-save').click();await new Promise(done=>setTimeout(done,300));return {writes:writes.length};});
  expect(edit).toEqual({writes:0});expect(dialogs).toContain('Uma fotografia continua demasiado grande após o processamento.');
 });

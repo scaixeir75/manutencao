@@ -21,7 +21,7 @@ const firebase = `
 `;
 
 async function open(page) {
-  // Relógio fixo: a app só deixa editar um registo durante 7 dias e o deste teste é de 22/09/2026.
+  // Relógio fixo: a app só deixa editar um registo durante 1 mês e o deste teste é de 22/09/2026.
   await page.clock.setFixedTime(new Date('2026-09-23T10:00:00'));
   await page.route('**/*', route => {
     const url = new URL(route.request().url());

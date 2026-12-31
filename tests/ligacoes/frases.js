@@ -1,6 +1,15 @@
 // Frases inventadas. Para cada uma, o que se espera por assunto:
 // '29' liga à ficha 29; '29+47' liga às duas; '?20,21' pergunta entre essas; '-' fica sem ficha.
 module.exports={
+  // DIARIO-FACIL-001: acertos pedidos pelo titular.
+  acertos:[
+    ['Troca da pega da panela da sopa','20'],['Panela da sopa a verter','20'],['Lâmina nova no robot de cozinha','20'],['Robô de cozinha parado','20'],['Micro-ondas da copa avariado','20'],['Reparação da batedeira','20'],['Torradeira queimada','20'],['Arca congeladora com gelo','20'],['Limpeza da fritadeira e do grelhador','20'],['Varinha mágica partida','20'],
+    ['Limpeza da fossa','4'],['Fossa séptica cheia','4'],['Esgoto entupido na garagem','4'],['Caixa de esgoto do pátio','4'],['Esgoto do duche entupido','29'],['Bomba da fossa parada','?1,4'],
+    ['Troca de 3 botijas na rampa direita','13'],['Rampa de botijas com fuga','13'],['Concentrador de O2 do quarto 4','13'],['Concentrador novo','13'],['Botija de gás do fogareiro vazia','?13,20'],['Rampa da entrada partida','-'],['Vácuo com ruído','?13'],
+    ['Bip da chamada de enfermeira sem bateria','14'],['Entrega do bip da chamada de enfermagem','14'],['Bip avariado','?14'],['Fissura no muro do terraço','17'],['Reparação do muro terraço do 3º piso','17'],['Pintura do muro da rua','-'],
+    ['Fechadura BM12','-'],['Subst. de fechadura BM 7','-'],['Chave BM nº 21 partida','-'],['Fechadura BM-9 encravada','-'],['Fechadura da porta BM','47'],['Fechadura do gabinete 12','47'],
+    ['Reparação de tomada no Q8','?41'],['Tomada elétrica solta','?41'],['Tomada de água do pátio','-'],['Troca de tomada e lâmpada','?41|28'],['Ventilador avariado','?29,23'],['Ventilador do WC avariado','29']
+  ],
   // VISITAS-TIPO-001: as regras que o titular reviu.
   revistas:[
     ['Fechadura do cacifo 12 trocada','-'],['Subst. de fechadura de cacifo nº 8','-'],['Porta do cacifo empenada','-'],['Chave do cacifo partida','-'],['Cacifo 4 - fechadura encravada','-'],['Cacifos novos no vestiário','-'],['Reparação da porta do vestiário','47'],['Fechadura da porta do gabinete','47'],

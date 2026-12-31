@@ -90,7 +90,7 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
   test('histórico e relatório de cada ficha: só o assunto dela, com a data e a origem, uma vez',async()=>{
     await abrirFicha('29');const linhas=page.locator('#logList .logentry');
     await expect(linhas).toHaveCount(2);await expect(linhas.nth(0)).toContainText('05/11/2026');await expect(linhas.nth(0).locator('.lt')).toHaveText('da folha diária');await expect(linhas.nth(0).locator('.ln')).toHaveText('Desentupimento do lavatório');
-    await expect(linhas.nth(1).locator('.lt')).toHaveText('do diário');await expect(linhas.nth(1).locator('.ln')).toHaveText('Reparação da torneira do hall.');await expect(linhas.locator('.del')).toHaveCount(0);await expect(page.locator('#logList .resolve-anomaly')).toHaveCount(0);
+    await expect(linhas.nth(1).locator('.lt')).toHaveText('do diário');await expect(linhas.nth(1).locator('.ln')).toHaveText('Reparação da torneira do hall.');await expect(linhas.locator('.del')).toHaveText(['🗑 Eliminar','🗑 Eliminar']);await expect(page.locator('#logList .resolve-anomaly')).toHaveCount(0);
     await tocar(page.locator('#mClose'));
     // «Importante» só é anomalia no assunto da avaria; a lâmpada do mesmo registo não.
     await abrirFicha('28');await expect(page.locator('#logList .ln')).toHaveText(['Troca de lâmpada no hall.','Troca de lâmpada no WC do piso 1.']);await expect(page.locator('#logList .status')).toHaveText(['CONCLUÍDO','CONCLUÍDO']);await tocar(page.locator('#mClose'));

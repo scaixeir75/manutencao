@@ -38,7 +38,7 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
 
   test('«Folha 44: fotografar ou preencher» continua a abrir a folha e a gravar',async()=>{
     await abrirPainel();await tocar(botao('Folha 44: fotografar ou preencher'));const formulario=page.locator('#assistedRoutineModal');await expect(formulario).toBeVisible();await expect(page.locator('.folha-foto')).toHaveCount(1);await expect(page.locator('#folhaImportar')).toHaveCount(0);
-    await tocar(page.locator('[data-assisted-action="date"]'));await page.locator('[data-assisted="ph"]').fill('7,4');await tocar(botao('Confirmar e gravar'));await expect(formulario).toHaveCount(0);
+    await tocar(page.locator('[data-assisted-action="date"]'));await page.locator('[data-assisted="ph"]').fill('7,4');await tocar(botao('Confirmar e gravar'));await tocar(botao('Gravar assim'));await expect(formulario).toHaveCount(0);
     await expect.poll(()=>servidor.diario.filter(r=>r.fichaId==='44').map(r=>r.date)).toEqual(['2026-12-22']);
   });
 });

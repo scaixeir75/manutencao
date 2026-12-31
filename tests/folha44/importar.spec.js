@@ -1,6 +1,6 @@
 // IMPORTAR-EMPRESAS-001 — ecrã «Importar folhas» com servidor simulado. Folhas inventadas; nunca se contacta o site nem o Firebase.
 const {test,expect}=require('@playwright/test');
-const {Servidor,preparar,abrirApp}=require('../sem-rede/servidor-simulado');
+const {Servidor,preparar,abrirApp,confirmarFolha}=require('../sem-rede/servidor-simulado');
 test.use({channel:process.env.PMP_PLAYWRIGHT_CHANNEL||(process.platform==='win32'?'msedge':undefined),trace:'off',serviceWorkers:'block',viewport:{width:390,height:844},locale:'pt-PT',timezoneId:'Europe/Lisbon'});
 test.setTimeout(45000);
 const HOJE='2026-12-22',AGORA=new Date(HOJE+'T10:00:00');
@@ -43,8 +43,8 @@ test('folha com avisos: só se grava aberta e confirmada; tudo se pode corrigir'
   await iniciar(context);await abrir(folha('2026-12-02',{agua:'500'},{avisos:['Confirmar o pH'],marcas:{gerador:'NOK',_duvida:['gerador']}}));
   await expect(acao('save-all')).toBeHidden();await item('2026-12-02').click();await expect(page.locator('[data-assisted-notices]')).toContainText('Confirmar o pH');await expect(page.locator('.folha-foto')).toHaveCount(0);
   await expect(campo('date')).toHaveValue('2026-12-02');await expect(campo('water')).toHaveValue('500');await expect(campo('generator')).toHaveValue('3/4');await expect(campo('racksStatus').locator('option:checked')).toHaveText('Sem marca');await expect(campo('reportItems')).toHaveValue('Ronda feita');
-  await botao('confirm').click();await expect(page.locator('[data-assisted-error]')).toContainText('Falta confirmar 1 valor');expect(servidor.diario).toEqual([]);
-  await page.locator('[data-seen="gerador"]').click();await campo('ph').fill('7,6');await campo('reportItems').fill('Ronda feita\nFiltro limpo');await botao('confirm').click();await expect(formulario()).toHaveCount(0);await estado('2026-12-02','Gravada');
+  await confirmarFolha(page);await expect(page.locator('[data-assisted-error]')).toContainText('Falta confirmar 1 valor');expect(servidor.diario).toEqual([]);
+  await page.locator('[data-seen="gerador"]').click();await campo('ph').fill('7,6');await campo('reportItems').fill('Ronda feita\nFiltro limpo');await confirmarFolha(page);await expect(formulario()).toHaveCount(0);await estado('2026-12-02','Gravada');
   const [r]=servidor.diario;expect(valor(r,'water','ph','ph')).toBe(7.6);expect(r.structuredData.reportItems).toEqual(['Ronda feita','Filtro limpo']);expect(r.structuredData.checks.find(c=>c.section==='generator').status).toBe('NOK');expect(JSON.stringify(r)).not.toContain('Confirmar o pH');
 });
 
@@ -57,14 +57,14 @@ test('já existe e é diferente: mostra antigo → novo, o vazio não apaga e s�
   const antes=gravada('2026-12-04',7.4);antes.structuredData.measurements.push(med('counters','water','counter',900,{unit:'m3'}));await iniciar(context,{outra:antes});
   await abrir(folha('2026-12-04',{},{relatorio:['Filtro limpo']}));await item('2026-12-04').click();
   await expect(page.locator('[data-assisted-changes]')).toContainText('pH: 7,4 → 7,2');await expect(page.locator('[data-assisted-target]')).toContainText('fica o que já estava gravado: Água, linhas do relatório');expect(valor(servidor.diario[0],'water','ph','ph')).toBe(7.4);
-  await botao('confirm').click();await expect(formulario()).toHaveCount(0);await estado('2026-12-04','Atualizada');
+  await confirmarFolha(page);await expect(formulario()).toHaveCount(0);await estado('2026-12-04','Atualizada');
   expect(servidor.diario).toHaveLength(1);const [r]=servidor.diario;expect([r.id,valor(r,'water','ph','ph'),valor(r,'counters','water','counter'),r.structuredData.reportItems.join('|')]).toEqual(['outra',7.2,900,'Ronda feita|Filtro limpo']);expect(r.editedAt).toBeTruthy();
 });
 
 test('já existe e passou o prazo: diz que não pode ser alterada e não grava',async({context})=>{
-  await iniciar(context,{velha:gravada('2026-12-04',7.4,{timestamp:'2026-12-04T09:00:00.000Z'})});await abrir(folha('2026-12-04'));
-  await estado('2026-12-04','Já existe, diferente (bloqueada)');await expect(item('2026-12-04')).toContainText('passou o prazo de 7 dias');await expect(acao('save-all')).toBeHidden();
-  await item('2026-12-04').click();await botao('confirm').click();await expect(page.locator('[data-assisted-error]')).toContainText('passou o prazo');expect(servidor.gravacoes.filter(g=>g.path.startsWith('registos_diarios'))).toEqual([]);expect(valor(servidor.diario[0],'water','ph','ph')).toBe(7.4);
+  await iniciar(context,{velha:gravada('2026-12-04',7.4,{timestamp:'2026-11-18T09:00:00.000Z'})});await abrir(folha('2026-12-04'));
+  await estado('2026-12-04','Já existe, diferente (bloqueada)');await expect(item('2026-12-04')).toContainText('passou o prazo de 1 mês');await expect(acao('save-all')).toBeHidden();
+  await item('2026-12-04').click();await confirmarFolha(page);await expect(page.locator('[data-assisted-error]')).toContainText('passou o prazo');expect(servidor.gravacoes.filter(g=>g.path.startsWith('registos_diarios'))).toEqual([]);expect(valor(servidor.diario[0],'water','ph','ph')).toBe(7.4);
 });
 
 test('dois toques e nova importação: nunca há duplicados',async({context})=>{
@@ -72,7 +72,7 @@ test('dois toques e nova importação: nunca há duplicados',async({context})=>{
   await acao('save-all').dblclick();await page.locator('#confirmOk').dblclick();await expect(progresso()).toContainText('Gravadas: 3.');expect(servidor.diario).toHaveLength(3);
   await acao('close').click();await abrir(...folhas);for(const d of ['01','02','03'])await estado('2026-12-'+d,'Já existe, igual');await expect(acao('save-all')).toBeHidden();
   // Uma só folha, com dois toques em «Confirmar e gravar».
-  await page.locator('[data-import-file]').setInputFiles(ficheiro(folha('2026-12-05')));await item('2026-12-05').click();await botao('confirm').dblclick();await expect(formulario()).toHaveCount(0);await estado('2026-12-05','Gravada');expect(servidor.diario).toHaveLength(4);
+  await page.locator('[data-import-file]').setInputFiles(ficheiro(folha('2026-12-05')));await item('2026-12-05').click();await confirmarFolha(page,{clickCount:2});await expect(formulario()).toHaveCount(0);await estado('2026-12-05','Gravada');expect(servidor.diario).toHaveLength(4);
 });
 
 test('a rede cai a meio, com a resposta perdida: diz o que falta e continua sem repetir',async({context})=>{
@@ -115,14 +115,14 @@ test('sem rede não se importa; sair da sessão fecha tudo',async({context})=>{
 test('contador que recua: assinalado nessa folha, confirmado à mão, e as seguintes ficam prontas',async({context})=>{
   await iniciar(context);await abrir(...[['01','1000'],['02','900'],['03','1020'],['04','1040']].map(([d,agua])=>folha('2026-12-'+d,{agua})));
   await estado('2026-12-02','Com avisos');await expect(item('2026-12-02')).toContainText('Água: O contador recua');for(const d of ['01','03','04'])await estado('2026-12-'+d,'Pronta');
-  await item('2026-12-02').click();await botao('confirm').click();await expect(page.locator('[data-assisted-error]')).toContainText('Confirmo este contador');await page.locator('[data-seen="agua"]').click();await botao('confirm').click();await expect(formulario()).toHaveCount(0);
+  await item('2026-12-02').click();await confirmarFolha(page);await expect(page.locator('[data-assisted-error]')).toContainText('Confirmo este contador');await page.locator('[data-seen="agua"]').click();await confirmarFolha(page);await expect(formulario()).toHaveCount(0);
   for(const d of ['01','03','04'])await estado('2026-12-'+d,'Pronta');await gravarProntas();await expect(progresso()).toContainText('Gravadas: 3.');expect(servidor.diario).toHaveLength(4);
   await acao('close').click();await page.evaluate(()=>openAssistedRoutineForm('44'));await campo('water').fill('1300');await expect(page.locator('[data-line="agua"] .folha-aviso')).toBeHidden();
 });
 
 test('mudar a data de uma folha: pede confirmação, grava nessa data, e a nova importação avisa',async({context})=>{
-  await iniciar(context);const f=folha('2026-12-01',{eletricidade:'1000',agua:'100',gas:'50'});await abrir(f);await item('2026-12-01').click();await campo('date').fill('2026-12-02');await botao('confirm').click();await expect(page.locator('[data-assisted-error]')).toContainText('Confirma primeiro a data');
-  await botao('date').click();await botao('confirm').click();await expect(formulario()).toHaveCount(0);await expect(item('2026-12-01')).toContainText('Gravada com a data 02/12/2026');expect(servidor.diario.map(r=>[r.id,r.date])).toEqual([['folha44_2026-12-02','2026-12-02']]);
+  await iniciar(context);const f=folha('2026-12-01',{eletricidade:'1000',agua:'100',gas:'50'});await abrir(f);await item('2026-12-01').click();await campo('date').fill('2026-12-02');await confirmarFolha(page);await expect(page.locator('[data-assisted-error]')).toContainText('Confirma primeiro a data');
+  await botao('date').click();await confirmarFolha(page);await expect(formulario()).toHaveCount(0);await expect(item('2026-12-01')).toContainText('Gravada com a data 02/12/2026');expect(servidor.diario.map(r=>[r.id,r.date])).toEqual([['folha44_2026-12-02','2026-12-02']]);
   await acao('close').click();await abrir(f);await estado('2026-12-01','Com avisos');await expect(item('2026-12-01')).toContainText('já gravada em 02/12/2026');
   // Se alguém mudar a data do registo, o ID da data antiga fica ocupado, mas a data fica livre.
   await servidor.outro('registos_diarios/folha44_2026-12-02',{...servidor.dados.registos_diarios['folha44_2026-12-02'],date:'2026-12-09'});

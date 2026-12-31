@@ -1,5 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const fs=require('node:fs'),path=require('node:path');
+const {confirmarFolha}=require('./sem-rede/servidor-simulado');
 test.use({channel:process.env.PMP_PLAYWRIGHT_CHANNEL||(process.platform==='win32'?'msedge':undefined),trace:'off',serviceWorkers:'block'});
 const root=path.resolve(__dirname,'..');
 const png={name:'reference.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aT1sAAAAASUVORK5CYII=','base64')};
@@ -45,7 +46,7 @@ const field=(page,id)=>page.locator(`[data-assisted="${id}"]`);
 const action=(page,id)=>page.locator(`[data-assisted-action="${id}"]`);
 const naoLe=`onmessage=()=>postMessage({ok:true,resultado:{erro:'nao-encontrada'}});`; // leitor simulado: aqui só interessa a limpeza da fotografia
 async function open(page){await page.evaluate(()=>openModal('44'));await page.locator('#photoAiOpenBtn').click();await expect(field(page,'aqs1')).toBeVisible();}
-async function save(page){if(await action(page,'date').isVisible())await action(page,'date').click();await action(page,'confirm').click();await expect(page.locator('#assistedRoutineModal')).toHaveCount(0);}
+async function save(page){if(await action(page,'date').isVisible())await action(page,'date').click();await confirmarFolha(page);await expect(page.locator('#assistedRoutineModal')).toHaveCount(0);}
 async function seed(page,data){await page.evaluate(async data=>{await fb.set(fb.ref(fb.db,'registos_diarios/abc123'),{text:'Original',date:new Date().toISOString().slice(0,10),timestamp:new Date().toISOString(),severity:'info',fichaId:'44',fichaNome:CATALOG['44'],...data});},data);await expect.poll(()=>page.evaluate(()=>!!testDb.registos_fichas?.['44']?.diary_abc123)).toBe(true);await page.evaluate(()=>{writes.length=0;canonicalCalls.length=0;switchView('diary');});}
 
 test('real UI: photo/correction/save in a single screen → canonical diary → exactly one mirror',async({page})=>{
@@ -127,7 +128,7 @@ test('invalid number and unconfirmed date never write; retry keeps ID',async({pa
  await open(page);await field(page,'aqs1').fill('55');await action(page,'confirm').click();await expect(page.locator('[data-assisted-error]')).toContainText('Confirma primeiro a data');
  await action(page,'date').click();await field(page,'aqs1').fill('0x20');await action(page,'confirm').click();await expect(page.locator('[data-assisted-error]')).toContainText('Valor inválido');expect(await page.evaluate(()=>writes)).toEqual([]);
  await field(page,'aqs1').fill('55');await action(page,'cancel').click();await page.locator('#confirmCancel').click();await expect(field(page,'aqs1')).toHaveValue('55');expect(await page.evaluate(()=>canonicalCalls)).toEqual([]);
- await page.evaluate(()=>window.failNext=true);await action(page,'confirm').click();await expect(page.locator('[data-assisted-error]')).toContainText('Não foi possível guardar');await expect(field(page,'aqs1')).toHaveValue('55');await save(page);const ids=await page.evaluate(()=>writes.filter(w=>w.path.startsWith('registos_diarios')).map(w=>w.path));expect(ids).toEqual(['registos_diarios/test1','registos_diarios/test1']);
+ await page.evaluate(()=>window.failNext=true);await confirmarFolha(page);await expect(page.locator('[data-assisted-error]')).toContainText('Não foi possível guardar');await expect(field(page,'aqs1')).toHaveValue('55');await save(page);const ids=await page.evaluate(()=>writes.filter(w=>w.path.startsWith('registos_diarios')).map(w=>w.path));expect(ids).toEqual(['registos_diarios/test1','registos_diarios/test1']);
 });
 
 test('normal Diary remains canonical; locked assisted edits and wrong ficha are blocked',async({page})=>{

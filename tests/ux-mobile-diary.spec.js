@@ -76,7 +76,7 @@ test('UX-MOBILE-003: fotografias, edição e dados estruturados preservam-se',as
   await openLocal(page);await page.setViewportSize({width:390,height:844});
   await page.locator('#photoInput').setInputFiles(png);
   await expect(page.locator('#photoThumbs .photo-thumb')).toHaveCount(1);
-  const targets=await page.evaluate(()=>['.mic-btn','.photo-thumb .pt-remove'].map(selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {selector,width:r.width,height:r.height};}));
+  const targets=await page.evaluate(()=>['#micBtn','.photo-thumb .pt-remove'].map(selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {selector,width:r.width,height:r.height};}));
   expect(targets,JSON.stringify(targets)).toEqual(targets.map(target=>({...target,width:Math.max(44,target.width),height:Math.max(44,target.height)})));
   await page.locator('.pt-remove').click();await expect(page.locator('#photoThumbs .photo-thumb')).toHaveCount(0);
   await seedEditableDiary(page);
@@ -120,11 +120,11 @@ test('UX-DIARY-TEXTAREA-001: a descrição cresce, limita o scroll e reduz em cr
     expect(capped.height).toBeLessThanOrEqual(280);
     expect(capped.scrollHeight).toBeGreaterThan(capped.height);
     expect(capped.overflowY).toBe('auto');
-    const microphone=await page.locator('#micBtn').evaluate(node=>({height:node.getBoundingClientRect().height,width:node.getBoundingClientRect().width}));
+    const microphone=await page.locator('#micBtn').evaluate(node=>({height:node.getBoundingClientRect().height,top:node.getBoundingClientRect().top-document.getElementById('diaryText').getBoundingClientRect().bottom}));
     expect(capped.paddingRight).toBe(capped.paddingLeft);
-    expect(capped.paddingRight).toBeLessThan(microphone.width);
     expect(capped.width).toBeCloseTo(capped.wrapperWidth,1);
-    expect(capped.paddingBottom).toBeGreaterThanOrEqual(microphone.height+10);
+    // «Ditar» está por baixo da caixa: nunca tapa o texto.
+    expect(microphone.top).toBeGreaterThanOrEqual(0);expect(microphone.height).toBeGreaterThanOrEqual(44);
     await description.fill('');
     const reduced=await description.evaluate(node=>({height:node.getBoundingClientRect().height,overflowY:getComputedStyle(node).overflowY}));
     expect(reduced.height).toBeLessThan(grown);
