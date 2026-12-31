@@ -1,6 +1,6 @@
 # PMP — Contexto de continuidade para Code / Claude Code / Codex
 
-Atualizado em 2026-12-30 (secção 17). Ler integralmente antes de intervir.
+Atualizado em 2026-12-31 (secção 18). Ler integralmente antes de intervir.
 Este documento transmite contexto e restrições; não autoriza trabalho novo,
 chamadas externas, alterações de dados, commit, push ou deploy por si só.
 O pedido atual do titular define o bloco a executar.
@@ -174,7 +174,7 @@ Não reabrir sem evidência nova de regressão. Manter:
   limpos; geração de sessão bloqueia callbacks obsoletos e listeners duplicados.
 - P06: 4 fotos; 10 MiB por input; 1 MiB por Data URL processada;
   3 MiB agregado; PNG/JPEG/WebP/GIF; validação também na gravação/edição.
-- P07: allowlist pública, `pmp-public-shell-v16`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
+- P07: allowlist pública, `pmp-public-shell-v17`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
   runtime privadas/autenticadas e limpeza explícita dos caches legacy conhecidos.
   Não restaurar cache genérico nem eliminar caches desconhecidos.
 
@@ -232,6 +232,7 @@ Outras suites disponíveis no repositório, sem atribuir aqui um resultado P08:
 | `tests/folha44/anexos.spec.js` | Fotografias anexadas: a folha 44 entra só com a tabela (folha inventada). |
 | `tests/folha44/assistente.spec.js` | Perguntas sobre os valores da folha 44. |
 | `tests/folha44/importar.test.mjs` e `importar.spec.js` | Importação de folhas 44 antigas: validação, estados, gravação sem duplicar, contadores. |
+| `tests/folha44/importar-acesso.spec.js` | Chegar à importação só com toques reais, em 390 e 1366 px, e a app utilizável no fim. |
 | `tests/visitas.spec.js` | Visitas de empresas no Assistente (frases e registos inventados em `tests/assistente/visitas.js`). |
 | `tests/ai-understanding.spec.js` | Compreensão do Assistente no `index.html` verdadeiro (Firebase simulado, dados fictícios em `tests/assistente/`). |
 
@@ -507,7 +508,7 @@ Não foi experimentado no telemóvel.
   por enviar só segue depois de a lista do Diário estar atualizada (`diaryListIsFresh`); se outra já existir
   nessa data, fica em «Por enviar» com «Comparar e atualizar». O `get` a um caminho vazio serve só para
   esperar pela lista: não o retirar, senão podem ficar duas folhas da mesma data.
-- **Sem rede:** `sw.js` (v16) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
+- **Sem rede:** `sw.js` (v17) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
   de abrir) e completa-os quando a app abre com rede. Ao mudar o leitor ou o SDK, subir a versão da cache.
 - **Assistente:** `answerSheetQuestion` responde só com registos gravados: última, num dia, média, mínimo,
   máximo, consumos (com datas e valores usados), NOK, gasóleo e relatório. Diz o que falta e não estima.
@@ -575,7 +576,7 @@ Cache v16. Não foi experimentado no telemóvel nem com registos reais do Fireba
 
 ### Importar folhas
 
-- **Onde:** botão «Importar folhas» no histórico da Ficha 44. Código em `folha44-importar.mjs`, carregado só ao tocar;
+- **Onde:** botão «Importar folhas» em Registos Diários → ✨ (secção 18); também no ecrã da Ficha 44, onde hoje não se chega. Código em `folha44-importar.mjs`, carregado só ao tocar;
   a gravação (`createImportedSheet`) está no `index.html`. O ficheiro é escolhido pelo titular, é privado e nunca entra no Git.
 - **Formato `folha44-importar-v1`:** `folhas[]` com `data`, `gasoleo`, `valores`, `marcas`, `relatorio`, `avisos`; ids do
   leitor; `marcas._duvida` é opcional. `readImportFile` valida tudo antes de mostrar; um erro diz a folha e o motivo.
@@ -616,6 +617,19 @@ Cache v16. Não foi experimentado no telemóvel nem com registos reais do Fireba
 - Só localmente, com o ficheiro privado e o emulador: 51 folhas importadas e iguais ao ficheiro; segunda importação sem
   nada para gravar; 64 respostas sobre visitas conferidas com uma contagem feita à mão. Dados apagados no fim.
 - Com 3000 registos inventados, uma pergunta de visitas responde em cerca de 0,4 s neste computador.
+
+## 18. Chegar à importação — IMPORTAR-ACESSO-001 (2026-12-31, Claude)
+
+**Estado: publicado em 2026-12-31**, com autorização do titular. Cache v17. Sem deploy de Rules; regras iguais.
+
+- **Problema:** «Importar folhas» só existia no ecrã da Ficha 44, que não se consegue abrir: a 44 não está em nenhuma
+  semana do plano e a pesquisa está escondida. Os testes não o apanharam porque chamavam `openModal('44')`.
+- **Solução:** botão `#diarySheetImportBtn` no painel ✨ de Registos Diários, ao lado de «Folha 44: fotografar ou
+  preencher». Fecha o painel (senão ficava aberto por baixo) e chama o mesmo `openSheetImport`. Nada mais mudou.
+- **Regra para os testes:** uma função nova precisa de um teste que lá chegue como uma pessoa, só com toques no que está à vista.
+- **Validação:** sintaxe 13 scripts; Node 83/83; `importar-acesso` 5/5; `tests/folha44` e `visitas` 68/68; segurança,
+  mobile do Diário e ASSISTED 32/32; `emulador.js` 14/14; regras no emulador 21/21. `sem-rede`: 20/21 com outras suites
+  ao mesmo tempo (a falha ocasional da secção 17, na mesma linha do teste) e 21/21 na repetição.
 
 ## Prompt de arranque
 

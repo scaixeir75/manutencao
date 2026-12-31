@@ -48,7 +48,7 @@ function navigationRequest(url) { return { url, method: 'GET', mode: 'navigate',
 test('P07: pré-cache contém apenas a allowlist pública conhecida', async () => {
   const runtime = createRuntime(); let install;
   runtime.listeners.get('install')({ waitUntil(value) { install = value; } }); await install;
-  assert.deepEqual([...runtime.stores.get('pmp-public-shell-v16').entries.keys()], [
+  assert.deepEqual([...runtime.stores.get('pmp-public-shell-v17').entries.keys()], [
     `${scope}`, `${scope}index.html`, `${scope}photo-ai-contract.js`, `${scope}photo-ai-config.js`,
     `${scope}photo-ai-assisted-core.mjs`, `${scope}photo-ai-assisted-form.mjs`, `${scope}folha44-importar.mjs`, `${scope}diary-classification.mjs`,
     `${scope}manifest.webmanifest`, `${scope}icon-192.png`, `${scope}icon-512.png`,
@@ -63,7 +63,7 @@ test('FOTO-FOLHA: sem o leitor ou o SDK, a app instala-se na mesma; o que faltou
     return new Response(`network:${request.url || request}`, { status: 200 });
   });
   let install; runtime.listeners.get('install')({ waitUntil(value) { install = value; } }); await install;
-  const cache = await runtime.caches.open('pmp-public-shell-v16');
+  const cache = await runtime.caches.open('pmp-public-shell-v17');
   assert.equal(cache.entries.has(`${scope}index.html`), true);
   assert.equal(fixed.some(url => cache.entries.has(url)), false);
   broken = false;
@@ -88,7 +88,7 @@ test('FOTO-FOLHA: a versão do SDK guardada é a que a app importa', () => {
 });
 
 test('P07: assets conhecidos atualizam cache; URLs desconhecidas e query strings não entram', async () => {
-  const runtime = createRuntime(); const cache = await runtime.caches.open('pmp-public-shell-v16');
+  const runtime = createRuntime(); const cache = await runtime.caches.open('pmp-public-shell-v17');
   assert.equal((await dispatch(runtime, new Request(`${scope}photo-ai-config.js`))).status, 200);
   assert.deepEqual(cache.puts, [`${scope}photo-ai-config.js`]);
   assert.equal(await dispatch(runtime, new Request(`${scope}photo-ai-config.js?rev=next`)), undefined);
@@ -97,7 +97,7 @@ test('P07: assets conhecidos atualizam cache; URLs desconhecidas e query strings
 });
 
 test('P07: pedidos autenticados, private/no-store, não GET e origens externas não são intercetados', async () => {
-  const runtime = createRuntime(); const cache = await runtime.caches.open('pmp-public-shell-v16');
+  const runtime = createRuntime(); const cache = await runtime.caches.open('pmp-public-shell-v17');
   const requests = [
     new Request(`${scope}index.html`, { headers: { authorization: 'Bearer secret' } }),
     new Request(`${scope}index.html`, { headers: { 'cache-control': 'private' } }),
@@ -116,7 +116,7 @@ test('P07: no-store não é guardado e navegação offline usa apenas a shell in
     if (request.url.endsWith('photo-ai-config.js')) return new Response('secret', { status: 200, headers: { 'cache-control': 'no-store' } });
     return new Response('html', { status: 200 });
   });
-  const cache = await runtime.caches.open('pmp-public-shell-v16');
+  const cache = await runtime.caches.open('pmp-public-shell-v17');
   await dispatch(runtime, new Request(`${scope}photo-ai-config.js`)); assert.equal(cache.puts.length, 0);
   await dispatch(runtime, navigationRequest(scope));
   assert.deepEqual(cache.puts, [`${scope}index.html`]);
@@ -131,8 +131,8 @@ test('P07: activate preserva o cache atual e remove somente versões PMP conheci
   const runtime = createRuntime();
   const legacy = ['manutencao-v2', 'manutencao-v3', 'manutencao-v4', 'manutencao-v5', 'manutencao-v6', 'manutencao-v9', 'manutencao-v10', 'manutencao-v11', 'manutencao-v12'];
   for (const name of legacy) await runtime.caches.open(name);
-  await runtime.caches.open('pmp-public-shell-v15'); await runtime.caches.open('pmp-public-shell-v16');
+  await runtime.caches.open('pmp-public-shell-v16'); await runtime.caches.open('pmp-public-shell-v17');
   await runtime.caches.open('manutencao-outro'); await runtime.caches.open('foreign-cache');
   let activate; runtime.listeners.get('activate')({ waitUntil(value) { activate = value; } }); await activate;
-  assert.deepEqual((await runtime.caches.keys()).sort(), ['foreign-cache', 'manutencao-outro', 'pmp-public-shell-v16']);
+  assert.deepEqual((await runtime.caches.keys()).sort(), ['foreign-cache', 'manutencao-outro', 'pmp-public-shell-v17']);
 });

@@ -1048,6 +1048,7 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
           <button type="button" class="ai-copy" id="aiDictateBtn">🎙️ Ditar</button>
           <button type="button" class="ai-copy" id="aiGenerateBtn">Perguntar à IA</button>
         <button type="button" class="ai-copy" id="diaryOcrSimulateBtn">Folha 44: fotografar ou preencher</button>
+        <button type="button" class="ai-copy" id="diarySheetImportBtn">Importar folhas</button>
           <button type="button" class="ai-copy" id="aiCopyBtn" style="display:none">Copiar sugestão</button>
           <button type="button" class="ai-copy" id="aiClearBtn">Limpar</button>
         </div>
@@ -6467,6 +6468,8 @@ $('planOcrSimulateBtn').hidden=true;
 $('planOcrSimulateBtn').onclick=null;
 $('planAiClearBtn').onclick=()=>resetPlanAssistant({clearInput:true});
 $('diaryOcrSimulateBtn').onclick=()=>openAssistedRoutineForm($('diaryFicha')?.value||null);
+// A Ficha 44 não está em nenhuma semana do plano: é por aqui que se chega à importação. O painel fecha primeiro, para não ficar por baixo.
+$('diarySheetImportBtn').onclick=()=>{setAiHelperOpen($('diarySheetImportBtn').closest('.ai-helper'),false);openSheetImport();};
 document.querySelectorAll('.ai-copy-mini').forEach(btn=>btn.onclick=()=>copyAiBoxText(btn));
 $('diaryAiEditSuggestionBtn').onclick=()=>editAiLearningSuggestion('diary');
 $('planAiEditSuggestionBtn').onclick=()=>editAiLearningSuggestion('plan');
