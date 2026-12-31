@@ -51,4 +51,4 @@ function avaliar(esperado,resposta){
   if(esperado.qualidade&&esperado.qualidade.test(resposta.qualidade))falhas.push('qualidade «'+resposta.qualidade+'»');
   return falhas;
 }
-module.exports={abrir,perguntar,avaliar,root};
+module.exports={abrir,perguntar,avaliar,iso,root};

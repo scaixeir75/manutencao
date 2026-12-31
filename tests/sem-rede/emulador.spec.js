@@ -188,6 +188,20 @@ test('abrir a app com tudo em dia não escreve nada no servidor',async({context}
   rede.escritas=0;page=await abrirApp(context);await sincronizado(page);await page.waitForTimeout(1500);expect(rede.escritas).toBe(0);
 });
 
+// ── LIGAR-DIARIO-FICHAS-001: a correção de uma ligação fica na memória técnica, com as regras que já existem.
+test('correção de uma ligação, sem rede: segue uma vez, as regras aceitam-na, serve noutra sessão e não toca nos registos',async({context})=>{
+  const quando=new Date().toISOString(),registo={text:'Avaria no portão',severity:'info',date:quando.slice(0,10),timestamp:quando};await gravar('registos_diarios/r1',registo);
+  let page=await abrirApp(context);await entrar(page);await rede.desligar();await expect(page.locator('#syncText')).toHaveText('Sem rede');
+  await page.locator('#tabDiary').click();await page.locator('#diaryHistoryToggle').click();await page.locator('.diary-entry[data-id="r1"] .link-option',{hasText:'39 — '}).click();
+  await expect(page.locator('.diary-entry[data-id="r1"] .link-change')).toHaveText([/39 — /]);await expect(page.locator('#syncText')).toHaveText('Sem rede · 1 por enviar');expect(await ler('memoria_tecnica')).toBeNull();await page.close();
+  await rede.ligar();page=await abrirApp(context);await sincronizado(page);await expect.poll(async()=>Object.keys(await ler('memoria_tecnica')||{}).length).toBe(1);
+  const [[id,memoria]]=Object.entries(await ler('memoria_tecnica'));expect(id).toMatch(/^ligacao_/);expect(memoria).toMatchObject({id,status:'approved',approvedByHuman:true,version:1,fichaId:'39'});
+  // «Sem ficha» também passa nas regras, e vale a escolha mais recente.
+  await page.locator('#tabDiary').click();await page.locator('#diaryHistoryToggle').click();await page.locator('.diary-entry[data-id="r1"] .link-remove').click();await expect.poll(async()=>Object.keys(await ler('memoria_tecnica')).length).toBe(2);
+  await page.close();page=await abrirApp(context);await sincronizado(page);await page.locator('#tabDiary').click();await page.locator('#diaryText').fill('Portão com avaria');await expect(page.locator('#diaryLinks .link-none')).toHaveText('Sem ficha');
+  expect(await ler('registos_diarios')).toEqual({r1:registo});expect(await ler('registos_fichas')).toBeNull();
+});
+
 // ── FOTO-FOLHA-001: leitor verdadeiro, regras verdadeiras e modo de avião. A folha é inventada.
 const naFolha=(page,id)=>page.locator(`[data-assisted="${id}"]`),acao=(page,id)=>page.locator(`[data-assisted-action="${id}"]`);
 const novaFolha=page=>page.evaluate(folhaInventada,{referencia:fs.readFileSync(path.join(root,'leitor-folha44/referencia.bin')).toString('base64'),valores:VALORES_INVENTADOS});
@@ -197,7 +211,7 @@ const valorDe=(r,s,i)=>r.structuredData.measurements.find(m=>m.section===s&&m.it
 
 test('modo de avião depois de abrir uma vez: abrir, ler a folha, corrigir e gravar; segue uma vez quando há rede',async({context})=>{
   let page=await abrirApp(context);await entrar(page);const imagem=await novaFolha(page);
-  await expect.poll(()=>page.evaluate(async()=>(await (await caches.open('pmp-public-shell-v17')).keys()).filter(r=>/leitor-folha44|folha44-tabela|\/sdk/.test(r.url)).length)).toBe(11);
+  await expect.poll(()=>page.evaluate(async()=>(await (await caches.open('pmp-public-shell-v18')).keys()).filter(r=>/leitor-folha44|folha44-tabela|\/sdk/.test(r.url)).length)).toBe(11);
   await page.close();await rede.desligar();page=await abrirApp(context);await expect(page.locator('#syncText')).toHaveText('Sem rede');
   await page.evaluate(()=>openModal('44'));await page.locator('#folhaFotoBtn').click();await page.locator('[data-assisted-photo]').setInputFiles(ficheiro(imagem));
   await expect(page.locator('[data-assisted-reading]')).toContainText('Folha lida',{timeout:40000});await expect(naFolha(page,'aqs1')).toHaveValue('60');await expect(naFolha(page,'ph')).toHaveValue('7,49');

@@ -92,8 +92,10 @@ test.describe('Anomalias: só a correção humana resolve',()=>{
   test('avaria de elevador sem ficha associada pode ser corrigida na Ficha 19',async({page})=>{
     const errors=await openLocal(page,{now,diaries:{x:diary('Avaria no elevador do piso 2','2026-12-01','urgente'),y:diary('Elevador limpo','2026-12-02')}});
     await page.evaluate(()=>openModal(19));
-    await expect(page.locator('#logList .logentry')).toHaveCount(1);
-    await expect(page.locator('#logList .logentry')).toContainText('Registo Diário sem ficha associada');
+    // Os dois assuntos aparecem, com a origem; só o que o registo já dava como avaria se pode corrigir.
+    await expect(page.locator('#logList .logentry')).toHaveCount(2);
+    await expect(page.locator('#logList .logentry .lt')).toHaveText(['do diário','do diário']);
+    await expect(page.locator('#logList .resolve-anomaly')).toHaveCount(1);
     await page.locator('#logList .resolve-anomaly').click();
     await page.getByRole('button',{name:'Confirmar'}).click();
     await expect(page.locator('#logList .resolve-anomaly')).toHaveCount(0);

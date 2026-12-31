@@ -1,6 +1,6 @@
 // FICHA-SEMANAS-001 — semanas e registos de uma ficha no Assistente e passagem para 2027. App verdadeira, Firebase simulado, dados fictícios.
 const {test,expect}=require('@playwright/test');
-const {abrir,perguntar}=require('./assistente/motor.js');
+const {abrir,perguntar,iso}=require('./assistente/motor.js');
 const {diario,manual,correcao}=require('./assistente/dados.js');
 test.use({timezoneId:'Europe/Lisbon',locale:'pt-PT',viewport:{width:390,height:844},trace:'off'});
 
@@ -27,8 +27,9 @@ const dados={memoria_tecnica:{},registos_diarios:{
   },
   22:{e:manual('2026-03-31','Concluído','Extintores contados')}
 }};
-const um=async(page,pergunta)=>(await perguntar(page,[pergunta]))[0].texto;
-const inteiro=page=>page.evaluate(()=>document.querySelector('#planAiResponse .ai-ficha-view')?.fullText||'');
+// No ecrã as datas são 30/10/2026 (ver tests/ligacoes); aqui comparam-se como estão gravadas.
+const um=async(page,pergunta)=>iso((await perguntar(page,[pergunta]))[0].texto);
+const inteiro=async page=>iso(await page.evaluate(()=>document.querySelector('#planAiResponse .ai-ficha-view')?.fullText||''));
 const completo=async(page,pergunta)=>{await perguntar(page,[pergunta]);return inteiro(page);};
 const semana=(texto,numero)=>(texto.match(new RegExp(`^Semana ${numero} \\(.*(?:\\n(?:- |  ).*)*`,'m'))||[''])[0];
 
@@ -40,7 +41,7 @@ test('todas as formas de escrever dão a mesma resposta completa, nos dois pain�
   for(const forma of ['ficha 19','f19','f 19','ficha nº 19','fch 19','Ficha 19','FICHA 19?','F19','F 19?','f.19','f nº 19','fch19','ficha n.º 19','ficha n 19','ficha nr 19','ficha número 19','ficha19','ficha-19','ficha: 19','ficha #19','ficha dezanove','a ficha 19','mostra a ficha 19','19?','19.',' 19 ','019','19 em 2026','ficha 19 em 2026','ficha 19 este ano'])
     expect(await completo(page,forma),forma).toBe(certa);
   const diarioPainel=await page.evaluate(()=>{document.getElementById('aiDiaryInput').value='19';generateDiaryAiSuggestion();return [aiSuggestionText,document.querySelector('#aiGeneralResponse .ai-ficha-view').fullText];});
-  expect(diarioPainel[1]).toBe(certa);expect(diarioPainel[0]).toContain('Fim da nota comprida.');
+  expect(iso(diarioPainel[1])).toBe(certa);expect(diarioPainel[0]).toContain('Fim da nota comprida.');
   expect(erros).toEqual([]);
 });
 
@@ -128,7 +129,7 @@ test('texto comprido abre e fecha, cabe em 390 px, «Copiar» leva tudo e nada �
   await page.evaluate(()=>{window.copiado='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.copiado=t;}}});});
   await page.locator('[data-copy-output="plan"]').click();
   await expect.poll(()=>page.evaluate(()=>window.copiado)).toContain('Fim da nota comprida.');
-  expect(await page.evaluate(()=>window.copiado)).toBe(await inteiro(page));
+  expect(iso(await page.evaluate(()=>window.copiado))).toBe(await inteiro(page));
   await botao.click();await expect(nota).toContainText('Fim da nota comprida.');await expect(botao).toHaveText('Ver menos');
   await botao.click();await expect(nota).not.toContainText('Fim da nota comprida.');
   expect(await page.evaluate(()=>[window.furou||0,document.querySelectorAll('.ai-ficha-view img').length])).toEqual([0,0]);
@@ -150,7 +151,8 @@ const plano=page=>page.evaluate(()=>({semana:week,ano:PLAN_YEAR,caixa:document.g
 test('a marca «semana com registos» compara também o ano',async({page})=>{
   await abrir(page,{dados,agora:'2026-07-08T12:00:00'});
   // Sem tocar em nada: as marcas aparecem quando os registos chegam. 28 é a semana escolhida; 1 é o registo de 30/12/2025; 53 é o de 30/12/2026 e 02/01/2027.
-  expect((await plano(page)).marcadas).toEqual([1,7,11,14,17,41,53]);
+  // 20 é um registo do Diário sem ficha escolhida, ligado pelo texto: já se vê no histórico da ficha.
+  expect((await plano(page)).marcadas).toEqual([1,7,11,14,17,20,41,53]);
   const outra=await page.context().newPage();await abrir(outra,{dados,agora:'2027-03-03T12:00:00'});
   expect((await plano(outra)).marcadas).toEqual([2]);
   // No histórico da ficha, a semana também sai da data e não do número gravado.

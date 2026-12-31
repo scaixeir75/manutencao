@@ -1,6 +1,6 @@
 # PMP — Contexto de continuidade para Code / Claude Code / Codex
 
-Atualizado em 2026-12-31 (secção 18). Ler integralmente antes de intervir.
+Atualizado em 2026-12-31 (secção 19). Ler integralmente antes de intervir.
 Este documento transmite contexto e restrições; não autoriza trabalho novo,
 chamadas externas, alterações de dados, commit, push ou deploy por si só.
 O pedido atual do titular define o bloco a executar.
@@ -86,7 +86,7 @@ Uma anomalia só fica resolvida pela sua própria correção («Corrigir», com
 | --- | --- |
 | `registos_diarios/<id>` | Registo Diário canónico, incluindo classificação, fotografias normais e dados estruturados quando aplicável. |
 | `registos_fichas/<fichaId>/<id>` | Logs manuais da Ficha, incluindo correções de anomalias, e mirrors derivados do Diário. |
-| `memoria_tecnica/<id>` | Regras técnicas aprovadas, com fundamento e origem. |
+| `memoria_tecnica/<id>` | Regras técnicas aprovadas, com fundamento e origem. As chaves `ligacao_…` são correções das ligações do Diário (secção 19). |
 | `historico_tecnico_diario/<id>` | Leituras, verificações e relatório técnico de pré-visualização manual, com validação humana e sem imagem guardada. É distinto do Diário canónico e do fluxo ASSISTED ativo. |
 
 A Memória Técnica aprovada já tem persistência. `saveApprovedTechnicalMemory`
@@ -174,7 +174,7 @@ Não reabrir sem evidência nova de regressão. Manter:
   limpos; geração de sessão bloqueia callbacks obsoletos e listeners duplicados.
 - P06: 4 fotos; 10 MiB por input; 1 MiB por Data URL processada;
   3 MiB agregado; PNG/JPEG/WebP/GIF; validação também na gravação/edição.
-- P07: allowlist pública, `pmp-public-shell-v17`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
+- P07: allowlist pública, `pmp-public-shell-v18`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
   runtime privadas/autenticadas e limpeza explícita dos caches legacy conhecidos.
   Não restaurar cache genérico nem eliminar caches desconhecidos.
 
@@ -233,6 +233,7 @@ Outras suites disponíveis no repositório, sem atribuir aqui um resultado P08:
 | `tests/folha44/assistente.spec.js` | Perguntas sobre os valores da folha 44. |
 | `tests/folha44/importar.test.mjs` e `importar.spec.js` | Importação de folhas 44 antigas: validação, estados, gravação sem duplicar, contadores. |
 | `tests/folha44/importar-acesso.spec.js` | Chegar à importação só com toques reais, em 390 e 1366 px, e a app utilizável no fim. |
+| `tests/ligacoes/ligacoes.spec.js` | Ligar cada assunto à sua ficha: frases inventadas, correções, histórico, relatório, Assistente, sem rede (toques reais, 390 e 1366 px) e tempo com 3000 registos. |
 | `tests/visitas.spec.js` | Visitas de empresas no Assistente (frases e registos inventados em `tests/assistente/visitas.js`). |
 | `tests/ai-understanding.spec.js` | Compreensão do Assistente no `index.html` verdadeiro (Firebase simulado, dados fictícios em `tests/assistente/`). |
 
@@ -508,7 +509,7 @@ Não foi experimentado no telemóvel.
   por enviar só segue depois de a lista do Diário estar atualizada (`diaryListIsFresh`); se outra já existir
   nessa data, fica em «Por enviar» com «Comparar e atualizar». O `get` a um caminho vazio serve só para
   esperar pela lista: não o retirar, senão podem ficar duas folhas da mesma data.
-- **Sem rede:** `sw.js` (v17) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
+- **Sem rede:** `sw.js` (v18) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
   de abrir) e completa-os quando a app abre com rede. Ao mudar o leitor ou o SDK, subir a versão da cache.
 - **Assistente:** `answerSheetQuestion` responde só com registos gravados: última, num dia, média, mínimo,
   máximo, consumos (com datas e valores usados), NOK, gasóleo e relatório. Diz o que falta e não estima.
@@ -630,6 +631,50 @@ Cache v16. Não foi experimentado no telemóvel nem com registos reais do Fireba
 - **Validação:** sintaxe 13 scripts; Node 83/83; `importar-acesso` 5/5; `tests/folha44` e `visitas` 68/68; segurança,
   mobile do Diário e ASSISTED 32/32; `emulador.js` 14/14; regras no emulador 21/21. `sem-rede`: 20/21 com outras suites
   ao mesmo tempo (a falha ocasional da secção 17, na mesma linha do teste) e 21/21 na repetição.
+
+## 19. Ligar cada assunto à sua ficha — LIGAR-DIARIO-FICHAS-001 (2026-12-31, Claude)
+
+**Estado: publicado em 2026-12-31**, com autorização do titular. Cache v18. Regras do Firebase iguais: não é preciso deploy de Rules.
+
+- **O que faz:** divide o texto do Diário e cada linha do relatório da folha 44 em assuntos e liga cada um à sua ficha.
+  Resultado: `claro` (liga), `duvida` (mostra as fichas possíveis e pergunta) ou `sem` (fica só como registo).
+- **Calcula-se ao mostrar.** Nenhum registo nem cópia em `registos_fichas` é escrito por causa de uma ligação automática.
+  `getLinkIndex` guarda o resultado em memória até mudarem os registos ou as correções.
+- **Motor** (`index.html`): `LINK_RULES` (fichas, tipo e formas de dizer; junta-se a `AI_EQUIPMENT`), `splitLinkSubjects`,
+  `findLinkMatches`, `readLinkPiece`. Ganha a forma com mais palavras; manda o objeto do trabalho e não o sítio;
+  porta, fechadura ou manípulo de um equipamento é desse equipamento. Equipamento novo: acrescentar em `LINK_RULES`.
+- **Quem manda:** a ficha escolhida à mão vale para o registo todo. A folha 44 continua na Ficha 44.
+- **Correções:** `saveLinkCorrection` cria uma entrada nova em `memoria_tecnica/ligacao_…` (as regras só deixam criar).
+  A ficha está em `sourceQuestion` e as palavras do assunto em `sourceRecords[0].text`, sem nomes próprios nem números.
+  Vale a mais recente. Servem ao mesmo texto e a textos parecidos (`findLinkCorrection`); corrigir um caso de uma regra
+  geral («porta») só serve a textos quase iguais. Não entram nas regras técnicas usadas pelo Assistente.
+  Sem rede ficam em «Por enviar» (`kind:'memory'`) e valem logo nesse aparelho.
+- **Fichas:** `historyFor` = registos da ficha + assuntos ligados, com «do diário» ou «da folha diária». Usa-se no
+  histórico, na contagem do plano, nas marcas do calendário e no relatório. A cópia de segurança exportada não muda.
+- **Anomalias:** conta só o estado do registo. Num registo «Importante», só é anomalia o assunto que fala de uma avaria,
+  e passa a ter «Corrigir» na ficha dele. Se falar de duas avarias, corrige-se uma de cada vez.
+- **Assistente:** cada registo é uma só linha (`getAiQuestionRows`); com uma ficha pedida vê-se só o assunto dela (`aiRowOf`).
+  Nas listas de fichas com mais registos, cada assunto conta na sua ficha. O painel ✨ usa as mesmas ligações.
+- **Abreviaturas novas**, na escrita e nas perguntas: CDI, DET, Man. Prev., gab., cx., enferm., Res. Alim., Res. Hosp.
+  «Res.» sozinho não se adivinha.
+- **Datas:** `aiDates` mostra 30/10/2026 nas respostas e no texto copiado. Dados, contas e perguntas ficam em AAAA-MM-DD.
+- **Limites:** objetos fora da lista ficam sem ficha, mesmo que o sítio tenha uma («armário no WC»). Uma linha que só diz
+  o sítio e uma peça («Quarto X, placa») também. O titular pode ligá-las à mão no próprio registo.
+- **Só neste computador:** `output/ligacoes-diario-fichas.txt`, com as linhas reais das folhas 44. Nunca vai para o Git.
+
+### Validação (2026-12-31)
+
+- Sintaxe 13 scripts; Node 83/83; `ligacoes` 15/15 (146 frases inventadas); `ai-understanding`, `ficha-semanas`,
+  `anomaly-dates-report` e `visitas` 67/67; `tests/folha44` no navegador 48/48; sessão, cópias, fotos, XSS, ASSISTED, mobile
+  do Diário e do histórico e backtest 33/33; `photo-ai`, mobile e desempenho 22/22; casos antigos do Assistente, só
+  localmente, 127/127; `emulador.js` 15/15; regras no emulador 21/21; `sem-rede` 21/21.
+- **730 perguntas antigas em 4 conjuntos inventados**, antes e depois: 186 respostas diferentes em 2920, todas por
+  registos que passaram a ter ficha (91 só ganharam o número da ficha) ou pelas abreviaturas. As datas não contam.
+- **Testes antigos ajustados ao pedido:** datas mostradas em dia/mês/ano; histórico da Ficha 19 com «do diário»; semana 20
+  marcada no calendário por um registo ligado pelo texto.
+- **Tempo com 3000 registos inventados**, neste computador: primeira leitura cerca de 0,25 s; registo novo 0,04 s.
+- Uma falha ocasional com muitos testes ao mesmo tempo («A ligar…» ao reabrir), 32/32 na repetição: é a espera pela base
+  local da secção 17, com causa por apurar.
 
 ## Prompt de arranque
 

@@ -192,6 +192,26 @@ h1 .hl{color:var(--accent)}
 
 
 
+.diary-links,.de-links{display:grid;gap:8px;margin-top:10px}
+.diary-links[hidden]{display:none}
+.diary-links .dlabel{margin-bottom:0}
+.link-item{display:grid;gap:6px;min-width:0}
+.de-links .link-item+.link-item,.diary-links .link-item+.link-item{border-top:1px solid var(--border);padding-top:8px}
+.link-title{color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.5px}
+.link-text{font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.link-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.link-chip{display:inline-flex;max-width:100%;border:1px solid var(--accent);border-radius:9px;overflow:hidden}
+.link-chips button{min-height:44px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;color:var(--text);font:inherit;font-size:13px;font-weight:700;padding:8px 12px;cursor:pointer;text-align:left}
+.link-chip button{border:none;border-radius:0}
+.link-chip .link-change{color:var(--accent);min-width:0;overflow-wrap:anywhere}
+.link-chip .link-remove{border-left:1px solid var(--border);min-width:44px;text-align:center;color:var(--muted);flex:none}
+.link-chips .link-option{border-color:var(--warn)}
+.link-chips .link-other{color:var(--muted)}
+.link-ask{color:var(--warn);font-size:13px;font-weight:800}
+.link-none{color:var(--muted);font-size:13px}
+.link-quote{max-height:30vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.link-select{width:100%;min-height:46px;background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text);font:inherit;font-size:16px;padding:10px 12px;margin-bottom:14px}
+#linkPicker button:disabled{opacity:.5;cursor:default}
 .confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;
   align-items:center;justify-content:center;z-index:300;padding:20px}
 .confirm-overlay.open{display:flex}
@@ -989,6 +1009,7 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
         </div>
         <div class="mic-status" id="micStatus"></div>
         <div class="ai-helper-text" id="diaryCategorySuggestion" data-state="NO_DESCRIPTION" aria-live="polite">Sem descrição: não há sugestão de categoria.</div>
+        <div class="diary-links" id="diaryLinks" hidden></div>
       </div>
       <div class="ai-helper" id="aiHelper" aria-live="polite">
         <div class="ai-helper-head">
@@ -1267,7 +1288,7 @@ function clearAuthenticatedSessionState(){
   cancelFirebaseSessionListeners();
   activeAuthSession=null;authSessionGeneration++;clearLocalSession();
   diaryListenerStarted=false;fichasListenerStarted=false;technicalMemoryListenerStarted=false;
-  diaryCache=[];LOGS={};technicalMemoryCache=[];modalFicha=null;
+  diaryCache=[];LOGS={};technicalMemoryCache=[];linkMemoryCache=[];linkSaved=[];modalFicha=null;
   diaryFichaSyncBusy=false;diaryFichaSyncPending=false;
   clearTimeout(diaryMirrorRetryTimer);diaryMirrorRetryTimer=null;diaryMirrorRetryAttempted=false;diaryMirrorSyncIssue=false;
   if(isListening)stopListening();
@@ -1277,7 +1298,7 @@ function clearAuthenticatedSessionState(){
   currentSeverity='info';document.querySelectorAll('.sev-btn').forEach(button=>button.classList.toggle('active',button.dataset.level==='info'));
   diaryQ='';diaryFrom='';diaryTo='';diaryVisibleCount=DIARY_PAGE_SIZE;
   reportFilter=new Set();reportDateFrom='';reportDateTo='';
-  document.getElementById('folhaImportar')?.closeImport?.();
+  document.getElementById('folhaImportar')?.closeImport?.();document.getElementById('linkPicker')?.remove();
   document.getElementById('assistedRoutineModal')?.closeAssisted?.();
   clearPhotoAiSession();pendingPhotos=[];renderPhotoThumbs();
   ['diaryList','logList','reportBody','searchView'].forEach(id=>$(id)?.replaceChildren());
@@ -1633,7 +1654,6 @@ function mergedLogsFor(f){
   return [...merged.values()].sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created);
 }
 const logsFor=f=>mergedLogsFor(String(f));
-const logCount=f=>logsFor(f).length;
 function scheduleDiaryMirrorRetry(session){
   if(diaryMirrorRetryTimer||diaryMirrorRetryAttempted||!isActiveAuthSession(session))return;
   diaryMirrorRetryAttempted=true;
@@ -1761,6 +1781,7 @@ const hasSheetConflict=item=>isSheetItem(item)&&!diaryCache.some(e=>e.id===item.
 const diaryListIsFresh=()=>Promise.race([window.fb.get(window.fb.ref(window.fb.db,'historico_tecnico_diario/_ordem')).then(()=>true),new Promise(done=>setTimeout(done,15000,false))]);
 async function writeNewRecord(item){
   if(item.kind==='diary')await saveDiaryCanonical(item.entry,item.id,{create:true});
+  else if(item.kind==='memory')await createOnServer(window.fb.ref(window.fb.db,`memoria_tecnica/${item.id}`),item.entry);
   else await createOnServer(window.fb.ref(window.fb.db,`registos_fichas/${item.fichaId}/${item.id}`),item.entry);
 }
 const serverErrorText=error=>`${error?.code||''} ${error?.message||''}`;
@@ -1877,13 +1898,14 @@ async function reloadOutbox(session=activeAuthSession,{fresh=false}={}){
     outboxItems=items.filter(item=>!outboxSent.has(item.id)).sort((a,b)=>a.createdAt-b.createdAt);
   }catch(error){console.error(error);}
   outboxRead=true;renderOutbox();
+  if(outboxItems.some(item=>item.kind==='memory'))refreshLinks();
 }
 async function retryOutboxItem(item){
   Object.assign(item,{state:'waiting',reason:'',conflict:false});
   try{await patchOutboxItem(item.id,{state:'waiting',reason:'',conflict:false});}catch(error){console.error(error);}
   announceSave(await sendOutboxItem(item),'Registo enviado');
 }
-const outboxItemText=item=>isSheetItem(item)&&window.PmpAssisted?.describeSheet(item.entry.structuredData,item.entry.date)||item.entry.text||item.entry.note||'';
+const outboxItemText=item=>isSheetItem(item)&&window.PmpAssisted?.describeSheet(item.entry.structuredData,item.entry.date)||item.entry.text||item.entry.note||item.entry.ruleText||'';
 const compareOutboxSheet=item=>openAssistedRoutineForm('44',null,{preset:{id:item.id,date:item.entry.date,timestamp:item.entry.timestamp,structuredData:item.entry.structuredData}});
 async function copyOutboxItem(item){
   const text=outboxItemText(item);
@@ -1894,6 +1916,7 @@ async function deleteOutboxItem(item){
   if(!await askConfirm('Eliminar este registo? Só existe neste telemóvel: depois não dá para o recuperar.',{title:'Eliminar registo por enviar',okText:'Eliminar'}))return;
   try{await removeOutboxItem(item.id);}catch(error){console.error(error);alert('Não foi possível eliminar.');return;}
   outboxItems=outboxItems.filter(other=>other.id!==item.id);localChannel?.postMessage('outbox');renderOutbox();showToast('Registo eliminado');
+  if(item.kind==='memory'){linkSaved=linkSaved.filter(other=>other.id!==item.id);refreshLinks();}
 }
 
 /* ── O que aparece no ecrã ── */
@@ -1905,10 +1928,11 @@ function buildOutboxCard(item){
   const node=(tag,className,text)=>{const el=document.createElement(tag);if(className)el.className=className;if(text)el.textContent=text;return el;};
   const [state,label]=outboxItemState(item),entry=item.entry,card=node('article','outbox-item '+state),top=node('div','de-top');
   card.dataset.outboxId=item.id;
-  const kind=item.kind==='diary'?SEV_LABELS[safeDiarySeverity(entry.severity)]:safeLogStatus(entry.status);
-  top.append(node('span','outbox-date',`${entry.date?fmtDate(entry.date):'Sem data'} · ${kind}`),node('span','outbox-chip '+state,label));
+  if(item.kind==='memory')top.append(node('span','outbox-date','Ligação corrigida'),node('span','outbox-chip '+state,label));
+  const kind=item.kind==='memory'?'':item.kind==='diary'?SEV_LABELS[safeDiarySeverity(entry.severity)]:safeLogStatus(entry.status);
+  if(kind)top.append(node('span','outbox-date',`${entry.date?fmtDate(entry.date):'Sem data'} · ${kind}`),node('span','outbox-chip '+state,label));
   card.appendChild(top);
-  const fichaId=item.fichaId||entry.fichaId;
+  const fichaId=item.kind==='memory'?'':item.fichaId||entry.fichaId;
   if(fichaId)card.appendChild(node('div','outbox-ficha',`📋 Ficha ${fichaId} — ${CATALOG[fichaId]||entry.fichaNome||''}`));
   card.appendChild(node('div','outbox-text',outboxItemText(item)||'Sem observações.'));
   const photos=(entry.photos||[]).filter(isSafePhotoSrc);
@@ -1926,7 +1950,7 @@ function buildOutboxCard(item){
   }
   return card;
 }
-const outboxItemsOf=fichaId=>outboxItems.filter(item=>String(item.fichaId||item.entry.fichaId||'')===String(fichaId));
+const outboxItemsOf=fichaId=>outboxItems.filter(item=>item.kind!=='memory'&&String(item.fichaId||item.entry.fichaId||'')===String(fichaId));
 function renderOutbox(){
   const refused=outboxItems.filter(item=>item.state==='refused').length;
   $('outboxPanel').hidden=!outboxItems.length;
@@ -2066,7 +2090,7 @@ function renderDraftNotes(){
 }
 // Antes de a app se atualizar sozinha: guarda os rascunhos. Se houver algo que não sobreviva, devolve false e a atualização espera.
 window.prepareAppReload=async()=>{
-  if(document.querySelector('.de-editbox,#assistedRoutineModal,#folhaImportar')||diarySaving||diaryPhotosBusy||serverWrites)return false;
+  if(document.querySelector('.de-editbox,#assistedRoutineModal,#folhaImportar,#linkPicker')||diarySaving||diaryPhotosBusy||serverWrites)return false;
   await flushDrafts();
   return !draftFailures.size;
 };
@@ -2179,9 +2203,12 @@ function initTechnicalMemoryListener(session=activeAuthSession){
   const stop=onValue(ref(db,'memoria_tecnica'),snap=>{
     if(!isActiveAuthSession(session))return;
     const raw=snap.val();
-    if(!raw||typeof raw!=='object'){technicalMemoryCache=[];return;}
+    const entries=Object.entries(raw&&typeof raw==='object'?raw:{});
+    // As correções das ligações do Diário não são regras técnicas: não entram nas respostas do Assistente.
+    const links=entries.filter(([key,memory])=>isLinkMemory(memory,key)).map(([key,memory])=>readLinkMemory(memory,key)).filter(Boolean);
+    if(links.map(item=>item.id).join()!==linkMemoryCache.map(item=>item.id).join()){linkMemoryCache=links;refreshLinks();}
     try{
-      technicalMemoryCache=Object.entries(raw).map(([firebaseKey,memory])=>normalizeTechnicalMemory(memory,firebaseKey)).filter(Boolean);
+      technicalMemoryCache=entries.filter(([key,memory])=>!isLinkMemory(memory,key)).map(([firebaseKey,memory])=>normalizeTechnicalMemory(memory,firebaseKey)).filter(Boolean);
     }catch(error){
       console.error(error);
       technicalMemoryCache=[];
@@ -2234,7 +2261,7 @@ function buildCalendar(){
 }
 function paintCalendar(){
   // Só contam os registos do ano ISO do plano: os de 2026 não marcam semanas de 2027.
-  const logged=new Set(Object.keys(CATALOG).flatMap(f=>logsFor(f).map(e=>isoWeekOf(e.date))).filter(iso=>iso?.year===PLAN_YEAR).map(iso=>iso.week));
+  const logged=new Set(Object.keys(CATALOG).flatMap(f=>historyFor(f).map(e=>isoWeekOf(e.date))).filter(iso=>iso?.year===PLAN_YEAR).map(iso=>iso.week));
   document.querySelectorAll('.dot,.dot53').forEach(d=>{
     const w=+d.dataset.w;
     const isSel=w===week;
@@ -2290,40 +2317,59 @@ function render(){
 const wordCode=word=>[...word].reduce((code,letter)=>(code*31+letter.charCodeAt(0))>>>0,7);
 const isLiftSupplier=word=>wordCode(word)===9762466;
 const namesLiftSupplier=normalizedText=>normalizedText.split(/[^a-z0-9_]+/).some(isLiftSupplier);
-function inferFichaIdsFromRecord(record){
-  const text=norm(record?.note||record?.text||'');
-  const inferred=new Set();
-  if(/\belevador(?:es)?\b/.test(text) || (namesLiftSupplier(text)&&/\b(avaria|anomalia|problema|erro|falha|botao|botoes|cabine|porta|portas|piso)\b/.test(text))) inferred.add('19');
-  return [...inferred];
+/* As ligações calculadas de todo o Diário: para cada ficha, só os assuntos que lhe dizem respeito.
+   A ficha escolhida à mão manda sempre; a folha 44 continua na Ficha 44 e cada linha do relatório avalia-se à parte. */
+const isLinkSheet=record=>!!(record?.structuredData?.reportItems||[]).some(Boolean);
+function getRecordLinks(record){
+  const sheet=isLinkSheet(record),manual=String(record?.fichaId||'');
+  if(manual&&!(sheet&&manual==='44'))return [];
+  const own=manual?[]:readLinkSubjects(record?.text||record?.note||'').map(subject=>({...subject,sheet:false}));
+  return [...own,...(sheet?record.structuredData.reportItems.filter(Boolean).flatMap(item=>readLinkSubjects(item,{lines:true})).map(subject=>({...subject,sheet:true})):[])];
 }
+// O estado é o que o registo já tem. «Importante» só é anomalia no assunto que fala de uma avaria.
+function getLinkedStatus(record,note){
+  if(record.severity!=='urgente')return getDiaryMirrorStatus(record);
+  if(isAnomalyLikeEntry({severity:'urgente',text:note}))return 'Anomalia';
+  return /^(?:trabalho|)$/.test(readAiRecordNature(readAiRowWords(note).clauses,true))?'Concluído':'Pendente';
+}
+let linkIndexCache=null;
+function getLinkIndex(){
+  const corrections=getLinkCorrections();
+  if(linkIndexCache&&linkIndexCache.source===diaryCache&&linkIndexCache.size===diaryCache.length&&linkIndexCache.first===diaryCache[0]&&linkIndexCache.corrections===corrections)return linkIndexCache;
+  const fichas=new Map(),records=new Map();
+  diaryCache.forEach(record=>{
+    const subjects=getRecordLinks(record);if(!subjects.length)return;
+    const notes=new Map();
+    subjects.forEach(subject=>subject.fichas.forEach(ficha=>notes.set(ficha,[...(notes.get(ficha)||[]),subject])));
+    if(!notes.size)return;
+    const date=diaryDateOf(record),own=new Map();
+    notes.forEach((parts,ficha)=>{
+      const note=[...new Set(parts.map(part=>part.text))].join('\n'),sheet=parts.every(part=>part.sheet);
+      const entry={id:getDiaryMirrorId(record.id),diaryId:record.id,date,week:date?isoWeek(new Date(date+'T12:00:00')):'',status:getLinkedStatus(record,note),severity:record.severity||'',tech:'',note,text:note,origin:sheet?'da folha diária':'do diário',created:Date.parse(record.timestamp||'')||0,timestamp:record.timestamp||'',fichaId:ficha,fichaNome:CATALOG[ficha]||'',__inferred:true,__scopedFichaId:ficha};
+      own.set(ficha,entry);if(!fichas.has(ficha))fichas.set(ficha,[]);fichas.get(ficha).push(entry);
+    });
+    records.set(String(record.id),{fichas:own,whole:own.size===1&&subjects.every(subject=>subject.fichas.length===1)});
+  });
+  return linkIndexCache={source:diaryCache,size:diaryCache.length,first:diaryCache[0],corrections,fichas,records};
+}
+const plainLinkText=text=>normalizeSpaces(String(text||'')).toLowerCase().replace(/[.\s]+$/,'');
+// Assuntos do Diário ligados a esta ficha. O que já lá está escrito no mesmo dia não aparece outra vez.
+function linkedLogsFor(fichaId,explicit=logsFor(fichaId)){
+  const linked=getLinkIndex().fichas.get(String(fichaId))||[];if(!linked.length)return [];
+  const ids=new Set(explicit.map(entry=>String(entry.id))),same=new Set(explicit.map(entry=>`${entry.date}|${plainLinkText(entry.note)}`));
+  return linked.filter(entry=>!ids.has(String(entry.id))&&!same.has(`${entry.date}|${plainLinkText(entry.note)}`));
+}
+// O histórico de uma ficha, como se vê: os registos dela e os assuntos do Diário que lhe dizem respeito.
+function historyFor(fichaId){
+  const explicit=logsFor(fichaId),linked=linkedLogsFor(fichaId,explicit);
+  return linked.length?[...explicit,...linked].sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.created-a.created):explicit;
+}
+const logCount=fichaId=>historyFor(fichaId).length;
 
 function getFichaScopedEntries(fichaId){
-  const scopedId=String(fichaId||'');
-  const explicit=logsFor(scopedId).map(entry=>({...entry,__scopedFichaId:scopedId,__inferred:false}));
-  const inferred=diaryCache
-    .filter(entry=>!String(entry.fichaId||'')&&inferFichaIdsFromRecord(entry).includes(scopedId))
-    .map(entry=>({
-      id:`diary_${entry.id}`,
-      diaryId:entry.id,
-      date:diaryDateOf(entry)||entry.date||'',
-      week:entry.week||'',
-      status:entry.status||entry.type||entry.severity||'',
-      type:entry.type||'',
-      severity:entry.severity||'',
-      tech:entry.tech||'Registo Diário',
-      note:entry.text||entry.note||'',
-      text:entry.text||entry.note||'',
-      origin:entry.origin||'Registos Diários',
-      created:entry.timestamp||entry.created||'',
-      timestamp:entry.timestamp||'',
-      fichaId:scopedId,
-      fichaNome:CATALOG[scopedId]||'',
-      __scopedFichaId:scopedId,
-      __inferred:true
-    }));
-  const dedupe=new Map();
-  [...explicit,...inferred].forEach(entry=>dedupe.set(String(entry.id||entry.diaryId||`${scopedId}-${entry.date}-${entry.note||entry.text||''}`),entry));
-  return [...dedupe.values()];
+  const scopedId=String(fichaId||''),logs=logsFor(scopedId),dedupe=new Map();
+  logs.map(entry=>({...entry,__scopedFichaId:scopedId,__inferred:false})).forEach(entry=>dedupe.set(String(entry.id||entry.diaryId||`${scopedId}-${entry.date}-${entry.note||entry.text||''}`),entry));
+  return [...dedupe.values(),...linkedLogsFor(scopedId,logs)];
 }
 
 function isAnomalyLikeEntry(entry){
@@ -2538,10 +2584,7 @@ function closeModal(){clearPhotoAiSession();$('overlay').classList.remove('open'
 function renderLogList(){
   const list=$('logList');list.innerHTML='';
   const {pending:pendingAnomalies,resolved:resolvedAnomalies}=getPendingAnomalies(String(modalFicha));
-  // Anomalias do Diário sem ficha escolhida, atribuídas a esta pelo texto: sem isto o ⚠ não teria onde ser corrigido
-  const unlinked=getFichaScopedEntries(modalFicha).filter(e=>e.__inferred&&pendingAnomalies.some(a=>String(a.id)===String(e.id)))
-    .map(e=>({...e,status:'Anomalia',week:isoWeek(new Date(e.date+'T12:00:00'))}));
-  const entries=[...unlinked,...logsFor(modalFicha)],unsent=outboxItemsOf(modalFicha);
+  const entries=historyFor(modalFicha),unsent=outboxItemsOf(modalFicha);
   unsent.forEach(item=>list.appendChild(buildOutboxCard(item)));
   if(!entries.length){
     const empty=document.createElement('div');empty.style.cssText='color:var(--muted);font-size:13px;text-align:center;padding:14px 0';
@@ -2550,12 +2593,12 @@ function renderLogList(){
     return;
   }
   entries.forEach(e=>{
-    const readOnly=isDiaryMirrorEntry(e);
+    const readOnly=isDiaryMirrorEntry(e)||e.__inferred;
     const pending=pendingAnomalies.find(a=>String(a.id||'')===String(e.id||''));const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');
     const badge=logStatusBadge(e,resolvedAnomalies);
-    el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span>${pending?'<button class="resolve-anomaly" type="button">Corrigir</button>':readOnly?'<span class="lw">Registo Diário</span>':'<button class="del" title="Apagar">🗑</button>'}</div>${e.tech?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}`;
-    el.querySelector('.ld').textContent=fmtDate(e.date);el.querySelector('.lw').textContent=weekLabel(e);el.querySelector('.status').textContent=badge.label;
-    if(e.tech)el.querySelector('.lt').textContent=e.__inferred?'Registo Diário sem ficha associada':'Técnico: '+e.tech;
+    el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span>${pending?'<button class="resolve-anomaly" type="button">Corrigir</button>':readOnly?`<span class="lw">${e.__inferred?'':'Registo Diário'}</span>`:'<button class="del" title="Apagar">🗑</button>'}</div>${e.tech||e.__inferred?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}`;
+    el.querySelector('.ld').textContent=e.date?fmtDate(e.date):'Sem data';el.querySelector('.lw').textContent=e.date?weekLabel(e):'';el.querySelector('.status').textContent=badge.label;
+    if(e.tech||e.__inferred)el.querySelector('.lt').textContent=e.__inferred?e.origin:'Técnico: '+e.tech;
     if(e.note)el.querySelector('.ln').textContent=e.note;
     const resolveBtn=el.querySelector('.resolve-anomaly');
     if(resolveBtn)resolveBtn.onclick=()=>markAnomalyAsResolved(modalFicha,pending);
@@ -2618,9 +2661,11 @@ function showReport(preFilterFicha){
   document.querySelectorAll('[data-rrange]').forEach(x=>x.classList.remove('active'));
   buildReportBody();$('reportView').style.display='block';$('goHomeBtn').style.display='';window.scrollTo({top:0,behavior:'smooth'});
 }
+// Fichas com alguma coisa para mostrar: registos próprios ou assuntos do Diário.
+const reportFichas=()=>[...new Set([...Object.keys(LOGS),...getLinkIndex().fichas.keys()])].map(Number);
 function buildReportBody(){
   const body=$('reportBody');body.innerHTML='';
-  const allFichas=Object.keys(LOGS).map(Number).sort((a,b)=>CATALOG[a].localeCompare(CATALOG[b],'pt'));
+  const allFichas=reportFichas().sort((a,b)=>CATALOG[a].localeCompare(CATALOG[b],'pt'));
   const chipsEl=$('rFilterChips');chipsEl.innerHTML='';
   reportFilter.forEach(f=>{const chip=document.createElement('span');chip.className='rchip';chip.innerHTML=`<span>Ficha ${f} — </span><span></span><span class="rx">✕</span>`;chip.querySelectorAll('span')[1].textContent=CATALOG[f];chip.onclick=()=>{reportFilter.delete(f);if(!reportFilter.size){$('q').value='';$('clearBtn').style.display='none';}buildReportBody();};chipsEl.appendChild(chip);});
   const showMessage=text=>{$('reportSummary').textContent='';body.innerHTML='<div class="empty"></div>';body.firstChild.textContent=text;};
@@ -2631,11 +2676,11 @@ function buildReportBody(){
   // Sem ficha nem período: pede um filtro em vez de mostrar todos os registos
   if(reportFilter.size===0&&!hasDates){showMessage('Escolhe um período ou pesquisa um equipamento para ver os registos.');return;}
   const inPeriod=e=>(!reportDateFrom||e.date>=reportDateFrom)&&(!reportDateTo||e.date<=reportDateTo);
-  const activeFichas=allFichas.filter(f=>(reportFilter.size===0||reportFilter.has(f))&&(LOGS[f]||[]).some(inPeriod));
+  const activeFichas=allFichas.filter(f=>(reportFilter.size===0||reportFilter.has(f))&&[...(LOGS[f]||[]),...linkedLogsFor(f)].some(inPeriod));
   // Mini-dashboard de estatísticas
   const sumEl=$('reportSummary');
   if(!activeFichas.length){showMessage(hasDates?'Sem registos neste período.':'Esta ficha ainda não tem registos.');return;}
-  const allLogs=activeFichas.flatMap(f=>(LOGS[f]||[]).filter(inPeriod));
+  const allLogs=activeFichas.flatMap(f=>[...(LOGS[f]||[]),...linkedLogsFor(f)].filter(inPeriod));
   const nConcluido=allLogs.filter(e=>e.status==='Concluído').length;
   const nPendente=allLogs.filter(e=>e.status==='Pendente').length;
   const nAnomalia=allLogs.filter(e=>e.status==='Anomalia').length;
@@ -2664,7 +2709,7 @@ function buildReportBody(){
     const rl=sec.querySelector('.rlogs');
     const rSortBtn=document.querySelector('[data-rsort].active');const rSort=rSortBtn?rSortBtn.dataset.rsort:'date-desc';
     const {pending:pendingInFicha,resolved:resolvedInFicha}=getPendingAnomalies(String(f));
-    const sortedLogs=logsFor(f).filter(inPeriod).sort((a,b)=>{
+    const sortedLogs=historyFor(f).filter(inPeriod).sort((a,b)=>{
       if(rSort==='date-asc')return a.date.localeCompare(b.date)||(a.created-b.created);
       if(rSort==='anomalia'){const sa=a.status==='Anomalia'?0:1,sb=b.status==='Anomalia'?0:1;if(sa!==sb)return sa-sb;}
       return b.date.localeCompare(a.date)||(b.created-a.created);
@@ -2672,9 +2717,9 @@ function buildReportBody(){
     sortedLogs.forEach(e=>{
       const pending=pendingInFicha.find(item=>String(item.id||'')===String(e.id||''));const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');
       const badge=logStatusBadge(e,resolvedInFicha);
-      el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span></div>${e.tech?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}`;
+      el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span></div>${e.tech||e.__inferred?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}`;
       el.querySelector('.ld').textContent=fmtDate(e.date);el.querySelector('.lw').textContent=weekLabel(e);el.querySelector('.status').textContent=badge.label;
-      if(e.tech)el.querySelector('.lt').textContent='Técnico: '+e.tech;
+      if(e.tech||e.__inferred)el.querySelector('.lt').textContent=e.__inferred?e.origin:'Técnico: '+e.tech;
       if(e.note)el.querySelector('.ln').textContent=e.note;
       if(pending){el.setAttribute('role','button');el.tabIndex=0;const resolve=()=>markAnomalyAsResolved(f,pending);el.onclick=resolve;el.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();resolve();}};}
       rl.appendChild(el);
@@ -2726,7 +2771,7 @@ $('q').addEventListener('input',()=>{
     const raw=$('q').value,query=norm(raw);
     $('clearBtn').style.display=raw?'block':'none';
     if(!query){reportFilter=new Set();buildReportBody();return;}
-    const allFichas=Object.keys(LOGS).map(Number);const asNum=/^\d+$/.test(query)?+query:null;
+    const allFichas=reportFichas();const asNum=/^\d+$/.test(query)?+query:null;
     reportFilter=new Set(allFichas.filter(f=>(asNum!==null&&f===asNum)||norm(CATALOG[f]||'').includes(query)));
     buildReportBody();
   }else{doSearch();}
@@ -2849,7 +2894,7 @@ function buildAiRelevantSummary(text,questionOrProfile){
 
 function getFichaHistorySnapshot(fichaId,profile=null){
   if(!fichaId)return {entries:[], total:0};
-  const entries=logsFor(String(fichaId));
+  const entries=historyFor(String(fichaId));
   const relevant=profile&&profile.specificTerms&&profile.specificTerms.length
     ? entries.filter(entry=>matchesAiSearchProfile(getFichaRecordSearchText(entry),profile))
     : entries;
@@ -3202,7 +3247,7 @@ function getOcrOperationalHistoryMatches(text){
   const ignored=new Set(['ficou','por','para','com','sem','que','uma','um','foi','esta','este','tecnico','tecnica','reparado','reparada','avariado','avariada','pendente','situacao','confirmada','confirmado']);
   const terms=[...new Set(normalized.split(/[^a-z0-9]+/).filter(term=>term.length>3&&!ignored.has(term)))];
   if(!terms.length||typeof getAiSearchableRecords!=='function')return [];
-  const matches=getAiSearchableRecords().map(row=>{
+  const matches=getAiSearchableRecords().filter(row=>!row.linked).map(row=>{
     const rowText=norm(`${row.text||''} ${row.status||''}`);
     const matchedTerms=terms.filter(term=>rowText.includes(term));
     return {...row,matchedTerms};
@@ -3538,13 +3583,15 @@ function isExplicitAnomalyResolution(anomaly,entry){
 
 function getPendingAnomalies(scope=''){
   const all=[];
-  Object.entries(CATALOG).forEach(([fichaId,name])=>{if(scope&&String(fichaId)!==String(scope))return;const entries=getFichaScopedEntries(fichaId).map(record=>({...record,_date:new Date(record.date||record.created||record.timestamp||0)})).sort((a,b)=>a._date-b._date);entries.forEach((anomaly,index)=>{if(!isAnomalyLikeEntry(anomaly))return;const explicit=entries.some(entry=>isExplicitAnomalyResolution(anomaly,entry));const possible=!explicit&&entries.slice(index+1).some(entry=>!entry.resolvesAnomalyId&&/conclu|corrigid|resolvid|tarefa conclu|intervencao conclu/.test(norm(entry.status||entry.type||''))&&isRelatedCorrection(anomaly,entry));all.push({id:anomaly.id,fichaId,name,date:anomaly.date||anomaly.created||'',description:anomaly.note||anomaly.text||'Anomalia sem descrição.',state:explicit?'resolved':'pending',possible});});});
+  // Uma avaria já corrigida continua corrigida se a ligação do assunto mudar depois para outra ficha.
+  const moved=anomaly=>anomaly.__inferred&&Object.entries(LOGS).some(([ficha,list])=>!getLinkIndex().fichas.get(ficha)?.some(entry=>entry.id===anomaly.id)&&(list||[]).some(entry=>isExplicitAnomalyResolution(anomaly,entry)));
+  Object.entries(CATALOG).forEach(([fichaId,name])=>{if(scope&&String(fichaId)!==String(scope))return;const entries=getFichaScopedEntries(fichaId).map(record=>({...record,_date:new Date(record.date||record.created||record.timestamp||0)})).sort((a,b)=>a._date-b._date);entries.forEach((anomaly,index)=>{if(!isAnomalyLikeEntry(anomaly))return;const explicit=entries.some(entry=>isExplicitAnomalyResolution(anomaly,entry))||moved(anomaly);const possible=!explicit&&entries.slice(index+1).some(entry=>!entry.__inferred&&!entry.resolvesAnomalyId&&/conclu|corrigid|resolvid|tarefa conclu|intervencao conclu/.test(norm(entry.status||entry.type||''))&&isRelatedCorrection(anomaly,entry));all.push({id:anomaly.id,fichaId,name,date:anomaly.date||anomaly.created||'',description:anomaly.note||anomaly.text||'Anomalia sem descrição.',state:explicit?'resolved':'pending',possible,...(anomaly.__inferred?{linked:true}:{})});});});
   return {pending:all.filter(x=>x.state==='pending'),possible:all.filter(x=>x.possible),resolved:all.filter(x=>x.state==='resolved')};
 }
 
 function getDisplayPendingAnomalies(data){
   const byKey=new Map();
-  [...(data.pending||[]),...(data.possible||[])].forEach(item=>byKey.set(String(item.id||`${item.fichaId}-${item.date}-${item.description}`),item));
+  [...(data.pending||[]),...(data.possible||[])].forEach(item=>byKey.set(item.linked?`${item.id}|${item.fichaId}`:String(item.id||`${item.fichaId}-${item.date}-${item.description}`),item));
   return [...byKey.values()].filter(item=>item.state!=='resolved');
 }
 
@@ -3579,7 +3626,7 @@ function renderPendingAiResponse(response,analysis){
   if(doubts.length)titles[pending.length]='Possíveis avarias, confirmar:';
   if(!pending.length&&!doubts.length&&!works.length)return;
   const list=document.createElement('div');list.className='ai-pending-list';
-  [...pending,...doubts,...works].forEach((anomaly,index)=>{if(titles[index]){const other=document.createElement('div');other.className='ai-pending-title';other.textContent=titles[index];list.appendChild(other);}const item=document.createElement('div');item.className='logentry anomaly-pending';item.innerHTML=`<div class="ai-pending-meta">${anomaly.fichaId?aiChip(`Ficha ${anomaly.fichaId}`,'ai-chip-warning'):''} ${aiChip(anomaly.name||'Sem ficha','ai-chip-info')} ${aiChip(anomaly.date||'Sem data','ai-chip-warning')} ${doubts.includes(anomaly)?aiChip('POSSÍVEL AVARIA','ai-chip-warning'):aiChip('ANOMALIA','ai-chip-danger')}</div><div class="ai-pending-desc">${formatAiInlineHtml(anomaly.description)}</div> ${anomaly.canResolve?'<button class="resolve-anomaly" type="button">Corrigir</button>':''}`;const button=item.querySelector('.resolve-anomaly');if(button)button.onclick=()=>markAnomalyAsResolved(anomaly.fichaId,anomaly);list.appendChild(item);});
+  [...pending,...doubts,...works].forEach((anomaly,index)=>{if(titles[index]){const other=document.createElement('div');other.className='ai-pending-title';other.textContent=titles[index];list.appendChild(other);}const item=document.createElement('div');item.className='logentry anomaly-pending';item.innerHTML=`<div class="ai-pending-meta">${anomaly.fichaId?aiChip(`Ficha ${anomaly.fichaId}`,'ai-chip-warning'):''} ${aiChip(anomaly.name||'Sem ficha','ai-chip-info')} ${aiChip(aiDates(anomaly.date||'Sem data'),'ai-chip-warning')} ${doubts.includes(anomaly)?aiChip('POSSÍVEL AVARIA','ai-chip-warning'):aiChip('ANOMALIA','ai-chip-danger')}</div><div class="ai-pending-desc">${formatAiInlineHtml(anomaly.description)}</div> ${anomaly.canResolve?'<button class="resolve-anomaly" type="button">Corrigir</button>':''}`;const button=item.querySelector('.resolve-anomaly');if(button)button.onclick=()=>markAnomalyAsResolved(anomaly.fichaId,anomaly);list.appendChild(item);});
   if(pendingMount){const title=document.createElement('div');title.className='ai-pending-title';title.textContent=pending.length?'Pendentes:':'';pendingMount.hidden=false;pendingMount.append(title,list);}else response.appendChild(list);
 }
 
@@ -3648,7 +3695,7 @@ const AI_GENERIC_VERBS='identificar acontecer ocorrer passar mexer realizar efet
 const AI_GENERIC_VERB_WORDS='*fiz *fez *fizeste *fizemos *fizeram faz fazem fazer fazia faziam fazemos faço *feito *feita *feitos *feitas há haver *houve *houveram havia é são era eram ser seja sejam *foi *foram *fui *fomos está estão estava estavam estar estou estamos esteja *esteve *estiveram tem têm tenho temos tinha tinham ter *teve *tiveram *tive *tivemos tens vou vai vamos vão ir ia vem vêm vir venha dá dar *deu *deram dizer diz *disse *disseram ver vê veja vejam vejo vemos *vi *viu *viram pode podes podem posso poder consegue consegues consigo quero queria quer querem querer queres sei sabe sabes saber previsto prevista previstos previstas prever *interveio *apareceu acho gostava';
 const AI_NOT_PAST_VERBS=new Set(['marcar','planear','agendar']);
 const AI_SHORT_MONTHS={jan:'janeiro',fev:'fevereiro',mar:'março',abr:'abril',mai:'maio',jun:'junho',jul:'julho',ago:'agosto',set:'setembro',out:'outubro',nov:'novembro',dez:'dezembro'};
-const AI_ABBREVIATIONS={subs:'substituição',subst:'substituição',substit:'substituição',bat:'bateria',bats:'baterias',ilum:'iluminação',ilumin:'iluminação',wcs:'wc',verif:'verificação',emerg:'emergência',autocl:'autoclismo',torn:'torneira',frig:'frigorífico',eletr:'elétrico',q:'que',ql:'qual',qls:'quais',qq:'qualquer',ond:'onde',agr:'agora',msm:'mesmo',nd:'nada',smn:'semana',smna:'semana',avr:'avaria',avrs:'avarias',anom:'anomalia',anoms:'anomalias',obg:'',hrs:'horas',ext:'extintor',exts:'extintores',ultm:'última',k:'que',ke:'que',pq:'porque',pk:'porque',qd:'quando',qnd:'quando',qdo:'quando',qando:'quando',cuando:'quando',qt:'quanto',qto:'quanto',qta:'quanta',qts:'quantas',qtas:'quantas',qtos:'quantos',qnto:'quanto',qnta:'quanta',qntos:'quantos',qntas:'quantas',qnts:'quantas',tb:'também',tbm:'também',tmb:'também',hj:'hoje',prox:'próxima',elev:'elevador',elevs:'elevadores',c:'com',s:'sem',p:'para',pa:'para a',pra:'para a',pras:'para as',pro:'para o',pros:'para os',tds:'todos',td:'tudo',mt:'muito',mts:'muitos',vz:'vez',vzs:'vezes',interv:'intervenção',intervs:'intervenções',manut:'manutenção',manuts:'manutenções',reg:'registo',regs:'registos',cod:'código',num:'número',nr:'número',kem:'quem',qm:'quem',ta:'está',tá:'está',tao:'estão',tava:'estava',tavam:'estavam',d:'de',dps:'depois',equip:'equipamento',equips:'equipamentos',temp:'temperatura',ac:'ar condicionado',cond:'condicionado',mq:'máquina',maq:'máquina',maqs:'máquinas',lamp:'lâmpada',lamps:'lâmpadas',o2:'oxigénio',sff:'',pf:'',pfv:'',kilo:'quilo',kilos:'quilos',agr:'agora',oq:'o que',dq:'de que',nao:'não',nn:'não',naum:'não',msm:'mesmo',cmg:'comigo',desc:'descalcificador',extint:'extintor',lamp:'lâmpada',lamps:'lâmpadas'};
+const AI_ABBREVIATIONS={cdi:'central de deteção de incêndio',det:'detetor',dets:'detetores',gab:'gabinete',gabs:'gabinetes',cx:'caixa',cxs:'caixas',enferm:'enfermaria',manprev:'manutenção preventiva',subs:'substituição',subst:'substituição',substit:'substituição',bat:'bateria',bats:'baterias',ilum:'iluminação',ilumin:'iluminação',wcs:'wc',verif:'verificação',emerg:'emergência',autocl:'autoclismo',torn:'torneira',frig:'frigorífico',eletr:'elétrico',q:'que',ql:'qual',qls:'quais',qq:'qualquer',ond:'onde',agr:'agora',msm:'mesmo',nd:'nada',smn:'semana',smna:'semana',avr:'avaria',avrs:'avarias',anom:'anomalia',anoms:'anomalias',obg:'',hrs:'horas',ext:'extintor',exts:'extintores',ultm:'última',k:'que',ke:'que',pq:'porque',pk:'porque',qd:'quando',qnd:'quando',qdo:'quando',qando:'quando',cuando:'quando',qt:'quanto',qto:'quanto',qta:'quanta',qts:'quantas',qtas:'quantas',qtos:'quantos',qnto:'quanto',qnta:'quanta',qntos:'quantos',qntas:'quantas',qnts:'quantas',tb:'também',tbm:'também',tmb:'também',hj:'hoje',prox:'próxima',elev:'elevador',elevs:'elevadores',c:'com',s:'sem',p:'para',pa:'para a',pra:'para a',pras:'para as',pro:'para o',pros:'para os',tds:'todos',td:'tudo',mt:'muito',mts:'muitos',vz:'vez',vzs:'vezes',interv:'intervenção',intervs:'intervenções',manut:'manutenção',manuts:'manutenções',reg:'registo',regs:'registos',cod:'código',num:'número',nr:'número',kem:'quem',qm:'quem',ta:'está',tá:'está',tao:'estão',tava:'estava',tavam:'estavam',d:'de',dps:'depois',equip:'equipamento',equips:'equipamentos',temp:'temperatura',ac:'ar condicionado',cond:'condicionado',mq:'máquina',maq:'máquina',maqs:'máquinas',lamp:'lâmpada',lamps:'lâmpadas',o2:'oxigénio',sff:'',pf:'',pfv:'',kilo:'quilo',kilos:'quilos',agr:'agora',oq:'o que',dq:'de que',nao:'não',nn:'não',naum:'não',msm:'mesmo',cmg:'comigo',desc:'descalcificador',extint:'extintor',lamp:'lâmpada',lamps:'lâmpadas'};
 // Abreviaturas que podem ser duas coisas: decide a palavra ao lado; sem ela, ficam as duas hipóteses.
 const AI_DOUBLE_ABBREVIATIONS={bot:['botija','botão'],bots:['botijas','botões']};
 // Uma palavra abreviada → a palavra inteira, ou null. A mesma regra para a pergunta e para os registos.
@@ -3661,6 +3708,11 @@ function expandAiShortForm(key,previous='',next='',after=''){
     return null;
   }
   if(key==='ext'&&/^(?:ilum\w*|luz|luzes|lampadas?|portas?|paredes?|zona|area|espaco|pavimento|jardim)$/.test(previous))return 'exterior';
+  // Só valem aos pares: «Man. Prev.», «Res. Alim.», «Res. Hosp.». «Res.» sozinho pode ser outra coisa e fica como está.
+  if(key==='man'&&/^prev(?:entiv[oa]s?)?$/.test(next))return 'manutenção';
+  if(key==='prev'&&/^man(?:ut|utencao)?$/.test(previous))return 'preventiva';
+  if(key==='res'&&/^(?:alim|hosp)(?:entares|italares)?$/.test(next))return 'resíduos';
+  if(/^(?:alim|hosp)$/.test(key)&&/^res(?:iduos)?$/.test(previous))return key==='alim'?'alimentares':'hospitalares';
   if(Object.hasOwn(AI_ABBREVIATIONS,key))return AI_ABBREVIATIONS[key];
   // «k» por «q» no início: kuantas, kuando, kual, kd.
   if(/^k[a-z]+$/.test(key)&&!/^k(?:g|m|w|v)s?$/.test(key)&&!getAiLexicon().has(key))for(const word of ['q'+key.slice(1),'qu'+key.slice(1)]){
@@ -3678,7 +3730,7 @@ const AI_UTILITIES=new Set(['agua','energia','luz','eletricidade','corrente','ga
 // Equipamento → ficha. [ficha, a ficha é só desse equipamento?, formas de o dizer]
 const AI_EQUIPMENT=[
   ['38',1,['portao cortafogo','cortina cozinha']],['36',1,['porta cortafogo','cortafogo']],['37',0,['saida emergencia','porta emergencia']],
-  ['19',1,['elevador','ascensor']],['25',1,['gerador']],['5',1,['caldeira']],['22',1,['extintor']],['12',1,['central incendio','detecao incendio']],
+  ['19',1,['elevador','ascensor']],['25',1,['gerador']],['5',1,['caldeira']],['22',1,['extintor']],['12',1,['central detecao incendio','central incendio','detecao incendio']],
   ['11',1,['detecao gas','central gas']],['10',1,['detecao co','central co','monoxido']],['13',1,['gas medicinal']],['24',1,['gas fluorado']],
   ['8',0,['carretel','hidrante']],['14',0,['chamada enfermeiro','chamada enfermeira','campainha']],['15',0,['chiller','bomba calor']],['48',1,['ups']],
   ['41',1,['quadro eletrico','quadro']],['40',1,['postotransformacao','baixa tensao']],['45',1,['cctv','videovigilancia']],['30',0,['jardim','jardinagem']],
@@ -3817,7 +3869,7 @@ function readAiNumberWords(keys,start){
 const AI_BEFORE_FICHA=/^\s*(?:e\s*)?$|(?:^|\s)(?:d?as?|nas?|à|às)\s*$/i;
 function understandAiQuestion(input){
   const prepared=cleanAiInput(input).normalize('NFC')
-    .replace(/(^|[\s(])n\s?(?:\.\s?[ºo°](?=[\s\d]|$)|[º°])\s?/gi,'$1número ').replace(/\bw\s?[/.]\s?c\b\.?/gi,'wc').replace(/\bwc\s?['’]\s?s\b/gi,'wc').replace(/(^|[\s(,])(qtos?|qrto?|q|wc)\.?\s?(\d{1,4})(?=$|[\s?;,.)])/gi,'$1$2 $3').replace(/(^|[\s(])n\.\s?(?=\d|d[eoa]s?\s)/gi,'$1número ')
+    .replace(/(^|[\s(])n\s?(?:\.\s?[ºo°](?=[\s\d]|$)|[º°])\s?/gi,'$1número ').replace(/\bw\s?[/.]\s?c\b\.?/gi,'wc').replace(/\bwc\s?['’]\s?s\b/gi,'wc').replace(/\bc\.\s?d\.\s?i\b\.?/gi,'cdi').replace(/\bd\.\s?e\.\s?t\b\.?/gi,'det').replace(/(^|[\s(,])(qtos?|qrto?|q|wc)\.?\s?(\d{1,4})(?=$|[\s?;,.)])/gi,'$1$2 $3').replace(/(^|[\s(])n\.\s?(?=\d|d[eoa]s?\s)/gi,'$1número ')
     .replace(/(^|\s)([cspn])\/\s?(?=\p{L})/giu,(_,space,letter)=>`${space}${({c:'com',s:'sem',p:'para',n:'não'})[letter.toLowerCase()]} `)
     .replace(/(^|[\s(])(fichas?|fcha?s?|f)\s?[.:-]?\s?(número\s?|n[.º°]?\s?)?(\d+)(?=$|[\s?!;,.)/])/giu,(all,space,word,_,digits,at,whole)=>word.length>1||AI_BEFORE_FICHA.test(whole.slice(0,at))?`${space}ficha ${digits}`:all)
     .replace(/\b(ficha \d+)\s?\/\s?(20\d{2})\b/gi,'$1 em $2')
@@ -3862,8 +3914,290 @@ function understandAiQuestion(input){
 }
 // Forma única das designações compostas, igual na pergunta e nos registos.
 function canonicalAiText(text){
-  return aiKey(text).replace(/\bw\s?[/.]\s?c\b\.?/g,'wc').replace(/\b(qtos?|qrto?|q|wc)(\d{1,4})\b/g,'$1 $2').replace(/\bcorta[\s-]*fogos?\b/g,'cortafogo').replace(/\bpostos?\s+(?:de\s+)?transformacao\b/g,'postotransformacao').replace(/\b(?:instalacoes\s+sanitarias|casas?\s+(?:de\s+)?banho)\b/g,'wc')
+  return aiKey(text).replace(/\bw\s?[/.]\s?c\b\.?/g,'wc').replace(/\bc\.\s?d\.\s?i\b\.?/g,'cdi').replace(/\bd\.\s?e\.\s?t\b\.?/g,'det').replace(/\b(qtos?|qrto?|q|wc)(\d{1,4})\b/g,'$1 $2').replace(/\bcorta[\s-]*fogos?\b/g,'cortafogo').replace(/\bpostos?\s+(?:de\s+)?transformacao\b/g,'postotransformacao').replace(/\b(?:instalacoes\s+sanitarias|casas?\s+(?:de\s+)?banho)\b/g,'wc')
     .replace(/\bar(?:es)?\s+condicionados?\b/g,'arcondicionado').replace(/\bauto\s+clismo\b/g,'autoclismo').replace(/\bd[\s-]*e?trex\b/g,'detrex').replace(/\bo2\b/g,'oxigenio');
+}
+
+/* ───────────── Ligar cada assunto à sua ficha ─────────────
+   Calcula-se ao mostrar: nada do que aqui se decide é escrito nos registos. Um texto divide-se em assuntos e cada
+   assunto dá 'claro' (liga sozinho), 'duvida' (mostra as fichas possíveis e pergunta) ou 'sem' (fica só como registo).
+   [ficha ou fichas possíveis, tipo, formas de o dizer]. Tipos: 'certo' é o próprio equipamento; 'peca' passa para o
+   equipamento de que faz parte («porta do elevador»); 'sitio' é uma sala: só conta se não houver outro objeto;
+   'zona' é igual, mas é ela a ficha («limpeza do WC»); 'duvida' pergunta sempre; 'nada' não tem ficha.
+   Ganha a forma com mais palavras. Junta-se a AI_EQUIPMENT, que continua igual para as perguntas. */
+const LINK_RULES=[
+  ['38','certo','portao cortafogo|cortina cortafogo|cortina cozinha'],['36','certo','porta cortafogo|cortafogo'],['37','certo','porta emergencia|saida emergencia|porta saida emergencia|barra antipanico'],
+  ['19','certo','elevador|ascensor|botao chamada elevador|botoneira elevador|elevador botoneira'],
+  ['27','certo','bloco autonomo|iluminacao emergencia|luz emergencia|lampada emergencia'],
+  ['28','certo','lampada|led|candeeiro|iluminaria|iluminacao|luz|foco|projetor|sensor iluminacao|sensor luz|sensor movimento|detetor movimento'],
+  ['20','certo','maquina lavar loica|maquina lavar louca|maquina loica|maquina louca|forno|marmita|frigorifico|fogao|fritadeira'],
+  ['21','certo','maquina lavar roupa|maquina roupa|maquina secar roupa|maquina secar|secador roupa|secadora'],
+  ['20 21','duvida','maquina lavar'],['29 20','duvida','lava loica|lava louca|lavaloica|lavalouca'],
+  ['11','certo','detetor gas|central gas|modulo gas|alarme gas|detecao gas|sonda gas'],['11','duvida','fuga gas'],
+  ['10','certo','detetor co|detetor monoxido|central co|modulo co|alarme co|detecao co|monoxido'],
+  ['12','certo','central detecao incendio|central incendio|detecao incendio|alarme incendio|modulo incendio|detetor incendio|detetor fumo|detetor termico|detetor'],
+  ['13','certo','gas medicinal|central gas medicinal|central oxigenio|botija oxigenio|garrafa oxigenio|oxigenio'],['13','duvida','botija|vacuo|bomba vacuo'],
+  ['14','certo','pera|chamada enfermeiro|chamada enfermeira|chamada enfermagem|chamada emergencia|sistema chamada|botao chamada|pera chamada|campainha'],
+  ['15','certo','arcondicionado|ar condicionado|avac|chiller|bomba calor'],
+  ['18','certo','codigo porta|codigo acesso|controlo acesso|intercomunicador|videoporteiro'],
+  ['23','certo','chamine|exaustor|exaustor cozinha|extrator cozinha|ventilador cozinha|hotte|extracao cozinha'],['23 29','duvida','extrator'],
+  ['29','certo','sanita|retrete|autoclismo|lavatorio|torneira|chuveiro|duche|urinol|bide|sifao|ventilador wc|wc ventilador|exaustor wc|extrator wc|valvula wc'],['29 23','duvida','ventilador'],
+  ['29','zona','wc|casa banho|instalacao sanitaria'],
+  ['5','certo','caldeira|deposito inercia'],['6','certo','algeroz|caleira|ralo'],
+  ['2','certo','bomba incendio|bomba rede incendio'],['1 20','duvida','bomba doseadora'],
+  ['46','certo','rega'],['30','certo','relva|relvado|jardinagem'],['30','zona','jardim'],
+  ['47','peca','porta|fechadura|manipulo|puxador|dobradica'],['47','certo','estore|janela|teto falso'],
+  ['48','certo','ups'],['41','certo','quadro eletrico|quadro distribuicao|disjuntor|diferencial'],['41','duvida','quadro'],['40','certo','posto transformacao|baixa tensao|quadro geral'],
+  ['7','certo','cancela|portao parque|portao estacionamento'],['39','certo','portao garagem'],['7 39','duvida','portao'],
+  ['8','certo','carretel|hidrante|boca incendio|mangueira incendio'],['31','certo','dispensador agua|maquina agua|bebedouro'],['45','certo','camara vigilancia|camara seguranca'],
+  ['17','zona','cobertura|telhado|terraco|varanda|fachada'],['20','sitio','cozinha|copa'],['21','sitio','lavandaria'],['39','sitio','garagem'],
+  ['','nada','cama|cama porta|cama janela|cama meio|grade|grade cama|cabeceira|cabeceira cama|cadeira|cadeira roda|cadeira banho|cadeira sanita|pintura|parede|termoacumulador|camara ar']
+];
+const LINK_LOCATIVE=/^(?:em|n[oa]s?|n?um|n?uma|nuns|numas|aos?|pel[oa]s?)$/,LINK_OF=/^d(?:e|[oa]s?|um|uma)$/,LINK_TO=/^(?:para|por|com|sem|entre|sobre|apos|devido)$/,LINK_JOIN=/^(?:e|ou|mais|tambem)$/;
+const LINK_WORK=/^(?:manutenc(?:ao|oes)|preventiv[oa]s?|intervenc(?:ao|oes)|visitas?|presenca|vinda|assistencia|fixac(?:ao|oes)|afixac(?:ao|oes)|arranjos?)$/;
+// Sítios que ficam ao pé do equipamento: «sala da bomba», «em frente ao elevador». O equipamento só serve para dizer onde é.
+const LINK_BESIDE=new Set('sala corredor zona hall arrumo arrecadacao junto frente lado perto casa acesso patamar'.split(' ').map(aiStem));
+const LINK_PLACE=new Set('piso quarto sala gabinete corredor hall copa salao enfermaria enfermagem recepcao rececao entrada saida garagem ginasio cabeleireiro edificio zona lado exterior interior fundo topo casa arrumo arrecadacao andar ala rua parque refeitorio capela bar receber bastidor'.split(' ').map(aiStem));
+const LINK_LOOSE=new Set('agua aguas quente fria trabalho servico tecnico equipa empresa fornecedor material problema avaria anomalia erro falha perda pressao obra dia manha tarde noite hora cheiro ruido barulho infiltracao entupimento fuga inundacao curto alarme vez motivo abrigo causa novo velho usado pequeno grande geral bom mau principal primeiro segundo terceiro meio parte rede sistema equipamento aparelho lado direito esquerdo'.split(' ').map(aiStem));
+const LINK_FURNITURE=new Set('armario bancada movel cacifo gaveta roupeiro estante vitrina vitrine secretaria'.split(' ').map(aiStem));
+const LINK_SHORT=/^(?:ext|seg|enf|sra?|eng|dra?|tel|ref|aprox|ex|etc|nr|min|max|tec|inst|rep|resp|adm|coz|lav|man|prev|res|alim|hosp|just|elet|emp)$/;
+const LINK_GOES_ON=/^(?:nao|ainda|ja|ficou|ficaram|falta|faltam|aguard\w*|mas|porque|pois|depois|entretanto|continua\w*|foi|foram|esta|estao|estava|tambem|agora|sem|com|apos|causa|motivo)$/;
+let linkCompiled=null;
+function getLinkRules(){
+  if(linkCompiled)return linkCompiled;
+  const rules=[],seen=new Set(),add=(fichas,kind,phrase)=>{const stems=phrase.split(' ').map(aiStem),key=stems.join(' ');if(!seen.has(key)){seen.add(key);rules.push({fichas:fichas?fichas.split(' '):[],kind,stems});}};
+  LINK_RULES.forEach(([fichas,kind,phrases])=>phrases.split('|').forEach(phrase=>add(fichas,kind,phrase)));
+  AI_EQUIPMENT.forEach(([ficha,,phrases])=>{if(ficha!=='44')phrases.forEach(phrase=>add(ficha,'certo',phrase));});
+  const first=new Map(),words=new Set();
+  rules.sort((a,b)=>b.stems.length-a.stems.length).forEach(rule=>{if(!first.has(rule.stems[0]))first.set(rule.stems[0],[]);first.get(rule.stems[0]).push(rule);rule.stems.forEach(stem=>words.add(stem));});
+  return linkCompiled={first,words,typos:new Map()};
+}
+// Palavra mal escrita que só pode ser uma: «autoclimo», «lampda». Uma palavra que existe nunca se troca.
+function readLinkStem(key){
+  const stem=aiStem(key),{words,typos}=getLinkRules(),lexicon=getAiLexicon();
+  if(key.length<6||/\d/.test(key)||words.has(stem)||lexicon.has(key)||lexicon.stems.has(stem))return stem;
+  if(!typos.has(key)){const near=[...words].filter(word=>word.length>=5&&word[0]===stem[0]&&Math.abs(word.length-stem.length)<=1&&aiTypoCost(stem,word)<=.95);typos.set(key,near.length===1?near[0]:stem);}
+  return typos.get(key);
+}
+// Texto → palavras, cada uma com o seu lugar no texto original. As abreviaturas valem como a palavra inteira.
+function readLinkTokens(line){
+  const raw=[];
+  for(const match of line.matchAll(/\d+(?:[.,]\d+)?|[\p{L}\p{M}][\p{L}\p{M}\p{N}₂]*(?:['’]s\b)?|\S/gu))raw.push({raw:match[0],from:match.index,to:match.index+match[0].length});
+  const parts=[];
+  for(let i=0;i<raw.length;i+=1){
+    const item=raw[i],next=raw[i+1],glued=next&&next.from===item.to;
+    if(/^\p{L}$/u.test(item.raw)&&glued&&next.raw==='/'&&/^[csp]$/i.test(item.raw)){parts.push({...item,key:{c:'com',s:'sem',p:'para'}[item.raw.toLowerCase()],to:next.to});i+=1;continue;}
+    if(/^\p{L}$/u.test(item.raw)&&glued&&/^[./]$/.test(next.raw)&&raw[i+2]&&/^\p{L}{1,3}$/u.test(raw[i+2].raw)){
+      // «C.D.I.», «A.C.», «W.C.»
+      let j=i,word='';while(raw[j]&&/^\p{L}$/u.test(raw[j].raw)&&raw[j+1]&&/^[./]$/.test(raw[j+1].raw)&&raw[j+1].from===raw[j].to){word+=raw[j].raw;j+=2;}
+      if(raw[j]&&/^\p{L}$/u.test(raw[j].raw)&&raw[j].from===raw[j-1].to){word+=raw[j].raw;j+=1;}
+      if(word.length>1){parts.push({raw:word,key:aiKey(word),from:item.from,to:raw[j-1].to});i=j-1;continue;}
+    }
+    if(/^corta$/i.test(item.raw)){const at=next?.raw==='-'?i+2:i+1;if(/^fogos?$/i.test(raw[at]?.raw||'')){parts.push({raw:'corta-fogo',key:'cortafogo',from:item.from,to:raw[at].to});i=at;continue;}}
+    const code=item.raw.match(/^(wc|ups|cdi|det|q|qto|gab|elev)(\d+)$/i);
+    if(code){parts.push({raw:code[1],key:aiKey(code[1]),from:item.from,to:item.from+code[1].length},{raw:code[2],key:code[2],from:item.from+code[1].length,to:item.to});continue;}
+    parts.push({...item,key:/^[\p{L}\p{M}]/u.test(item.raw)?aiKey(item.raw.replace(/['’]s$/,'')):item.raw});
+  }
+  const typed=parts.filter(part=>/^[a-z0-9]/.test(part.key)),full=expandAiRecordWords(typed.map(part=>part.key)),lexicon=getAiLexicon(),tokens=[];
+  let at=-1;
+  parts.forEach(part=>{
+    if(!/^[a-z0-9]/.test(part.key)){tokens.push({...part,cut:true,stem:'',key:part.raw});return;}
+    at+=1;const short=full[at].length!==1||full[at][0]!==part.key;
+    full[at].forEach(key=>{
+      const digits=/\d/.test(key),info=digits?null:lexicon.get(key)||(key.length>=5?lexicon.stems.get(aiStem(key)):null),stem=info?.action==='pintar'?aiStem('pintura'):digits?key:readLinkStem(key);
+      const known=!!info||getLinkRules().words.has(stem),role=info?.role||'';
+      tokens.push({raw:part.raw,from:part.from,to:part.to,key,stem,short,digits,known,
+        name:!known&&!digits&&/^\p{Lu}/u.test(part.raw),
+        act:!digits&&(role==='acao'&&!/^nov[oa]s?$/.test(key)||LINK_WORK.test(key)),past:!!info?.past,
+        func:role==='vazia'||key.length<3&&!/^(?:wc|co)$/.test(key),verb:role==='verbo',fault:role==='avaria'||AI_DAMAGE_WORD.test(key)||AI_FAULT_WORD.test(key)||AI_FAILED_VERB.test(key)});
+    });
+  });
+  // «reparado pela …», «técnico da …»: uma palavra desconhecida aqui é um nome, mesmo em minúsculas.
+  const words=tokens.filter(token=>!token.cut);
+  words.forEach((token,i)=>{if(token.known||token.digits)return;const near=words[i-1]?.key||'',before=words[i-2]?.key||'';if(/^(?:pel[oa]|empresa|firma)$/.test(near)||/^d[ao]$/.test(near)&&/^(?:tecnicos?|presenca|vinda|visita|equipa|assistencia|empresa|firma)$/.test(before)||words[i-1]?.name&&words[i-1].to+1===token.from)token.name=true;});
+  return tokens;
+}
+// As formas conhecidas que aparecem num assunto, da mais comprida para a mais curta, sem usar a mesma palavra duas vezes.
+function findLinkMatches(tokens){
+  const {first}=getLinkRules(),found=[],used=new Set(),starts=[];
+  tokens.forEach((token,index)=>{if(first.has(token.stem))first.get(token.stem).forEach(rule=>starts.push({rule,index}));});
+  starts.sort((a,b)=>b.rule.stems.length-a.rule.stems.length||a.index-b.index).forEach(({rule,index})=>{
+    if(used.has(index))return;const at=[index];
+    for(let step=1,i=index+1,gap=0;step<rule.stems.length;i+=1){
+      const token=tokens[i];
+      if(!token||token.cut&&token.key!=='-'&&!(token.key==='.'&&tokens[i-1].short)||LINK_JOIN.test(token.key)||LINK_LOCATIVE.test(token.key)&&!/^wc$/.test(rule.stems[step])||gap>3||used.has(i))return;
+      if(token.stem===rule.stems[step]){at.push(i);step+=1;gap=0;}else gap+=1;
+    }
+    at.forEach(i=>used.add(i));found.push({...rule,at,start:at[0],end:at.at(-1)});
+  });
+  return found.sort((a,b)=>a.start-b.start);
+}
+const isLinkNoun=token=>!token.cut&&!token.digits&&!token.func&&!token.act&&!token.verb&&!token.fault&&!token.name&&token.key.length>=3&&!LINK_PLACE.has(token.stem)&&!LINK_LOOSE.has(token.stem)&&!/^(?:geral)$/.test(getAiLexicon().get(token.key)?.role||'');
+/* Um assunto → a sua ficha. O que manda é o objeto do trabalho, não o sítio: «lâmpada no WC» é das lâmpadas. */
+function readLinkPiece(tokens,matches){
+  const inMatch=new Map();matches.forEach(match=>{for(const i of match.at)inMatch.set(i,match);});
+  const filler=token=>token.digits||LINK_LOOSE.has(token.stem)&&!token.fault||token.func&&!LINK_LOCATIVE.test(token.key)&&!LINK_OF.test(token.key)&&!LINK_TO.test(token.key)&&!LINK_JOIN.test(token.key);
+  const back=index=>{let i=index-1;while(i>=0&&!tokens[i].cut&&!inMatch.has(i)&&filler(tokens[i]))i-=1;return i;};
+  matches.forEach(match=>{
+    const i=back(match.start),token=tokens[i];
+    // «sala da bomba», «frente ao elevador»
+    let j=match.start-1;while(j>=0&&!inMatch.has(j)&&!tokens[j].cut&&(LINK_OF.test(tokens[j].key)||LINK_LOCATIVE.test(tokens[j].key)||tokens[j].key==='a'||tokens[j].digits))j-=1;
+    match.beside=j>=0&&j<match.start-1&&!inMatch.has(j)&&LINK_BESIDE.has(tokens[j].stem);
+    if(!token)match.rel='obj';
+    else if(inMatch.has(i))match.rel='of';
+    else if(LINK_JOIN.test(token.key)||token.key===','||token.key==='/')match.rel='join';
+    else if(token.cut)match.rel='obj';
+    // «avaria no detetor», «alarme na central»: a avaria é do equipamento, não é um sítio.
+    else if(LINK_LOCATIVE.test(token.key)){const before=tokens[i-1];match.rel=match===matches[0]&&before&&!before.cut&&!inMatch.has(i-1)&&(before.fault||/^(?:alarmes?|fugas?|ruidos?|barulhos?|cheiro)$/.test(before.key))?'obj':'place';}
+    else if(LINK_OF.test(token.key)){const before=back(i),owner=tokens[before];match.rel=before>=0&&!owner.cut&&(inMatch.has(before)||isLinkNoun(owner)||LINK_PLACE.has(owner.stem))?'of':'obj';}
+    else match.rel=isLinkNoun(token)?'of':'obj';
+    match.after=i>=0?i:-1;
+  });
+  // «Elevador 2: porta não fecha», «CDI - avaria»: o que está antes diz de que equipamento se fala.
+  const colon=tokens.findIndex((token,i)=>i&&token.cut&&/^[:–—-]$/.test(token.key)&&!(tokens[i-1].to===token.from&&tokens[i+1]?.from===token.to));
+  const real=match=>!match.beside&&match.kind!=='sitio'&&match.kind!=='zona'&&match.rel!=='place';
+  const context=colon>0&&matches.some(match=>match.start>colon&&real(match))?matches.filter(match=>match.end<colon&&match.kind==='certo'&&!match.beside):[];
+  const solid=matches.filter(match=>real(match)&&!context.includes(match)&&!(match.kind==='nada'&&match.end<colon&&matches.some(other=>other.start>colon&&real(other)&&other.kind!=='nada')));
+  const nouns=tokens.filter((token,i)=>!inMatch.has(i)&&isLinkNoun(token)&&!(LINK_LOCATIVE.test(tokens[back(i)]?.key||'')&&!tokens[back(i)-1]?.fault));
+  const rooms=matches.filter(match=>(match.kind==='sitio'||match.kind==='zona')&&!match.beside),room=id=>rooms.some(match=>match.fichas.includes(id));
+  const judge=(head,index)=>{
+    if(head.kind==='nada')return {fichas:[],opts:[]};
+    if(head.kind==='duvida'){const key=head.stems.join(' ');if(key==='maquin lavar'&&room('20')!==room('21'))return {fichas:[room('20')?'20':'21'],opts:[]};if(key==='portao'&&room('39'))return {fichas:['39'],opts:[]};return {fichas:[],opts:head.fichas};}
+    const next=matches[matches.indexOf(head)+1],owned=next&&!next.beside&&next.kind==='certo'&&(next.rel==='of'||head.kind==='peca'&&next.rel!=='join')&&!tokens.slice(head.end,next.start).some(token=>token.act||token.cut&&token.key!=='(')?next:null,owner=owned||index===0&&context[0]||null;
+    if(owner&&owner.fichas[0]!==head.fichas[0]){
+      if(head.kind==='peca')return {fichas:owner.fichas,opts:[]};
+      if(!/^(?:8|10|11|12|14|22|27|28|30|36|37|38|46)$/.test(head.fichas[0])||owned&&/^1[0-2]$/.test(owner.fichas[0])&&/^1[0-2]$/.test(head.fichas[0]))return {fichas:[],opts:[...new Set([...head.fichas,...owner.fichas])]};
+    }
+    if(head.kind==='peca'&&head.stems[0]===aiStem('porta')&&tokens.slice(head.end+1,head.end+5).some(token=>LINK_FURNITURE.has(token.stem)))return {fichas:[],opts:head.fichas};
+    return {fichas:head.fichas,opts:[]};
+  };
+  let result=null,heads=[];
+  if(solid.length){
+    heads=[solid[0]];
+    solid.slice(1).forEach(match=>{const from=heads.at(-1).end;if(match.rel==='join'||match.rel==='obj'&&tokens.slice(from+1,match.start).some(token=>token.act||token.cut&&/^[(,;]$/.test(token.key)))heads.push(match);});
+    const read=heads.map(judge),fichas=[...new Set(read.flatMap(item=>item.fichas))],opts=[...new Set(read.flatMap(item=>item.opts))];
+    result={fichas,opts:fichas.length?[]:opts,listed:true};
+  }else{
+    const weak=matches.filter(match=>!match.beside&&match.kind!=='sitio'&&match.kind!=='zona');
+    if(weak.length){heads=[weak.find(match=>match.kind!=='nada')||weak[0]];result={...judge(heads[0],0),listed:true};}
+    else if(rooms.length){
+      const own=rooms.find(match=>match.kind==='zona')||rooms[0];
+      if(nouns.length||own.kind==='sitio'&&own.rel==='place'&&!tokens.some(token=>token.fault))result={fichas:[],opts:[]};
+      else if(!tokens.some(token=>token.act||token.fault||LINK_LOOSE.has(token.stem)))result={fichas:[],opts:own.fichas};
+      else {heads=[own];result=own.kind==='zona'?{fichas:own.fichas,opts:[],listed:true}:{fichas:[],opts:own.fichas};}
+    }else if(matches.length&&!nouns.length)result={fichas:[],opts:[...new Set(matches.flatMap(match=>match.fichas))]};
+    else result={fichas:[],opts:[]};
+  }
+  // «corte de luz», «falha de luz» é a eletricidade, não são as lâmpadas.
+  if(heads.length===1&&heads[0].stems.join()==='luz'&&tokens.some(token=>/^(?:corte|falta|falha|quebra|faltou|falhou)/.test(token.key)))result={fichas:[],opts:[]};
+  // Só o fornecedor dos elevadores está escrito: «… para reparar a porta de fora» é dos elevadores.
+  if((!result.fichas.length||result.fichas.join()==='47')&&tokens.some(token=>!token.cut&&isLiftSupplier(token.key))&&tokens.some(token=>/^(?:avarias?|anomalias?|problemas?|erros?|falhas?|bota?o|botoes|cabine|portas?|piso)$/.test(token.key)))result={fichas:['19'],opts:[],listed:true};
+  const words=new Set(),core=new Set(),equipment=new Set();
+  tokens.forEach((token,i)=>{if(token.cut||token.digits||token.func||token.name)return;words.add(token.stem);});
+  nouns.forEach(token=>core.add(token.stem));
+  matches.filter(match=>real(match)||heads.includes(match)).forEach(match=>match.stems.forEach(stem=>{core.add(stem);if(match.kind!=='nada')equipment.add(stem);}));
+  return {...result,words,core,equipment,generic:(result.fichas.length>0||heads[0]?.kind==='nada')&&[...core].every(stem=>heads.some(head=>head.stems.includes(stem))),pattern:tokens.filter(token=>!token.name&&!/\d/.test(token.raw)&&(!token.cut||/^[:,–—-]$/.test(token.key))).map(token=>token.cut?token.key:aiShowPlain(token)).join(' ').replace(/ ([,:])/g,'$1').trim()};
+}
+const aiShowPlain=token=>token.key==='cortafogo'?'corta-fogo':token.short?getAiLexicon().get(token.key)?.show||token.key:token.raw.toLowerCase();
+/* Texto → assuntos. Divide nas linhas, nas frases, no «;» e, dentro da frase, onde começa outro trabalho
+   («…, troquei a lâmpada», «… e reparação da torneira»). Uma frase que só continua a anterior fica com ela. */
+function splitLinkSubjects(text,{lines=false}={}){
+  const pieces=[];let offset=0;
+  String(text||'').split('\n').forEach(line=>{
+    const tokens=readLinkTokens(line),base=offset;offset+=line.length+1;
+    const sentences=[[]];
+    tokens.forEach((token,i)=>{
+      const next=tokens[i+1],previous=tokens[i-1];
+      const ends=token.cut&&(/^[;!?•]$/.test(token.key)||token.key==='.'&&!(previous?.digits&&next?.digits&&next.from===token.to)&&!(previous&&!previous.cut&&previous.to===token.from&&(previous.short||previous.key.length<=2&&!/^(?:wc)$/.test(previous.key)||LINK_SHORT.test(aiKey(previous.raw)))&&next&&!(/^\p{Lu}/u.test(next.raw)&&next.act&&!/^prev/.test(next.key)&&!/^man/.test(next.key))));
+      if(ends)sentences.push([]);else sentences.at(-1).push(token);
+    });
+    let last=null;
+    sentences.filter(items=>items.some(token=>!token.cut)).forEach(items=>{
+      const matches=findLinkMatches(items),cuts=[0];
+      items.forEach((token,i)=>{
+        if(!i||!(token.key===','||/^(?:e|mas|tambem)$/.test(token.key)))return;
+        let start=i+1;while(items[start]&&!items[start].act&&(items[start].func||items[start].verb||items[start].digits||/^(?:e|tambem|depois|ainda)$/.test(items[start].key)))start+=1;
+        let end=items.findIndex((other,at)=>at>start&&(other.key===','||other.key==='e'));if(end<0)end=items.length;
+        const left=[cuts.at(-1),i],has=(from,to)=>matches.find(match=>match.start>=from&&match.end<to),right=has(start,end),own=(from,to)=>items.slice(from,to).some((other,at)=>(other.act||other.fault||other.key==='nao')&&!matches.some(match=>match.at.includes(from+at)));
+        const leftHas=has(...left),leftNoun=items.slice(...left).some(isLinkNoun);
+        if(!items[start]||!leftHas&&!leftNoun)return;
+        const begins=(items[start].act||items[start].fault&&!!right)&&!matches.some(match=>match.at.includes(start));
+        if(begins&&(right||LINK_OF.test(items[start+1]?.key||'')&&items.slice(start+2,end).some(isLinkNoun))||right&&right.start===start&&right.kind!=='sitio'&&own(start,end)&&leftHas&&own(...left))cuts.push(i);
+      });
+      cuts.forEach((from,index)=>{
+        const to=cuts[index+1]??items.length;let part=items.slice(from,to);
+        while(part.length&&(part[0].cut&&part[0].key!=='('||index&&/^(?:e|mas|tambem)$/.test(part[0].key)))part=part.slice(1);
+        if(!part.some(token=>!token.cut))return;
+        const own=findLinkMatches(part),words=part.filter(token=>!token.cut);
+        if(last&&!own.length&&(part[0].key==='('||!words.some(token=>token.act||isLinkNoun(token)))||last&&!lines&&!own.length&&(!words.some(token=>token.act)||!words.some(isLinkNoun)||LINK_GOES_ON.test(words[0].key))){last.to=base+part.at(-1).to;return;}
+        const piece={from:base+part[0].from,to:base+part.at(-1).to,...readLinkPiece(part,own)};
+        // «troca da torneira e limpeza do lavatório»: dois trabalhos da mesma ficha, ditos na mesma frase, são um só assunto.
+        if(index&&last&&piece.fichas.length&&piece.fichas.join()===last.fichas.join()){const whole=items.filter(token=>base+token.from>=last.from&&base+token.to<=piece.to);Object.assign(piece,{from:last.from,...readLinkPiece(whole,findLinkMatches(whole)),fichas:last.fichas,opts:[]});pieces.pop();}
+        last=piece;
+        if(line[last.to-base]===')'||line[last.to-base]==='.')last.to+=1;
+        pieces.push(last);
+      });
+    });
+  });
+  return pieces.map(piece=>({...piece,text:String(text).slice(piece.from,piece.to).trim()}));
+}
+
+/* ── Correções do titular ──
+   Ficam na memória técnica que a app já tinha: cada correção é uma entrada nova e nenhuma se apaga nem se altera.
+   Para o mesmo texto vale a mais recente. Guardam-se só as palavras do assunto, sem nomes próprios nem números. */
+const LINK_MEMORY='ligacao_',LINK_NOTE='Ligação do diário: ';
+let linkMemoryCache=[],linkSaved=[],linkCorrectionsCache=null;
+const isLinkMemory=(memory,key)=>String(memory&&typeof memory==='object'&&memory.id||key||'').startsWith(LINK_MEMORY);
+function readLinkMemory(memory,key){
+  if(!isApprovedTechnicalMemory(memory,key)||!String(memory.sourceQuestion||'').startsWith(LINK_NOTE))return null;
+  const text=String(Object.values(memory.sourceRecords||{})[0]?.text||'').trim(),chosen=memory.sourceQuestion.slice(LINK_NOTE.length).trim();
+  const fichas=chosen==='sem ficha'?[]:chosen.split(',').map(id=>id.trim());
+  return text&&fichas.every(id=>CATALOG[id])?{id:String(memory.id||key),at:String(memory.createdAt||''),text,fichas}:null;
+}
+function getLinkCorrections(){
+  const cache=linkCorrectionsCache;
+  if(cache&&cache.memory===linkMemoryCache&&cache.saved===linkSaved&&cache.outbox===outboxItems)return cache.list;
+  const all=new Map();
+  [...linkMemoryCache,...linkSaved,...outboxItems.filter(item=>item.kind==='memory').map(item=>readLinkMemory(item.entry,item.id)).filter(Boolean)].forEach(item=>all.set(item.id,item));
+  const sorted=[...all.values()].sort((a,b)=>b.at.localeCompare(a.at)||b.id.localeCompare(a.id));
+  // Uma fila que mudou sem trazer correções novas não obriga a calcular tudo outra vez.
+  const list=cache&&cache.list.map(item=>item.id).join()===sorted.map(item=>item.id).join()?cache.list:sorted.map(item=>{const [subject]=splitLinkSubjects(item.text,{lines:true});return subject?{...item,subject,key:linkKeyOf(subject)}:null;}).filter(Boolean);
+  linkCorrectionsCache={memory:linkMemoryCache,saved:linkSaved,outbox:outboxItems,list};return list;
+}
+const linkKeyOf=subject=>[...subject.words].sort().join(' ');
+function sharedLinkWords(a,b){let same=0;a.forEach(word=>{if(b.has(word))same+=1;});return same/((a.size+b.size-same)||1);}
+/* A correção mais recente que serve a este assunto. O mesmo texto serve sempre. Um texto parecido serve se falar das mesmas
+   coisas e de nenhum outro equipamento. Se só se corrigiu um caso de uma regra geral («porta»), pede-se quase o mesmo texto. */
+function findLinkCorrection(subject,corrections){
+  if(!subject.words.size)return null;
+  const key=linkKeyOf(subject),same=corrections.find(item=>item.key===key);if(same)return same;
+  return corrections.find(({subject:known})=>known.core.size&&[...known.core].every(word=>subject.core.has(word))&&[...subject.equipment].every(word=>known.core.has(word))&&(!known.generic||sharedLinkWords(known.words,subject.words)>=.75))||null;
+}
+const linkTexts=new Map();
+function readLinkSubjects(text,{lines=false}={}){
+  const corrections=getLinkCorrections(),key=(lines?'=':'~')+text;let saved=linkTexts.get(key);
+  if(!saved){if(linkTexts.size>12000)linkTexts.clear();linkTexts.set(key,saved={subjects:splitLinkSubjects(text,{lines})});}
+  if(saved.corrections!==corrections){
+    saved.corrections=corrections;
+    saved.result=saved.subjects.map(subject=>{const known=corrections.length?findLinkCorrection(subject,corrections):null;return known?{...subject,fichas:known.fichas,opts:[],learned:true}:subject;});
+  }
+  return saved.result;
+}
+// Guarda a escolha do titular para este assunto. Sem rede fica no telemóvel e segue depois, como um registo novo.
+async function saveLinkCorrection(subject,fichas){
+  if(!subject.pattern||!activeAuthSession)return;
+  const {db,ref,push}=window.fb,id=LINK_MEMORY+push(ref(db,'memoria_tecnica')).key,newest=getLinkCorrections()[0]?.at||'',now=new Date().toISOString();
+  // Um relógio atrasado não pode fazer a escolha de agora perder para uma antiga.
+  const at=now>newest?now:new Date(Date.parse(newest)+1).toISOString(),names=fichas.map(ficha=>`Ficha ${ficha} — ${CATALOG[ficha]}`).join(' e ')||'sem ficha';
+  const entry={id,status:'approved',approvedByHuman:true,ruleText:`«${subject.pattern}» → ${names}`,basisText:'Ligação de um assunto do Diário corrigida à mão.',createdAt:at,approvedAt:at,version:1,source:'ai_suggestion',sourceQuestion:LINK_NOTE+(fichas.join(',')||'sem ficha'),sourceRecords:[{text:subject.pattern,origin:'Ligação do diário'}],...(fichas.length===1?{fichaId:fichas[0],fichaNome:CATALOG[fichas[0]]}:{})};
+  const known=readLinkMemory(entry,id);
+  await saveNewRecord({kind:'memory',entry,id,onSafe:()=>{linkSaved=[...linkSaved,known];refreshLinks();}}).then(outcome=>announceSave(outcome,fichas.length?'Ligação guardada. Serve também para textos parecidos.':'Fica sem ficha. Serve também para textos parecidos.'));
+}
+// As ligações mudaram: volta a mostrar o que depende delas. Nada é escrito nos registos.
+function refreshLinks(){
+  render();paintCalendar();renderDiary();renderDiaryFormLinks();
+  if(modalFicha)renderLogList();
+  if($('reportView').style.display!=='none')buildReportBody();
 }
 
 /* Datas em linguagem corrente → {kind,from,to,label}. Dias em texto AAAA-MM-DD, no calendário local. */
@@ -4344,12 +4678,23 @@ function getAiRowNature(row){
   // Se uma pessoa já confirmou a correção, a dúvida acabou: era uma avaria.
   return natures.get(key)==='possivel'&&row.anomalyId&&getAiAnomalyStates().get(row.anomalyId)?.state==='resolved'?'avaria':natures.get(key);
 }
-function getAiQuestionRows(){return aiMemo('rows',()=>getAiSearchableRecords().filter(row=>!(row.source==='Registos Diários'&&row.fichaId&&!row.record.fichaId)).map(row=>{
+function getAiQuestionRows(){return aiMemo('rows',()=>getAiSearchableRecords().filter(row=>!row.linked).map(row=>{
   const record=row.record,own=aiRowOwnText(row);
   const date=typeof row.date==='number'?toISODate(new Date(row.date)):String(row.date||'').slice(0,10);
-  // Um registo de elevador sem ficha conta na Ficha 19, como no histórico da ficha e nas pendentes.
-  return {...row,fichaId:row.fichaId||inferFichaIdsFromRecord(record)[0]||'',day:date,own,...readAiRowWords(own),anomalyId:row.source==='Registos Diários'?getDiaryMirrorId(record.id):String(record.id||'')};
+  // Um registo sem ficha escolhida conta na ficha de cada assunto, como no histórico da ficha. É sempre um só registo.
+  const linked=row.source==='Registos Diários'?getLinkIndex().records.get(String(record.id)):null;
+  return {...row,fichaId:row.fichaId||(linked?.whole?[...linked.fichas.keys()][0]:'')||'',links:linked?.fichas||null,day:date,own,...readAiRowWords(own),anomalyId:row.source==='Registos Diários'?getDiaryMirrorId(record.id):String(record.id||'')};
 }));}
+// O mesmo registo visto por uma ficha: só com o assunto que lhe diz respeito. null se não for desta ficha.
+function aiRowOf(row,fichaId){
+  if(row.fichaId===fichaId&&!row.links?.has(fichaId))return row;
+  const entry=row.links?.get(fichaId);if(!entry)return null;
+  if(row.fichaId===fichaId)return row;
+  const views=aiMemo('linkedRows',()=>new Map()),key=`${fichaId}|${row.record.id}`;
+  if(!views.has(key))views.set(key,{...row,fichaId,links:null,own:entry.note,record:{...row.record,text:entry.note,structuredData:null},...readAiRowWords(entry.note),steps:undefined,items:undefined});
+  return views.get(key);
+}
+const aiRowFichas=row=>row.fichaId?`Ficha ${row.fichaId} — `:row.links?.size?`${row.links.size>1?'Fichas':'Ficha'} ${[...row.links.keys()].join(' e ')} — `:'';
 const aiRowHasStem=(row,stem)=>row.stems.has(stem)||row.unknown.some(token=>aiSound(aiStem(token))===aiSound(stem)||token.length>=7&&stem.length>=6&&aiTypoCost(aiStem(token),stem)<=.9);
 function aiRowHasTerm(row,term,query){
   if(term.action)return row.actions.has(term.action)||query.action?.id==='encomendar'&&row.ahead.has(term.action);
@@ -4371,7 +4716,7 @@ const hasAiRows=query=>findAiRows(query).length>0||getAiDoubtRows(query).length>
 const AI_DOUBT=['possível avaria, confirmar','possíveis avarias, confirmar'];
 const isAiCorrectionRow=row=>!!row.record.resolvesAnomalyId;
 function findAiRows(query,{ignorePeriod=false,ignoreAction=false,ignoreTerms=false,ignoreUnits=false,nature='avaria'}={}){
-  return getAiQuestionRows().filter(row=>{
+  const fits=row=>{
     const day=query.status==='resolved'?aiFaultState(row).date||'':row.day;
     if(!ignorePeriod&&query.period&&(!day||query.period.from&&day<query.period.from||query.period.to&&day>query.period.to))return false;
     if(query.fichaId&&row.fichaId!==query.fichaId)return false;
@@ -4385,23 +4730,30 @@ function findAiRows(query,{ignorePeriod=false,ignoreAction=false,ignoreTerms=fal
     if(query.severity&&row.status!==query.severity)return false;
     if(query.status&&aiFaultState(row,nature!=='trabalho').state!==query.status)return false;
     return ignoreAction||!query.action||aiRowHasAction(row,query)||query.action.id==='colocar'&&query.kind==='quantity'&&!row.actions.has('colocar')&&readAiItems(row).some(item=>item.unit&&!item.actions.length);
-  });
+  };
+  // Com uma ficha pedida, vale só o assunto dessa ficha: a avaria de um equipamento não passa para os outros do mesmo registo.
+  const asked=[...new Set([query.fichaId,...query.equipment.filter(item=>item.own).map(item=>item.fichaId)].filter(Boolean))];
+  return getAiQuestionRows().map(row=>{
+    const views=row.links?asked.filter(id=>id!==row.fichaId).map(id=>aiRowOf(row,id)).filter(Boolean):[],view=views.find(fits);
+    return view||(fits(row)&&!(query.issue&&views.length&&row.links.size>1)?row:null);
+  }).filter(Boolean);
 }
 function getAiAnomalyStates(){return aiMemo('states',()=>{
   const data=getPendingAnomalies(),states=new Map();
-  [...data.pending,...data.resolved].forEach(item=>states.set(String(item.id),{state:item.state,possible:item.possible,marked:true}));
+  // Uma avaria ligada a duas fichas só está corrigida quando estiver corrigida nas duas.
+  [...data.resolved.filter(item=>item.linked),...data.pending,...data.resolved.filter(item=>!item.linked)].forEach(item=>{const state={state:item.state,possible:item.possible,marked:true,fichaId:String(item.fichaId)};states.set(String(item.id),state);if(item.linked)states.set(`${item.id}|${item.fichaId}`,{...state});});
   Object.values(LOGS||{}).forEach(entries=>(entries||[]).forEach(entry=>{const id=String(entry.resolvesAnomalyId||'');if(id&&!states.has(id))states.set(id,{state:'resolved'});}));
-  Object.values(LOGS||{}).forEach(entries=>(entries||[]).forEach(entry=>{const state=entry.resolvesAnomalyId&&states.get(String(entry.resolvesAnomalyId));if(state)state.date=entry.date||'';}));
+  Object.values(LOGS||{}).forEach(entries=>(entries||[]).forEach(entry=>{const id=String(entry.resolvesAnomalyId||'');if(id)[id,...Object.keys(CATALOG).map(ficha=>`${id}|${ficha}`)].forEach(key=>{const state=states.get(key);if(state?.state==='resolved')state.date=entry.date||'';});}));
   return states;
 });}
 // Só está corrigida a avaria que tem a sua própria correção confirmada. Tudo o resto fica «sem correção confirmada».
-const aiFaultState=(row,isFault=true)=>getAiAnomalyStates().get(row.anomalyId)||{state:isFault?'pending':''};
+const aiFaultState=(row,isFault=true)=>row.fichaId&&getAiAnomalyStates().get(`${row.anomalyId}|${row.fichaId}`)||getAiAnomalyStates().get(row.anomalyId)||{state:isFault?'pending':''};
 function formatAiRow(row,query={}){
-  if(query.issue&&getAiRowNature(row)==='possivel')return `${row.day||'Sem data'} — ${row.fichaId?`Ficha ${row.fichaId} — `:''}${buildAiSummary(row.own)} — ${AI_DOUBT[0]} (${row.source})`;
+  if(query.issue&&getAiRowNature(row)==='possivel')return `${row.day||'Sem data'} — ${aiRowFichas(row)}${buildAiSummary(row.own)} — ${AI_DOUBT[0]} (${row.source})`;
   const state=query.issue&&query.status!=='pending'?aiFaultState(row):null;
-  if(query.status==='resolved')return `${state?.date||'Sem data'} — corrigida — ${row.fichaId?`Ficha ${row.fichaId} — `:''}${buildAiSummary(row.own)} (avaria de ${row.day||'data desconhecida'}, ${row.source})`;
+  if(query.status==='resolved')return `${state?.date||'Sem data'} — corrigida — ${aiRowFichas(row)}${buildAiSummary(row.own)} (avaria de ${row.day||'data desconhecida'}, ${row.source})`;
   const status=state?.state==='pending'?' — sem correção confirmada':state?.state==='resolved'?` — corrigida${state.date?' em '+state.date:''}`:'';
-  return `${row.day||'Sem data'} — ${row.fichaId?`Ficha ${row.fichaId} — `:''}${buildAiSummary(row.own)}${status} (${row.source})`;
+  return `${row.day||'Sem data'} — ${aiRowFichas(row)}${buildAiSummary(row.own)}${status} (${row.source})`;
 }
 const AI_CONFIRM='Confirmação humana necessária.';
 const aiPlural=(count,one,many)=>`${count} ${count===1?one:many}`;
@@ -4572,7 +4924,7 @@ function answerAiRecords(query){
 const formatAiFaultCount=(pending,total,doubts=0)=>pending?`${pending} sem correção confirmada.`:doubts?`${total===1?'Tem':'Todas têm'} correção confirmada.`:`Nenhuma por corrigir: ${total===1?'tem':'todas têm'} correção confirmada.`;
 // Avarias sem correção confirmada. Serve as respostas «avarias pendentes», «estado» e «próxima ação»: o número é sempre o mesmo.
 function getAiPendingFaults(query){
-  const item=row=>{const state=aiFaultState(row);return {id:row.anomalyId,fichaId:row.fichaId,name:CATALOG[row.fichaId]||'',date:row.day,description:row.own||'Anomalia sem descrição.',state:'pending',possible:!!state.possible,canResolve:!!state.marked};};
+  const item=row=>{const state=aiFaultState(row);const ficha=row.fichaId||state.fichaId||'';return {id:row.anomalyId,fichaId:ficha,name:CATALOG[ficha]||'',date:row.day,description:row.own||'Anomalia sem descrição.',state:'pending',possible:!!state.possible,canResolve:!!state.marked};};
   const faults={...query,kind:'list',issue:true,action:null,severity:'',negation:false};
   return {pending:findAiRows({...faults,status:'pending'}).map(item),resolved:findAiRows({...faults,status:'resolved'}),doubts:findAiRows({...faults,status:'pending'},{nature:'possivel'}).map(item),works:findAiRows({...faults,status:'pending'},{nature:'trabalho'}).map(item)};
 }
@@ -4604,9 +4956,9 @@ function getAiFichaRecords(fichaId){
   getFichaScopedEntries(fichaId).forEach(entry=>{
     // Uma cópia antiga de um registo que entretanto mudou de ficha não conta aqui.
     const original=entry.diaryId?diaries.get(String(entry.diaryId)):null;
-    if(original&&original.fichaId&&String(original.fichaId)!==String(fichaId))return;
-    const diary=!!(entry.diaryId||isDiaryMirrorEntry(entry)),status=entry.__inferred?getDiaryMirrorStatus(entry):entry.status;
-    const text=(String(entry.note||entry.text||'')+aiSheetReport(original||entry)).trim(),day=String(entry.date||'').slice(0,10);
+    if(!entry.__inferred&&original&&original.fichaId&&String(original.fichaId)!==String(fichaId))return;
+    const diary=!!(entry.diaryId||isDiaryMirrorEntry(entry)),status=entry.status;
+    const text=(String(entry.note||entry.text||'')+(entry.__inferred?'':aiSheetReport(original||entry))).trim(),day=String(entry.date||'').slice(0,10);
     const record={day:isoWeekOf(day)?day:'',status:['Concluído','Pendente','Anomalia'].includes(status)?(logStatusBadge({...entry,status},resolved).label==='ANOMALIA CORRIGIDA'?'Anomalia corrigida':status):'',text:text||'(sem texto)',diary,at:Number(entry.created)||Date.parse(entry.created||entry.timestamp||'')||0};
     // O mesmo texto, no mesmo dia, escrito no Diário e à parte no Histórico: mostra-se uma vez.
     const key=text?`${day}|${plain(text)}`:'',twin=key&&(same.get(key)||[]).find(item=>item.diary!==diary&&!item.both);
@@ -4646,7 +4998,8 @@ function answerAiFicha(query,now=new Date()){
 }
 // Texto comprido: mostra o início e um botão para o resto. Nada é cortado ao copiar.
 const AI_RECORD_START=150;
-function buildAiRecordNode(record){
+function buildAiRecordNode({day:recordDay,...rest}){
+  const record={...rest,day:aiDates(recordDay),text:aiDates(rest.text)};
   const node=document.createElement('div');node.className='ai-week-record';
   const head=document.createElement('div');head.className='ai-week-record-head';
   const day=document.createElement('span');day.className='ai-date';day.textContent=record.day||'Sem data';head.appendChild(day);
@@ -4662,13 +5015,13 @@ function buildAiRecordNode(record){
   node.append(head,body);return node;
 }
 function renderAiFicha(response,analysis){
-  const view=analysis.fichaView,root=document.createElement('div');root.className='ai-ficha-view';root.fullText=`${analysis.text}\n\n${analysis.basis}`;
-  const add=(className,text,host=root)=>{const node=document.createElement('div');node.className=className;node.textContent=text;host.appendChild(node);return node;};
+  const view=analysis.fichaView,root=document.createElement('div');root.className='ai-ficha-view';root.fullText=aiDates(`${analysis.text}\n\n${analysis.basis}`);
+  const add=(className,text,host=root)=>{const node=document.createElement('div');node.className=className;node.textContent=aiDates(text);host.appendChild(node);return node;};
   add('ai-ficha-name',view.title);add('ai-ficha-summary',view.summary);view.notes.forEach(note=>add('ai-ficha-note',note));
   if(view.weeks.length)add('ai-pending-title','SEMANAS PREVISTAS');
   view.weeks.forEach(item=>{
     const box=add(`ai-week${item.now?' now':item.next?' next':''}${item.records.length?' done':''}`,''),head=add('ai-week-head','',box);
-    const name=document.createElement('strong'),span=document.createElement('span');name.textContent=`Semana ${item.week}`;span.textContent=item.span;head.append(name,span);
+    const name=document.createElement('strong'),span=document.createElement('span');name.textContent=`Semana ${item.week}`;span.textContent=aiDates(item.span);head.append(name,span);
     if(item.now||item.next){const tag=document.createElement('span');tag.className='ai-week-tag';tag.textContent=item.now?'semana atual':'próxima prevista';head.appendChild(tag);}
     if(item.records.length)item.records.forEach(record=>box.appendChild(buildAiRecordNode(record)));else if(!item.next)add('ai-week-empty',view.emptyText(item),head);
   });
@@ -5107,7 +5460,7 @@ function answerAiVisits(input,understood,previous){
   const list=items=>[...items.slice(0,MAX).map(item=>`- ${item.day||'Sem data'} — ${item.texts.join(' / ')}`),...(items.length>MAX?[`São mostradas as ${MAX} datas mais recentes de ${items.length}.`]:[])];
   const times=count=>aiPlural(count,'visita','visitas'),notes=[
     !(diaryLoaded&&fichasLoaded)?'Os registos ainda não estão todos carregados: pode faltar alguma visita.':'',
-    outboxItems.length?`${aiPlural(outboxItems.length,'registo por enviar ainda não entra','registos por enviar ainda não entram')} nesta conta.`:''].filter(Boolean);
+    outboxItems.some(item=>item.kind!=='memory')?`${aiPlural(outboxItems.filter(item=>item.kind!=='memory').length,'registo por enviar ainda não entra','registos por enviar ainda não entram')} nesta conta.`:''].filter(Boolean);
   // «Percebi: …» só quando o nome foi corrigido ou a pergunta continua a anterior.
   const read=query.inherited?['visitas',company?.name||'empresas',period?.label].filter(Boolean).join(' · '):company&&query.typed&&!company.ids.includes(readAiVisitLine(query.typed).map(token=>token.raw||'').join(''))?company.name:'';
   const finish=(lines,{visits,doubts})=>({intent:'history-query',visits:true,visitQuery:query,read,text:[...lines,...(notes.length?['',...notes]:[])].join('\n'),basis:'Origem: Registos Diários, relatório da folha 44 e Histórico de Fichas. Várias linhas do mesmo dia contam como uma visita.',
@@ -5172,7 +5525,9 @@ function splitAiJoinedSubjects(query){
 }
 // Equipamentos com mais avarias ou mais registos.
 function answerAiRanking(query){
-  const rows=findAiRows(query).filter(row=>row.fichaId),doubts=getAiDoubtRows(query),groups=new Map();if(!rows.length)return doubts.length?answerAiDoubts(query,doubts):formatAiNotFound(query);
+  // Cada assunto conta na sua ficha, uma vez.
+  const parts=row=>{const own=[...(row.links?.keys()||[])].filter(id=>id!==row.fichaId).map(id=>aiRowOf(row,id)).filter(view=>!query.issue||getAiRowNature(view)==='avaria');return own.length?[...(row.fichaId&&!query.issue?[row]:[]),...own]:row.fichaId?[row]:[];};
+  const rows=findAiRows(query).flatMap(parts),doubts=getAiDoubtRows(query),groups=new Map();if(!rows.length)return doubts.length?answerAiDoubts(query,doubts):formatAiNotFound(query);
   rows.forEach(row=>groups.set(row.fichaId,[...(groups.get(row.fichaId)||[]),row]));
   const names=query.issue?['avaria','avarias']:['registo','registos'],top=[...groups].sort((a,b)=>b[1].length-a[1].length||b[1][0].day.localeCompare(a[1][0].day)).slice(0,5);
   return {intent:'history-query',rows,quality:AI_QUALITY_OK,text:[`Mais ${names[1]}${query.period?` ${query.period.label}`:''}:`,'',...top.map(([id,items])=>`- ${aiFichaName(id)}: ${aiPlural(items.length,...names)}, ${query.issue?'a última':'o último'} em ${items[0].day}`),'',`Origem: Registos Diários e Histórico de Fichas · ${aiPlural(rows.length,...names)} com ficha.`,...(doubts.length?[`Não contei ${aiPlural(doubts.length,...AI_DOUBT)}: ${doubts.slice(0,4).map(row=>row.day||'sem data').join(', ')}${doubts.length>4?'…':''}.`]:[]),'',AI_CONFIRM].join('\n')};
@@ -5298,7 +5653,10 @@ function buildUnifiedAiAnalysisBase(text,{description=false,original=text}={}){
   if(text.length<3||genericOnly||(!hasTechnicalMatch&&text.length<12&&!related.matches.length))return {intent:'insufficient',text:'Informação insuficiente.'};
   if(!description&&isAiHistoryQuestion(text))return {intent:'history-query',text:formatAiHistoryAnswer(text)};
   if(related.matches.length&&searchProfile.specificTerms.length===1)return {intent:'related-search',text:formatRelatedAnswer(text,related),related};
-  const preliminary=formatFichaSuggestion(text);
+  // Uma descrição usa as mesmas ligações do Diário: a sugestão e a ligação nunca dizem coisas diferentes.
+  const links=description?readLinkSubjects(original):[],linked=[...new Set(links.flatMap(subject=>subject.fichas))],possible=[...new Set(links.flatMap(subject=>[...subject.fichas,...subject.opts]))];
+  if(possible.length>1||possible.length&&!linked.length)return {intent:'insufficient',text:[`Possíveis fichas: ${possible.map(id=>`${id} — ${CATALOG[id]}`).join('; ')}.`,'Escolhe a certa por baixo do texto do registo.'].join('\n')};
+  const preliminary=linked.length?{probable:`Provável: ${aiFichaName(linked[0])}`,reason:links.some(subject=>subject.learned)?'Já escolheste esta ficha para um texto parecido.':'O texto fala deste equipamento.',found:aiFichaName(linked[0]),missing:['Confirmação do técnico necessária.'],historyFichaId:linked[0],suggestedFichaId:linked[0],useButton:true}:formatFichaSuggestion(text);
   if(related.matches.length&&!preliminary.historyFichaId)return {intent:'related-search',text:formatRelatedAnswer(text,related),related};
   const suggestion=preliminary;
   if(!suggestion.historyFichaId)return {intent:'insufficient',text:'Informação insuficiente.'};
@@ -5423,7 +5781,7 @@ function buildUnifiedAiAnalysis(inputText,{panel='',description=false}={}){
 // A mesma apresentação nos dois painéis: o que foi percebido, a resposta e a origem.
 function renderAiAnswer(response,analysis){
   if(analysis.intent==='pending-anomalies')renderPendingAiResponse(response,analysis);else if(analysis.fichaView)renderAiFicha(response,analysis);else response.innerHTML=formatAiResponseHtml(analysis.text);
-  const line=(text,place)=>{const node=document.createElement('div');node.className='ai-answer-note';node.textContent=text;response[place](node);};
+  const line=(text,place)=>{const node=document.createElement('div');node.className='ai-answer-note';node.textContent=aiDates(text);response[place](node);};
   if(analysis.understood)line(`Percebi: ${analysis.understood}`,'prepend');
   if(analysis.basis)line(analysis.basis,'append');
 }
@@ -5452,7 +5810,7 @@ function generateDiaryAiSuggestion(){
     renderAiAnswer($('aiGeneralResponse'),analysis);
     syncAiLearningActions('diary');
     panel.dataset.suggestedFichaId='';
-    aiSuggestionText=response;renderMemoryReview('diary',question,analysis.text);renderUsedTechnicalMemory('diary',analysis.technicalMemories,question,analysis);renderAiResponseQuality('diary',analysis.responseQualityDetails||analysis.responseQuality);
+    aiSuggestionText=aiDates(response);renderMemoryReview('diary',question,analysis.text);renderUsedTechnicalMemory('diary',analysis.technicalMemories,question,analysis);renderAiResponseQuality('diary',analysis.responseQualityDetails||analysis.responseQuality);
     panel.classList.add('ready');
     if(copyBtn){copyBtn.style.display='inline-flex';copyBtn.textContent='Copiar sugestão';}
     if(useFichaBtn)useFichaBtn.style.display='none';
@@ -5500,7 +5858,7 @@ function generateDiaryAiSuggestion(){
     ...(uniqueMissing.length?uniqueMissing.map(item=>'- '+item):['- Nenhuma identificada']),
     '',
     'Nota: Confirmação do técnico necessária.'
-  ].join('\n');
+  ].map(aiDates).join('\n');
   panel.classList.add('ready');
   if(copyBtn){copyBtn.style.display='inline-flex';copyBtn.textContent='Copiar sugestão';}
   if(useFichaBtn){
@@ -5796,8 +6154,8 @@ function getAiSearchableRecords(){
   const rows=[];
   diaryCache.forEach(record=>rows.push({source:'Registos Diários',fichaId:String(record.fichaId||''),name:record.fichaNome||CATALOG[record.fichaId]||'',date:diaryDateOf(record)||record.timestamp||'',status:record.severity||'',text:getDiaryRecordText(record),record}));
   diaryCache.forEach(record=>{
-    if(String(record.fichaId||''))return;
-    inferFichaIdsFromRecord(record).forEach(fichaId=>rows.push({source:'Registos Diários',fichaId:String(fichaId),name:CATALOG[fichaId]||'',date:diaryDateOf(record)||record.timestamp||'',status:record.severity||'',text:getDiaryRecordText(record),record}));
+    // Uma linha a mais por ficha, só com o assunto dela. «linked» evita contar o mesmo registo duas vezes.
+    getLinkIndex().records.get(String(record.id))?.fichas.forEach((entry,fichaId)=>rows.push({linked:true,source:'Registos Diários',fichaId,name:CATALOG[fichaId]||'',date:diaryDateOf(record)||record.timestamp||'',status:record.severity||'',text:[entry.note,record.severity].filter(Boolean).join(' '),record:{...record,text:entry.note,structuredData:null}}));
   });
   Object.entries(LOGS).forEach(([fichaId,entries])=>(entries||[]).forEach(record=>rows.push({source:'Histórico de Fichas',fichaId:String(fichaId),name:CATALOG[fichaId]||'',date:record.date||record.created||'',status:record.status||record.type||'',text:getFichaRecordSearchText(record),record})));
   return dedupeAiMirroredDiaryRecords(rows).map(row=>({...row,_date:aiRecordDateValue(row)})).sort((a,b)=>b._date-a._date);
@@ -5838,7 +6196,9 @@ function getAiFilteredRecords(question){
   const q=norm(question),profile=buildAiSearchProfile(question),explicitFicha=extractAiFichaId(question),isLastFicha=!!explicitFicha&&/\b(quando|ultima|ultimo)\b/.test(q),isFichaCount=!!explicitFicha&&/\b(quantas|quantos|numero|total)\b/.test(q)&&/\b(registos|intervencoes|ocorrencias)\b/.test(q),terms=isLastFicha||isFichaCount||/mais recorrencia|repetidos|mais registos|mais anomalias/.test(q)?[]:getAiHistoryTerms(question),priorityTerms=terms.length?getAiPriorityHistoryTerms(question):[],suggestedFicha=!explicitFicha&&priorityTerms.length?scoreFichaSuggestion(question).historyFichaId:'',ficha=explicitFicha||suggestedFicha,period=getAiPeriod(question);
   const waterOperationalQuery=isWaterOperationalHistoryQuery(question);
   const contentTerms=priorityTerms.length?priorityTerms:terms;
-  const records=getAiSearchableRecords().filter(row=>{
+  // Sem ficha pedida, cada registo conta uma vez; na lista das fichas com mais registos conta na ficha de cada assunto.
+  const byFicha=/mais recorrencia|repetidos|mais registos|mais anomalias/.test(q),linkedIds=new Set(byFicha&&!ficha?getLinkIndex().records.keys():[]);
+  const records=getAiSearchableRecords().filter(row=>ficha||(row.linked?byFicha:!linkedIds.has(String(row.record.id))||!!row.record.fichaId)).filter(row=>{
     const matchesContent=priorityTerms.length?hasAllWholeWords(row.text,contentTerms):!contentTerms.length||matchesAiSearchProfile(row.text,profile);
     return (!ficha||row.fichaId===ficha)&&(!period.start||(row._date>=period.start&&row._date<=period.end))&&matchesContent&&(!waterOperationalQuery||isWaterOperationalRecord(row.text));
   }).map(row=>({...row,contextText:getAiRelevantRecordContext(row.text,profile).contextText}));
@@ -6062,12 +6422,12 @@ function renderAiResponseQuality(kind,quality,host){
   const title=document.createElement('div');title.textContent=`Qualidade da informação: ${label}`;indicator.appendChild(title);
   if(reasons.length){
     const list=document.createElement('ul');list.style.cssText='margin:4px 0 0;padding-left:18px;font-weight:400';
-    reasons.forEach(reason=>{const item=document.createElement('li');item.textContent=String(reason);list.appendChild(item);});
+    reasons.forEach(reason=>{const item=document.createElement('li');item.textContent=aiDates(reason);list.appendChild(item);});
     indicator.appendChild(list);
   }
   if(!mount)target.after(indicator);
 }
-function renderMemoryReview(kind,question,text){const id=kind==='plan'?'planMemoryReview':'diaryMemoryReview';const old=$(id);if(old)old.remove();const source=String(text||'').replace(/<[^>]*>/g,' ');if(!/Memória\s+técnica\s+sugerida/i.test(source))return;const rule=((source.match(/Regra\s+sugerida:\s*([\s\S]*?)(?=\s*Base\s*:)/i)||[])[1]||'').replace(/\s+/g,' ').trim(),base=((source.match(/Base\s*:\s*([\s\S]*?)(?=\s*Estado\s*:)/i)||[])[1]||'').replace(/\s+/g,' ').trim(),ficha=(source.match(/Ficha\s+(\d+)\s+—\s+([^\.\r\n]+)/i)||[]);if(!rule||!base)return;const fichaId=ficha[1]||null,fichaNome=ficha[2]?ficha[2].trim():null,host=$(kind==='plan'?'planAiResponse':'aiGeneralResponse'),wrap=document.createElement('div');wrap.id=id;wrap.className='ai-memory-review';wrap.style.cssText='display:block;margin-top:8px';wrap.innerHTML=`<button type="button" class="ai-copy" data-ai-action="review-memory">Rever sugestão</button><div class="ai-helper-text" style="display:none"></div>`;const btn=wrap.querySelector('[data-ai-action="review-memory"]'),panel=wrap.querySelector('div');btn.onclick=()=>{panel.style.display='block';panel.innerHTML=`<strong>Revisão da memória técnica sugerida</strong><br>Regra: ${escapeHtml(rule)}<br>Base: ${escapeHtml(base)}<br>Ficha: ${fichaId?`Ficha ${fichaId} — ${escapeHtml(fichaNome)}`:'Não identificada'}<br>Estado: Sugestão não guardada<br>Confirmação humana necessária<br>Uma memória aprovada pode ser considerada em respostas futuras quando for tecnicamente relevante.<br><div data-ai-action="memory-feedback" style="margin-top:6px"></div><button type="button" class="ai-copy" data-ai-action="cancel-memory-review">Cancelar</button> <button type="button" class="ai-copy" data-ai-action="reject-memory-review">Rejeitar</button> <button type="button" class="ai-copy" data-ai-action="approve-memory-review">Aprovar memória</button>`;const feedback=panel.querySelector('[data-ai-action="memory-feedback"]'),approve=panel.querySelector('[data-ai-action="approve-memory-review"]');panel.querySelector('[data-ai-action="cancel-memory-review"]').onclick=()=>panel.style.display='none';panel.querySelector('[data-ai-action="reject-memory-review"]').onclick=()=>{wrap.remove();showToast('Sugestão rejeitada nesta sessão. Nada foi guardado.');};approve.onclick=async()=>{if(!await askConfirm('Confirmar aprovação desta memória técnica? Esta ação vai gravar uma memória aprovada no Firebase.',{title:'Aprovar memória',okText:'Confirmar',danger:false}))return;approve.disabled=true;try{const result=await saveApprovedTechnicalMemory({ruleText:rule,basisText:base,fichaId,fichaNome,sourceQuestion:question});feedback.textContent=result.duplicate?'Esta memória técnica já tinha sido aprovada. Nada foi duplicado.':'Memória técnica aprovada manualmente. Poderá ser considerada em respostas futuras quando for tecnicamente relevante.';}catch(error){console.error(error);feedback.textContent='Não foi possível guardar a memória técnica. Nada foi confirmado.';}finally{approve.disabled=false;}};};host.parentElement.after(wrap);}
+function renderMemoryReview(kind,question,text){const id=kind==='plan'?'planMemoryReview':'diaryMemoryReview';const old=$(id);if(old)old.remove();const source=String(text||'').replace(/<[^>]*>/g,' ');if(!/Memória\s+técnica\s+sugerida/i.test(source))return;const rule=((source.match(/Regra\s+sugerida:\s*([\s\S]*?)(?=\s*Base\s*:)/i)||[])[1]||'').replace(/\s+/g,' ').trim(),base=((source.match(/Base\s*:\s*([\s\S]*?)(?=\s*Estado\s*:)/i)||[])[1]||'').replace(/\s+/g,' ').trim(),ficha=(source.match(/Ficha\s+(\d+)\s+—\s+([^\.\r\n]+)/i)||[]);if(!rule||!base)return;const fichaId=ficha[1]||null,fichaNome=ficha[2]?ficha[2].trim():null,host=$(kind==='plan'?'planAiResponse':'aiGeneralResponse'),wrap=document.createElement('div');wrap.id=id;wrap.className='ai-memory-review';wrap.style.cssText='display:block;margin-top:8px';wrap.innerHTML=`<button type="button" class="ai-copy" data-ai-action="review-memory">Rever sugestão</button><div class="ai-helper-text" style="display:none"></div>`;const btn=wrap.querySelector('[data-ai-action="review-memory"]'),panel=wrap.querySelector('div');btn.onclick=()=>{panel.style.display='block';panel.innerHTML=`<strong>Revisão da memória técnica sugerida</strong><br>Regra: ${escapeHtml(rule)}<br>Base: ${escapeHtml(aiDates(base))}<br>Ficha: ${fichaId?`Ficha ${fichaId} — ${escapeHtml(fichaNome)}`:'Não identificada'}<br>Estado: Sugestão não guardada<br>Confirmação humana necessária<br>Uma memória aprovada pode ser considerada em respostas futuras quando for tecnicamente relevante.<br><div data-ai-action="memory-feedback" style="margin-top:6px"></div><button type="button" class="ai-copy" data-ai-action="cancel-memory-review">Cancelar</button> <button type="button" class="ai-copy" data-ai-action="reject-memory-review">Rejeitar</button> <button type="button" class="ai-copy" data-ai-action="approve-memory-review">Aprovar memória</button>`;const feedback=panel.querySelector('[data-ai-action="memory-feedback"]'),approve=panel.querySelector('[data-ai-action="approve-memory-review"]');panel.querySelector('[data-ai-action="cancel-memory-review"]').onclick=()=>panel.style.display='none';panel.querySelector('[data-ai-action="reject-memory-review"]').onclick=()=>{wrap.remove();showToast('Sugestão rejeitada nesta sessão. Nada foi guardado.');};approve.onclick=async()=>{if(!await askConfirm('Confirmar aprovação desta memória técnica? Esta ação vai gravar uma memória aprovada no Firebase.',{title:'Aprovar memória',okText:'Confirmar',danger:false}))return;approve.disabled=true;try{const result=await saveApprovedTechnicalMemory({ruleText:rule,basisText:base,fichaId,fichaNome,sourceQuestion:question});feedback.textContent=result.duplicate?'Esta memória técnica já tinha sido aprovada. Nada foi duplicado.':'Memória técnica aprovada manualmente. Poderá ser considerada em respostas futuras quando for tecnicamente relevante.';}catch(error){console.error(error);feedback.textContent='Não foi possível guardar a memória técnica. Nada foi confirmado.';}finally{approve.disabled=false;}};};host.parentElement.after(wrap);}
 function formatAiOperationalAnswer(question,fichaId=getAiRecurrenceFicha(question),accepts=null){
   const isAsked=entry=>!accepts||accepts(entry.note||entry.text||entry.description||'');
   if(!fichaId)return 'Informação insuficiente.';
@@ -6203,7 +6563,7 @@ function generatePlanAiSuggestion(){
     setAiListContent('planAiRecentHistory',h.entries.length?h.entries.map(entry=>`${entry.date||'Sem data'} — ${getHistoryEntrySummary(entry)}`):[],'Informação insuficiente sobre histórico anterior.');
     setAiTextContent('planAiRecurrence',analysis.recurrence);
     $('planAiSuggestion').style.display='grid';
-    renderMemoryReview('plan',question,response.innerText||response.textContent||'');renderAiResponseQuality('plan',analysis.responseQualityDetails||analysis.responseQuality,$('planAiSuggestion'));
+    renderMemoryReview('plan',question,analysis.text);renderAiResponseQuality('plan',analysis.responseQualityDetails||analysis.responseQuality,$('planAiSuggestion'));
   }else{
     response.style.display='block';
     renderAiAnswer(response,analysis);renderMemoryReview('plan',question,analysis.text);renderUsedTechnicalMemory('plan',analysis.technicalMemories,question,analysis);renderAiResponseQuality('plan',analysis.responseQualityDetails||analysis.responseQuality);
@@ -6368,6 +6728,7 @@ visualViewport?.addEventListener('resize',keepMobileDiaryFocusVisible);
 
 const DIARY_TEXTAREA_MAX_HEIGHT=280;
 function resizeDiaryTextarea(textarea){
+  if(textarea?.id==='diaryText')renderDiaryFormLinks(); // escrito ou ditado
   if(!(textarea instanceof HTMLTextAreaElement))return;
   textarea.style.height='auto';
   const contentHeight=textarea.scrollHeight;
@@ -6418,7 +6779,7 @@ $('aiClearBtn').onclick=()=>resetDiaryAssistant({clearInput:true,forceInitialSta
 $('aiUseFichaBtn').onclick=()=>{
   const suggestedId=$('aiHelper')&&$('aiHelper').dataset&&$('aiHelper').dataset.suggestedFichaId?$('aiHelper').dataset.suggestedFichaId:'';
   if(!suggestedId||!$('diaryFicha'))return;
-  $('diaryFicha').value=suggestedId;
+  $('diaryFicha').value=suggestedId;renderDiaryFormLinks();
   resetDiaryAssistant();
   $('aiHelperState').textContent='Ficha sugerida aplicada. Confirmação do técnico necessária.';
 };
@@ -6634,6 +6995,65 @@ function cancelEditDiary(id){
 }
 window.cancelEditDiary=cancelEditDiary;
 
+/* ── As ligações no ecrã ── */
+function linkName(ficha){return `${ficha} — ${CATALOG[ficha]}`;}
+function linkNode(tag,className,text,attributes={}){const node=document.createElement(tag);node.className=className;if(text)node.textContent=text;Object.entries(attributes).forEach(([name,value])=>node.setAttribute(name,value));if(tag==='button')node.type='button';return node;}
+async function chooseLink(subject,fichas){
+  try{await saveLinkCorrection(subject,[...new Set(fichas)]);}
+  catch(error){console.error(error);showToast(error?.code==='PMP_LOCAL'?'A ligação não ficou guardada: não há espaço neste telemóvel nem ligação ao servidor.':'Não foi possível guardar a ligação.','err');}
+}
+// Um assunto e a sua ficha: trocar, retirar ou, se houver dúvida, escolher. Nunca impede de gravar.
+function buildLinkItem(subject,showText){
+  const item=linkNode('div','link-item'),chips=linkNode('div','link-chips');
+  if(showText)item.appendChild(linkNode('div','link-text',subject.text));
+  const other=text=>{const button=linkNode('button','link-other',text);button.onclick=()=>openLinkPicker(subject,'');chips.appendChild(button);};
+  if(subject.fichas.length){
+    item.dataset.link='claro';
+    subject.fichas.forEach(ficha=>{
+      const chip=linkNode('span','link-chip'),change=linkNode('button','link-change',`📋 ${linkName(ficha)}`,{'aria-label':`Trocar a ficha ${linkName(ficha)}`}),remove=linkNode('button','link-remove','✕',{'aria-label':`Retirar a ficha ${linkName(ficha)}`});
+      change.onclick=()=>openLinkPicker(subject,ficha);remove.onclick=()=>chooseLink(subject,subject.fichas.filter(id=>id!==ficha));
+      chip.append(change,remove);chips.appendChild(chip);
+    });
+  }else if(subject.opts.length){
+    item.dataset.link='duvida';chips.appendChild(linkNode('span','link-ask',subject.opts.length>1?'Qual é a ficha?':'É desta ficha?'));
+    subject.opts.forEach(ficha=>{const button=linkNode('button','link-option',linkName(ficha));button.onclick=()=>chooseLink(subject,[ficha]);chips.appendChild(button);});
+    const none=linkNode('button','link-other','Nenhuma');none.onclick=()=>chooseLink(subject,[]);chips.appendChild(none);other('Outra…');
+  }else{item.dataset.link='sem';chips.appendChild(linkNode('span','link-none','Sem ficha'));other('Ligar a uma ficha');}
+  item.appendChild(chips);return item;
+}
+function openLinkPicker(subject,current){
+  document.getElementById('linkPicker')?.remove();
+  const overlay=linkNode('div','confirm-overlay open','',{id:'linkPicker',role:'dialog','aria-modal':'true','aria-label':'Escolher a ficha deste assunto'}),box=linkNode('div','confirm-box'),select=linkNode('select','link-select','',{'aria-label':'Ficha'}),buttons=linkNode('div','cbtns stack');
+  const close=()=>{overlay.remove();document.removeEventListener('keydown',onKey);},onKey=event=>{if(event.key==='Escape')close();};
+  const act=(text,className,run)=>{const button=linkNode('button',className,text);button.onclick=()=>{if(run()!==false)close();};buttons.appendChild(button);return button;};
+  populateFichaSelect(select);select.options[0].textContent='— Escolhe a ficha —';select.value=current;
+  act('Cancelar','cancel',()=>true);
+  if(current||subject.opts.length)act(subject.fichas.length>1?'Retirar esta ficha':'Sem ficha','cancel',()=>{chooseLink(subject,subject.fichas.filter(id=>id!==current));});
+  const save=act('Ligar a esta ficha','ok warn',()=>{if(!select.value)return false;if(select.value!==current)chooseLink(subject,[...subject.fichas.filter(id=>id!==current),select.value]);});
+  const refresh=()=>{save.disabled=!select.value;};select.onchange=refresh;refresh();
+  box.append(linkNode('div','ct','Ficha deste assunto'),linkNode('div','cm link-quote',`«${subject.text}»`),select,buttons);overlay.appendChild(box);
+  overlay.onclick=event=>{if(event.target===overlay)close();};document.addEventListener('keydown',onKey);
+  document.body.appendChild(overlay);select.focus();
+}
+// Por baixo do texto que se está a escrever. É só informação: grava-se da mesma maneira.
+// Muda logo com cada letra: se aparecesse um instante depois, empurrava o botão «GUARDAR» debaixo do dedo.
+function renderDiaryFormLinks(){
+  const mount=$('diaryLinks'),text=$('diaryText').value.trim(),manual=$('diaryFicha').value;if(!mount)return;
+  mount.replaceChildren();mount.hidden=!text;if(!text)return;
+  mount.appendChild(linkNode('div','dlabel','FICHA DE CADA ASSUNTO'));
+  if(manual){mount.appendChild(linkNode('div','link-none',`Escolheste a ficha ${linkName(manual)}: vale para o registo todo.`));return;}
+  const subjects=readLinkSubjects(text);subjects.forEach(subject=>mount.appendChild(buildLinkItem(subject,subjects.length>1)));
+  mount.hidden=!subjects.length;
+}
+$('diaryFicha').addEventListener('change',renderDiaryFormLinks);
+function buildRecordLinks(record){
+  const subjects=getRecordLinks(record);if(!subjects.length)return null;
+  const host=linkNode('div','de-links'),sheet=subjects.some(subject=>subject.sheet);
+  if(sheet)host.appendChild(linkNode('div','link-title','Relatório da folha'));
+  subjects.forEach(subject=>host.appendChild(buildLinkItem(subject,sheet||subjects.length>1)));
+  return host;
+}
+
 const SEV_LABELS={info:'✅ Tarefa',aviso:'👁️ Visita',urgente:'🚨 Importante'};
 function safeDiarySeverity(value){return Object.hasOwn(SEV_LABELS,String(value))?String(value):'info';}
 function fmtDiaryDate(iso){const d=new Date(iso);return d.toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric'})+' às '+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});}
@@ -6641,8 +7061,10 @@ function escapeHtml(str){const d=document.createElement('div');d.textContent=str
 
 function aiChip(text,cls='ai-chip-info'){return `<span class="ai-chip ${cls}">${escapeHtml(text)}</span>`;}
 
+// Só no que se vê e no que se copia: 2026-10-30 mostra-se 30/10/2026. Os dados e as contas continuam iguais.
+const aiDates=text=>String(text??'').replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1');
 function formatAiInlineHtml(text){
-  let html=escapeHtml(text||'');
+  let html=escapeHtml(aiDates(text||''));
   html=html.replace(/\b(\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})\b/g,'<span class="ai-date">$1</span>');
   html=html.replace(/\b(Ficha\s*#?\s*\d+)\b/gi,'<span class="ai-ficha">$1</span>');
   html=html.replace(/\b(Instalações Sanitárias|Equipamentos de Cozinha|Elevadores|autoclismo|elevador(?:es)?|wc)\b/gi,'<span class="ai-equipment">$1</span>');
@@ -6657,7 +7079,7 @@ function formatAiInlineHtml(text){
 }
 
 function formatAiResponseHtml(text){
-  return String(text||'').split('\n').map(line=>{
+  return aiDates(text||'').split('\n').map(line=>{
     const trimmed=line.trim();
     if(!trimmed)return '<span class="ai-rich-line">&nbsp;</span>';
     if(/^[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ][A-Za-zÁÀÂÃÉÊÍÓÔÕÚÇáàâãéêíóôõúç ]+:$/.test(trimmed)||/^🧠\s*Memória técnica aprovada considerada:$/.test(trimmed))return `<span class="ai-rich-line"><span class="ai-section-title">${escapeHtml(trimmed)}</span></span>`;
@@ -6751,6 +7173,7 @@ function renderDiaryEntries(list){
     top.append(meta,badge);card.appendChild(top);
     if(e.fichaNome){const ficha=document.createElement('div');ficha.style.cssText='color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.5px;margin-bottom:4px';ficha.textContent=`📋 Ficha ${e.fichaId??''} — ${e.fichaNome}`;card.appendChild(ficha);}
     text.className='de-text';text.id='detext-'+id;text.innerHTML=highlight(escapeHtml(e.text),diaryQ);card.appendChild(text);
+    const links=buildRecordLinks(e);if(links)card.appendChild(links);
     const safePhotos=(Array.isArray(e.photos)?e.photos:[]).filter(isSafePhotoSrc);
     if(safePhotos.length){const photos=document.createElement('div');photos.className='de-photos';safePhotos.forEach(src=>{const photo=document.createElement('div'),img=document.createElement('img');photo.className='de-photo';img.src=src;img.alt='Foto do registo';photo.appendChild(img);photo.addEventListener('click',()=>openLightbox(src));photos.appendChild(photo);});card.appendChild(photos);}
     if(e.editedAt){const edited=document.createElement('div');edited.className='de-edited';edited.textContent='editado em '+fmtDiaryDate(e.editedAt);card.appendChild(edited);}
