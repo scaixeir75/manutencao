@@ -19,7 +19,7 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
   test.use(ecra);
   let servidor,page,contexto;
   const antigos={
-    velho:{text:'Troca de lâmpada no WC do piso 1. Reparação da torneira da copa.',severity:'info',date:'2026-11-03',timestamp:'2026-11-03T09:00:00.000Z'},
+    velho:{text:'Troca de lâmpada no WC do piso 1. Reparação da torneira do hall.',severity:'info',date:'2026-11-03',timestamp:'2026-11-03T09:00:00.000Z'},
     folha:folha44('2026-11-05',['Desentupimento do lavatório','Pintura do corredor','Avaria na máquina de lavar']),
     escolhido:{text:'Fechadura do gabinete',severity:'info',date:'2026-11-06',timestamp:'2026-11-06T09:00:00.000Z',fichaId:'18',fichaNome:'Controlo de Acessos'},
     urgente:{text:'Avaria na caldeira 2. Troca de lâmpada no hall.',severity:'urgente',date:'2026-11-07',timestamp:'2026-11-07T09:00:00.000Z'}
@@ -72,16 +72,16 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
     const folha=cartao('Rotina Diária confirmada');await expect(folha.locator('.link-title')).toHaveText('Relatório da folha');await expect(folha.locator('.link-text')).toHaveText(['Desentupimento do lavatório','Pintura do corredor','Avaria na máquina de lavar']);
     expect(await cabe()).toBe(true);await tocar(folha.locator('.link-option',{hasText:'21 — '}));await expect(fichas(folha)).toHaveText([/29 — /,/21 — /]);
     // Trocar pela lista.
-    const velho=cartao('Reparação da torneira da copa');await tocar(fichas(velho).filter({hasText:'29 — '}));const janela=page.getByRole('dialog',{name:'Escolher a ficha deste assunto'});await expect(janela).toContainText('«Reparação da torneira da copa.»');
+    const velho=cartao('Reparação da torneira do hall');await tocar(fichas(velho).filter({hasText:'29 — '}));const janela=page.getByRole('dialog',{name:'Escolher a ficha deste assunto'});await expect(janela).toContainText('«Reparação da torneira do hall.»');
     await janela.getByRole('combobox').selectOption('20');await tocar(botao('Ligar a esta ficha',janela));await expect(janela).toHaveCount(0);await expect(fichas(velho)).toHaveText([/28 — /,/20 — /]);
     // Retirar com um toque.
     await tocar(botao('Retirar a ficha 28 — Iluminação Geral Edificio (Interior e Exterior)',velho));await expect(velho.locator('.link-none')).toHaveText('Sem ficha');
     await expect.poll(()=>Object.keys(servidor.dados.memoria_tecnica).length).toBe(3);
     for(const [id,m] of Object.entries(servidor.dados.memoria_tecnica)){expect(id).toMatch(/^ligacao_/);expect([m.id,m.status,m.approvedByHuman,m.version,m.source]).toEqual([id,'approved',true,1,'ai_suggestion']);}
     await page.close();await entrar();await diarioAberto();await historico();
-    await expect(fichas(cartao('Reparação da torneira da copa'))).toHaveText([/20 — /]);await expect(fichas(cartao('Rotina Diária confirmada'))).toHaveText([/29 — /,/21 — /]);
+    await expect(fichas(cartao('Reparação da torneira do hall'))).toHaveText([/20 — /]);await expect(fichas(cartao('Rotina Diária confirmada'))).toHaveText([/29 — /,/21 — /]);
     const ligacoes=page.locator('#diaryLinks');
-    for(const [texto,certa] of [['Máquina de lavar avariada outra vez',/21 — /],['Torneira da copa: reparação',/20 — /],['Reparação da torneira do WC 3',/29 — /],['Troca de lâmpada no corredor',/28 — /]]){await escrever(texto);await expect(fichas(ligacoes),texto).toHaveText([certa]);}
+    for(const [texto,certa] of [['Máquina de lavar avariada outra vez',/21 — /],['Torneira do hall: reparação',/20 — /],['Reparação da torneira do WC 3',/29 — /],['Troca de lâmpada no corredor',/28 — /]]){await escrever(texto);await expect(fichas(ligacoes),texto).toHaveText([certa]);}
     // Mudar de ideias: vale a escolha mais recente.
     await escrever('Avaria na máquina de lavar');await expect(fichas(ligacoes)).toHaveText([/21 — /]);await tocar(fichas(ligacoes));const outra=page.getByRole('dialog',{name:'Escolher a ficha deste assunto'});await outra.getByRole('combobox').selectOption('20');await tocar(botao('Ligar a esta ficha',outra));
     await expect(fichas(ligacoes)).toHaveText([/20 — /]);await expect(fichas(cartao('Rotina Diária confirmada'))).toHaveText([/29 — /,/20 — /]);await expect(page.locator('#diaryText')).toHaveValue('Avaria na máquina de lavar');
@@ -90,7 +90,7 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
   test('histórico e relatório de cada ficha: só o assunto dela, com a data e a origem, uma vez',async()=>{
     await abrirFicha('29');const linhas=page.locator('#logList .logentry');
     await expect(linhas).toHaveCount(2);await expect(linhas.nth(0)).toContainText('05/11/2026');await expect(linhas.nth(0).locator('.lt')).toHaveText('da folha diária');await expect(linhas.nth(0).locator('.ln')).toHaveText('Desentupimento do lavatório');
-    await expect(linhas.nth(1).locator('.lt')).toHaveText('do diário');await expect(linhas.nth(1).locator('.ln')).toHaveText('Reparação da torneira da copa.');await expect(linhas.locator('.del')).toHaveCount(0);await expect(page.locator('#logList .resolve-anomaly')).toHaveCount(0);
+    await expect(linhas.nth(1).locator('.lt')).toHaveText('do diário');await expect(linhas.nth(1).locator('.ln')).toHaveText('Reparação da torneira do hall.');await expect(linhas.locator('.del')).toHaveCount(0);await expect(page.locator('#logList .resolve-anomaly')).toHaveCount(0);
     await tocar(page.locator('#mClose'));
     // «Importante» só é anomalia no assunto da avaria; a lâmpada do mesmo registo não.
     await abrirFicha('28');await expect(page.locator('#logList .ln')).toHaveText(['Troca de lâmpada no hall.','Troca de lâmpada no WC do piso 1.']);await expect(page.locator('#logList .status')).toHaveText(['CONCLUÍDO','CONCLUÍDO']);await tocar(page.locator('#mClose'));
@@ -133,6 +133,15 @@ test('uma correção guarda só as palavras do assunto: sem nomes, sem números'
   await abrir(page);
   const guardar=t=>page.evaluate(texto=>splitLinkSubjects(texto,{lines:true})[0].pattern,t);
   expect(await guardar('Reparação da porta P9Z99 pela fictiporta')).toBe('reparação da porta pela');expect(await guardar('Presença da Fictisul Lda para troca do portão 3')).toBe('presença da para troca do portão');expect(await guardar('Subst. da mola da porta do Q904')).toBe('substituição da mola da porta do quarto');
+});
+
+test('as correções do titular mandam nas regras novas, também num texto que agora se divide',async({page})=>{
+  await abrir(page);
+  const ler=(lista,textos)=>page.evaluate(([l,t])=>{linkSaved=l.map(([text,fichas],i)=>({id:'ligacao_'+i,at:`2026-12-0${i+1}`,text,fichas}));return t.map(x=>readLinkSubjects(x,{lines:true}).map(a=>a.fichas.join('+')||'-').join('|'));},[lista,textos]);
+  expect(await ler([],['Torneira da cozinha a pingar','Troca de pera e pintura da parede','Troca de pera'])).toEqual(['20','14|-','14']);
+  expect(await ler([['torneira da cozinha a pingar',['29']],['fechadura do cacifo',['47']],['quarto placa',[]]],['Torneira da cozinha a pingar','Fechadura do cacifo','Quarto 7 (placa)'])).toEqual(['29','47','-']);
+  // Corrigido quando ainda era um só assunto: vale para os dois juntos, e não para «troca de pera» sozinha.
+  expect(await ler([['troca de pera e pintura da parede',['47']]],['Troca de pera e pintura da parede','Troca de pera'])).toEqual(['47|47','14']);
 });
 
 test('corrigir uma avaria ligada: fica corrigida nessa ficha, mesmo que a ligação mude depois',async({page})=>{

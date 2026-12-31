@@ -1,6 +1,6 @@
 # PMP — Contexto de continuidade para Code / Claude Code / Codex
 
-Atualizado em 2026-12-31 (secção 19). Ler integralmente antes de intervir.
+Atualizado em 2026-12-31 (secção 20). Ler integralmente antes de intervir.
 Este documento transmite contexto e restrições; não autoriza trabalho novo,
 chamadas externas, alterações de dados, commit, push ou deploy por si só.
 O pedido atual do titular define o bloco a executar.
@@ -174,7 +174,7 @@ Não reabrir sem evidência nova de regressão. Manter:
   limpos; geração de sessão bloqueia callbacks obsoletos e listeners duplicados.
 - P06: 4 fotos; 10 MiB por input; 1 MiB por Data URL processada;
   3 MiB agregado; PNG/JPEG/WebP/GIF; validação também na gravação/edição.
-- P07: allowlist pública, `pmp-public-shell-v18`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
+- P07: allowlist pública, `pmp-public-shell-v19`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
   runtime privadas/autenticadas e limpeza explícita dos caches legacy conhecidos.
   Não restaurar cache genérico nem eliminar caches desconhecidos.
 
@@ -235,6 +235,7 @@ Outras suites disponíveis no repositório, sem atribuir aqui um resultado P08:
 | `tests/folha44/importar-acesso.spec.js` | Chegar à importação só com toques reais, em 390 e 1366 px, e a app utilizável no fim. |
 | `tests/ligacoes/ligacoes.spec.js` | Ligar cada assunto à sua ficha: frases inventadas, correções, histórico, relatório, Assistente, sem rede (toques reais, 390 e 1366 px) e tempo com 3000 registos. |
 | `tests/visitas.spec.js` | Visitas de empresas no Assistente (frases e registos inventados em `tests/assistente/visitas.js`). |
+| `tests/visitas-tipo.spec.js` | Visitas preventivas, corretivas e só visita: frases, perguntas e os dois painéis com toques reais em 390 e 1366 px. |
 | `tests/ai-understanding.spec.js` | Compreensão do Assistente no `index.html` verdadeiro (Firebase simulado, dados fictícios em `tests/assistente/`). |
 
 Comandos úteis (confirmar ambiente e escopo antes de executar):
@@ -509,7 +510,7 @@ Não foi experimentado no telemóvel.
   por enviar só segue depois de a lista do Diário estar atualizada (`diaryListIsFresh`); se outra já existir
   nessa data, fica em «Por enviar» com «Comparar e atualizar». O `get` a um caminho vazio serve só para
   esperar pela lista: não o retirar, senão podem ficar duas folhas da mesma data.
-- **Sem rede:** `sw.js` (v18) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
+- **Sem rede:** `sw.js` (v19) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
   de abrir) e completa-os quando a app abre com rede. Ao mudar o leitor ou o SDK, subir a versão da cache.
 - **Assistente:** `answerSheetQuestion` responde só com registos gravados: última, num dia, média, mínimo,
   máximo, consumos (com datas e valores usados), NOK, gasóleo e relatório. Diz o que falta e não estima.
@@ -601,7 +602,8 @@ Cache v16. Não foi experimentado no telemóvel nem com registos reais do Fireba
 - **Nomes:** `getAiCompanies` tira-os dos registos, por sinais à volta («presença da», «técnico da», «pela», «empresa»…).
   **Não há, nem pode haver, lista de empresas no código.** Sem sinais bastantes, o nome fica «Por confirmar».
   Junta letra a mais, a menos ou trocada; uma letra diferente é outra empresa, e em dúvida pergunta.
-- **Limites:** só sabe o que está escrito. «Reparação da bomba (X)», «Auditoria X» ou «Entrega pela X» ficam por confirmar.
+- **Limites:** só sabe o que está escrito. «Entrega pela X» fica por confirmar. (Desde a secção 20, «Reparação da bomba (X)»,
+  «Auditoria X» e só o nome contam como visita.)
   Um nome igual a uma palavra corrente e sem sinais à volta pode não aparecer em «que empresas»; perguntado pelo nome, aparece.
 - **Outras contagens:** 764 perguntas antigas, em 4 conjuntos de dados inventados, comparadas com a versão publicada:
   só mudou «a última vez que a … cá veio», que é uma pergunta de visitas.
@@ -675,6 +677,42 @@ Cache v16. Não foi experimentado no telemóvel nem com registos reais do Fireba
 - **Tempo com 3000 registos inventados**, neste computador: primeira leitura cerca de 0,25 s; registo novo 0,04 s.
 - Uma falha ocasional com muitos testes ao mesmo tempo («A ligar…» ao reabrir), 32/32 na repetição: é a espera pela base
   local da secção 17, com causa por apurar.
+
+## 20. Tipo das visitas e ligações revistas — VISITAS-TIPO-001 (2026-12-31, Claude)
+
+**Estado: publicado em 2026-12-31**, com autorização do titular. Cache v19. Regras do Firebase iguais: não é preciso deploy de Rules. Nenhum registo é escrito.
+
+- **Conta como visita** (regra do titular): um trabalho escrito com o nome da empresa, ou só o nome. `judgeAiVisit` decide;
+  `signed` trata «Reparação da bomba (X)», «Auditoria X», «Recolha de amostras X» e a linha que só tem o nome.
+  Aguardar, não veio, contacto, pedido, solicitação e envio continuam a não contar.
+- **Marca ou empresa:** se o nome só aparece ao lado de um produto posto («colocação de batentes (X)») ou de um veículo, fica
+  «Por confirmar», a não ser que outros registos mostrem que é uma empresa. «Etiquetas X» também fica por confirmar.
+- **Tipo** (`readAiVisitTypes`, `isAiPreventive`): preventiva quando a linha o diz (man. prev., M.P., PMP, manutenção ou revisão
+  mensal/trimestral/semestral/anual, plano de manutenção, com ou sem pontos e com pequenos erros); só visita em auditorias,
+  inspeções, vistorias e amostras; corretiva em todas as outras.
+- **Por dia:** uma visita por empresa e por dia. Com os dois tipos, aparece nos dois e o total conta-a uma vez. Uma linha que só
+  diz «Presença da X» toma o tipo das outras linhas dessa empresa nesse dia; sozinha, é corretiva.
+- **Perguntas:** `readAiAskedType` reconhece preventivas e corretivas, também mal escritas. Sem empresa nem equipamento
+  («quantas corretivas houve em outubro») contam-se só as visitas de empresas. Com um equipamento segue o caminho antigo.
+- **Ligações revistas:** cacifos e teste de água potável sem ficha; chuveiro, torneira e lavatório da cozinha ou copa na 20;
+  válvula de esquadro/esquadria e escoamento ou esgoto de banhos, duches e WC na 29; quarto ou WC com «placa» na 27 (com um
+  verbo, como «troca de placa», pergunta); placa do fogão ou da cozinha na 20; módulo de gás na mesma linha que a CDI em 11 e 12.
+- **«E»:** `readLinkLead` separa duas coisas diferentes com o mesmo verbo («troca de lâmpada e fechadura» → «Troca de lâmpada» e
+  «Troca de fechadura»), e «… e pintura da parede» passa a ser um assunto à parte. Uma palavra que a app não conhece fica junta
+  («autoclismo e válvula de enchimento»).
+- **Correções do titular:** mandam nas regras novas. Uma correção feita a um texto que agora se divide vale para as duas partes
+  juntas e para mais nenhum texto.
+- **Só neste computador:** `output/ligacoes-diario-fichas.txt` e `output/visitas-empresas.txt`. Nunca vão para o Git.
+
+### Validação (2026-12-31)
+
+- Sintaxe 13 scripts; Node 145/145; `visitas-tipo` 16/16; `visitas` 20/20; `ligacoes` 16/16 (224 frases inventadas);
+  `ai-understanding`, `ficha-semanas` e `anomaly-dates-report` 47/47; `tests/folha44` no navegador 48/48; sessão, cópias, fotos,
+  XSS, ASSISTED, mobile do Diário e do histórico e backtest 33/33; `photo-ai`, mobile e desempenho 22/22; `sem-rede` 21/21;
+  `emulador.js` 15/15; regras no emulador 21/21; casos antigos do Assistente, só localmente, 127/127.
+- **778 perguntas em 4 conjuntos inventados**, antes e depois: 68 respostas diferentes em 3112, todas sobre visitas.
+- **Testes antigos ajustados ao pedido:** frases que estavam «Por confirmar» e passam a contar, e as fichas revistas.
+- **3000 registos inventados:** uma pergunta de visitas responde em cerca de 0,5 s neste computador, como antes.
 
 ## Prompt de arranque
 
