@@ -79,9 +79,10 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
     await preparar(context,servidor);await context.clock.setFixedTime(new Date(AGORA));const page=await abrirApp(context,servidor);await expect(page.locator('#syncText')).toHaveText('Sincronizado');
     const tocar=alvo=>ecra.hasTouch?alvo.tap():alvo.click();
     const casos=[['quantas vezes a Fictinorte esteve cá',[/4 visitas/,/Preventivas: 3 · Corretivas: 2/]],['qtas preventivas fez a fictinorte',[/3 preventivas/]],['quando foi a última preventiva da Fictinorte',[/Última preventiva: 2026-10-13/]],['quantas corretivas houve em outubro',[/4 corretivas de 2 empresas/]],['que empresas fizeram preventivas este ano',[/2 empresas com 3 preventivas/]]];
+    const limparPergunta=async alvo=>{if(await alvo.isVisible())await tocar(alvo);};
     const correr=async (limpar,caixa,enviar,resposta)=>{
       for(const [pergunta,certo] of casos){
-        await tocar(page.locator(limpar));await tocar(page.locator(caixa));await page.keyboard.type(pergunta);await tocar(page.locator(enviar));
+        await limparPergunta(page.locator(limpar));await tocar(page.locator(caixa));await page.keyboard.type(pergunta);await tocar(page.locator(enviar));
         const texto=iso(await page.locator(resposta).innerText());for(const parte of certo)expect(texto,pergunta).toMatch(parte);
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
       }

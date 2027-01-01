@@ -12,7 +12,7 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
   test.use(ecra);
   let servidor,page;
   const tocar=alvo=>ecra.hasTouch?alvo.tap():alvo.click(),botao=nome=>page.getByRole('button',{name:nome,exact:true});
-  const abrirPainel=async()=>{await tocar(botao('Abrir Assistente IA'));await expect(page.getByRole('dialog').filter({has:page.locator('#diaryOcrSimulateBtn')})).toBeVisible();};
+  const abrirPainel=async()=>{await tocar(botao('Abrir Assistente IA'));await expect(page.getByRole('dialog').filter({has:page.locator('#diarySheetImportBtn')})).toBeVisible();};
   test.beforeEach(async({context})=>{
     servidor=new Servidor({registos_diarios:{antigo}});await preparar(context,servidor);await context.clock.setFixedTime(new Date('2026-12-22T10:00:00'));
     page=await abrirApp(context,servidor);await expect(page.locator('#syncText')).toHaveText('Sincronizado');await tocar(botao('REGISTOS DIÁRIOS'));
@@ -21,8 +21,7 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
 
   test('Registos Diários → ✨ → «Importar folhas» → ficheiro → gravar → fechar, e a app continua a funcionar',async()=>{
     await abrirPainel();const importar=botao('Importar folhas');await importar.scrollIntoViewIfNeeded();await expect(importar).toBeInViewport({ratio:1});
-    const [a,b,painel]=await Promise.all([page.locator('#diaryOcrSimulateBtn').boundingBox(),importar.boundingBox(),page.locator('#diaryOcrSimulateBtn').locator('..').boundingBox()]);
-    expect(b.x+b.width).toBeLessThanOrEqual(painel.x+painel.width+1);expect(Math.abs(b.y-a.y)).toBeLessThanOrEqual(a.height+12); // ao lado, ou na linha seguinte se não couber
+    const [b,painel]=await Promise.all([importar.boundingBox(),importar.locator('..').boundingBox()]);expect(b.x).toBeGreaterThanOrEqual(painel.x-1);expect(b.x+b.width).toBeLessThanOrEqual(painel.x+painel.width+1);
     await tocar(importar);const janela=page.getByRole('dialog',{name:'Importar folhas 44'});await expect(janela).toBeVisible();
     const [escolha]=await Promise.all([page.waitForEvent('filechooser'),tocar(botao('Escolher ficheiro'))]);await escolha.setFiles(ficheiro);
     await tocar(botao('Gravar as prontas (2)'));await tocar(page.locator('#confirmOk'));await expect(janela).toContainText('Gravadas: 2. Ignoradas: 1');
@@ -36,8 +35,8 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
     await abrirPainel();await tocar(botao('Importar folhas'));await expect(janela).toBeVisible();await tocar(janela.getByRole('button',{name:'Fechar'}));await expect(janela).toHaveCount(0);
   });
 
-  test('«Folha 44: fotografar ou preencher» continua a abrir a folha e a gravar',async()=>{
-    await abrirPainel();await tocar(botao('Folha 44: fotografar ou preencher'));const formulario=page.locator('#assistedRoutineModal');await expect(formulario).toBeVisible();await expect(page.locator('.folha-foto')).toHaveCount(1);await expect(page.locator('#folhaImportar')).toHaveCount(0);
+  test('a folha 44 abre-se e grava-se no cartão, e já não está no ✨',async()=>{
+    await abrirPainel();await expect(page.getByRole('button',{name:/Folha 44/})).toHaveCount(0);await tocar(botao('Recolher Assistente IA'));await tocar(botao('📝 Preencher à mão'));const formulario=page.locator('#assistedRoutineModal');await expect(formulario).toBeVisible();await expect(page.locator('.folha-foto')).toHaveCount(1);await expect(page.locator('#folhaImportar')).toHaveCount(0);
     await tocar(page.locator('[data-assisted-action="date"]'));await page.locator('[data-assisted="ph"]').fill('7,4');await tocar(botao('Confirmar e gravar'));await tocar(botao('Gravar assim'));await expect(formulario).toHaveCount(0);
     await expect.poll(()=>servidor.diario.filter(r=>r.fichaId==='44').map(r=>r.date)).toEqual(['2026-12-22']);
   });

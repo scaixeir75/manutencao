@@ -29,7 +29,7 @@ const perguntasAcertos=[
 
 // Microfone inventado: cada «fala» chega primeiro incompleta e depois certa, como no telemóvel.
 const microfone=()=>{window.SpeechRecognition=window.webkitSpeechRecognition=class{
-  start(){window.ouvinte=this;}stop(){const eu=this;setTimeout(()=>eu.onend?.(),0);if(window.ouvinte===this)window.ouvinte=null;}
+  start(){window.ouvinte=this;setTimeout(()=>{this.onstart?.();this.onaudiostart?.();},0);}stop(){const eu=this;setTimeout(()=>eu.onend?.(),0);if(window.ouvinte===this)window.ouvinte=null;}
 };window.falar=(...partes)=>{const eu=window.ouvinte;partes.forEach(texto=>eu?.onresult?.({results:[[{transcript:texto}]]}));eu?.onend?.();return !!eu;};};
 
 for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844},hasTouch:true,isMobile:true}],['1366 px, com o rato',{viewport:{width:1366,height:768}}]])test.describe(nome,()=>{
@@ -67,8 +67,8 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
     await expect(botao('✓ Folha de hoje gravada')).toBeVisible();await expect(botao('📷 Fotografar')).toBeHidden();expect(abriu).toBe(0);
     await tocar(botao('✓ Folha de hoje gravada'));await expect(campo('ph')).toHaveValue('7,4');await campo('ph').fill('7,5');await tocar(botao('Confirmar e gravar'));await expect(formulario()).toHaveCount(0);
     await expect.poll(()=>servidor.diario.map(r=>[r.date,r.structuredData.measurements.find(m=>m.item==='ph').value])).toEqual([[HOJE,7.5]]);
-    // A importação continua no ✨, com o botão antigo da folha.
-    await tocar(page.locator('#diaryView .ai-helper-toggle'));await expect(botao('Importar folhas')).toBeVisible();await expect(botao('Folha 44: fotografar ou preencher')).toBeVisible();
+    // A importação continua no ✨.
+    await tocar(page.locator('#diaryView .ai-helper-toggle'));await expect(botao('Importar folhas')).toBeVisible();
   });
   test('folha de hoje: já gravada noutro aparelho, apagada, e com duas pergunta qual',async({context})=>{
     await iniciar(context,{registos_diarios:{ontem:folha('2026-12-21',['Ronda'])}});await verDiario();await expect(botao('📷 Fotografar')).toBeVisible();
@@ -173,33 +173,33 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
 
   /* ── Parte 4: caixas de texto ── */
   const experimentar=async(texto,onde)=>{
-    const ferramentas=onde.locator('.text-tools'),ditar=ferramentas.locator('.tt-mic'),tudo=botao('Selecionar tudo',ferramentas),apagar=botao('Apagar tudo',ferramentas),anular=botao('↩ Anular',ferramentas),falar=(...p)=>page.evaluate(partes=>window.falar(...partes),p);
-    await expect(ditar).toHaveText('🎙️ Ditar');await expect(tudo).toBeHidden();await expect(apagar).toBeHidden();await expect(anular).toBeHidden();
-    await texto.fill('Primeira linha\n');await expect(tudo).toBeVisible();await cabe();await grandes('.text-tools button');
+    const ferramentas=onde.locator('.box-tools',{has:texto}),ditar=ferramentas.locator('.box-mic'),tudo=botao('Selecionar tudo',ferramentas),apagar=botao('Apagar tudo',ferramentas),anular=botao('Anular',ferramentas),falar=(...p)=>page.evaluate(partes=>window.falar(...partes),p);
+    await expect(ditar).toHaveAttribute('aria-label','Ditar');await expect(tudo).toBeHidden();await expect(apagar).toBeHidden();await expect(anular).toBeHidden();
+    await texto.fill('Primeira linha\n');await expect(tudo).toBeVisible();await cabe();await grandes('.box-tools button');
     // Ditar junta ao que está escrito, sem mexer nas linhas nem repetir, e continua até se parar.
-    await tocar(ditar);await expect(ditar).toHaveText('⏹ Parar');await falar('troca da','troca da torneira');await expect(texto).toHaveValue('Primeira linha\ntroca da torneira');await falar('no hall');await expect(texto).toHaveValue('Primeira linha\ntroca da torneira no hall');
-    await tocar(ditar);await expect(ditar).toHaveText('🎙️ Ditar');expect(await falar('fora')).toBe(false);
-    await tocar(tudo);expect(await texto.evaluate(e=>e.value.slice(e.selectionStart,e.selectionEnd))).toBe('Primeira linha\ntroca da torneira no hall');
-    await tocar(apagar);await expect(texto).toHaveValue('');await expect(tudo).toBeHidden();await expect(ditar).toBeVisible();await tocar(anular);await expect(texto).toHaveValue('Primeira linha\ntroca da torneira no hall');await expect(anular).toBeHidden();
+    await tocar(ditar);await expect(ditar).toHaveAttribute('aria-label','Parar de ditar');await falar('troca da','troca da torneira');await expect(texto).toHaveValue('Primeira linha\nTroca da torneira');await falar('no hall');await expect(texto).toHaveValue('Primeira linha\nTroca da torneira no hall');
+    await tocar(ditar);await expect(ditar).toHaveAttribute('aria-label','Ditar');expect(await falar('fora')).toBe(false);
+    await tocar(tudo);expect(await texto.evaluate(e=>e.value.slice(e.selectionStart,e.selectionEnd))).toBe('Primeira linha\nTroca da torneira no hall');
+    await tocar(apagar);await expect(texto).toHaveValue('');await expect(tudo).toBeHidden();await expect(ditar).toBeVisible();await tocar(anular);await expect(texto).toHaveValue('Primeira linha\nTroca da torneira no hall');await expect(anular).toBeHidden();
     // Apagar a meio do ditado: o que ainda chega do microfone não volta a escrever.
-    await tocar(ditar);await tocar(apagar);expect(await falar('tarde')).toBe(false);await expect(texto).toHaveValue('');await texto.fill('Outro texto');await tocar(anular);await expect(texto).toHaveValue('Primeira linha\ntroca da torneira no hall\nOutro texto');
+    await tocar(ditar);await tocar(apagar);expect(await falar('tarde')).toBe(false);await expect(texto).toHaveValue('');await texto.fill('Outro texto');await tocar(anular);await expect(texto).toHaveValue('Primeira linha\nTroca da torneira no hall\nOutro texto');
     return {apagar,anular};
   };
   test('descrição do Diário: ditar, selecionar tudo, apagar tudo e anular',async({context})=>{
     await iniciar(context);await verDiario();await page.locator('#diaryFicha').selectOption('29');const {apagar,anular}=await experimentar(page.locator('#diaryText'),page.locator('.diary-form'));
     // Limpa só esta caixa, e «Anular» sai sozinho passados alguns segundos.
     await tocar(apagar);await expect(page.locator('#diaryFicha')).toHaveValue('29');await expect(anular).toBeVisible();await page.waitForTimeout(5000);await expect(anular).toBeVisible();await expect(anular).toBeHidden({timeout:6000});
-    await tocar(page.locator('.diary-form .tt-mic'));await page.evaluate(()=>window.falar('lâmpada fundida'));await tocar(botao('GUARDAR REGISTO'));await expect.poll(()=>servidor.diario.map(r=>r.text)).toEqual(['lâmpada fundida']);await expect(page.locator('#diaryText')).toHaveValue('');await expect(page.locator('.diary-form .tt-mic')).toHaveText('🎙️ Ditar');
+    await tocar(page.locator('#micBtn'));await page.evaluate(()=>window.falar('lâmpada fundida'));await tocar(botao('GUARDAR REGISTO'));await expect.poll(()=>servidor.diario.map(r=>r.text)).toEqual(['Lâmpada fundida']);await expect(page.locator('#diaryText')).toHaveValue('');await expect(page.locator('#micBtn')).toHaveAttribute('aria-label','Ditar');
   });
   test('relatório da folha 44: as mesmas ações, e pergunta antes de gravar vazio',async({context})=>{
     await iniciar(context);await verDiario();await tocar(botao('📝 Preencher à mão'));await tocar(botao('Confirmar data'));await campo('ph').fill('7,4');const {apagar}=await experimentar(campo('reportItems'),formulario());
     await tocar(apagar);await expect(campo('ph')).toHaveValue('7,4');await tocar(botao('Confirmar e gravar'));await expect(page.locator('#confirmMsg')).toHaveText('O relatório está vazio. Gravar assim?');await tocar(botao('Cancelar',page.locator('#confirmOverlay')));await expect(campo('reportItems')).toBeFocused();expect(servidor.diario).toEqual([]);
     await tocar(botao('Confirmar e gravar'));await tocar(botao('Gravar assim'));await expect(formulario()).toHaveCount(0);await expect.poll(()=>servidor.diario.length).toBe(1);
     // Com o relatório escrito, não pergunta.
-    await tocar(botao('✓ Folha de hoje gravada'));await tocar(formulario().locator('.tt-mic'));await page.evaluate(()=>window.falar('ronda feita'));await tocar(botao('Confirmar e gravar'));await expect(formulario()).toHaveCount(0);await expect.poll(()=>servidor.diario[0].structuredData.reportItems).toEqual(['ronda feita']);
+    await tocar(botao('✓ Folha de hoje gravada'));await tocar(formulario().locator('.box-mic'));await page.evaluate(()=>window.falar('ronda feita'));await tocar(botao('Confirmar e gravar'));await expect(formulario()).toHaveCount(0);await expect.poll(()=>servidor.diario[0].structuredData.reportItems).toEqual(['Ronda feita']);
   });
   test('sem microfone no navegador: «Ditar» continua à vista e explica',async({context})=>{
-    await iniciar(context);await verDiario();await page.evaluate(()=>{window.SpeechRecognition=window.webkitSpeechRecognition=undefined;});await tocar(page.locator('.diary-form .tt-mic'));await expect(page.locator('.diary-form .text-status')).toContainText('não está disponível');
+    await iniciar(context);await verDiario();await page.evaluate(()=>{window.SpeechRecognition=window.webkitSpeechRecognition=undefined;});await tocar(page.locator('#micBtn'));await expect(page.locator('.box-tools',{has:page.locator('#diaryText')}).locator('.text-status')).toContainText('não está disponível');
   });
 
   /* ── Parte 5: acertos ── */
@@ -210,8 +210,9 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
   });
   test('visitas: perguntas ao Assistente',async({context})=>{
     await iniciar(context,acertos);const antes=structuredClone(servidor.dados.registos_diarios);await tocar(page.locator('#planAiHelper .ai-helper-toggle'));
+    const limparPergunta=async alvo=>{if(await alvo.isVisible())await tocar(alvo);};
     for(const caso of perguntasAcertos)for(const pergunta of caso.p){
-      await tocar(page.locator('#planAiClearBtn'));await tocar(page.locator('#planAiInput'));await page.keyboard.type(pergunta);await tocar(page.locator('#planAiGenerateBtn'));
+      await limparPergunta(page.locator('#planAiClearBtn'));await tocar(page.locator('#planAiInput'));await page.keyboard.type(pergunta);await tocar(page.locator('#planAiGenerateBtn'));
       const texto=await page.locator('#planAiResponse').innerText();expect({pergunta,falhas:avaliar(caso,{texto,qualidade:''}),texto:''}).toEqual({pergunta,falhas:[],texto:''});await cabe();
     }
     expect(servidor.dados.registos_diarios).toEqual(antes);

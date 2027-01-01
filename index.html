@@ -274,9 +274,11 @@ h1 .hl{color:var(--accent)}
 .folha button{min-height:46px;border-radius:9px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:inherit;font-size:14px;font-weight:700;padding:9px 12px;cursor:pointer}
 .folha button.folha-principal{background:var(--accent);border-color:var(--accent);color:#000}
 .folha button:disabled{opacity:.55;cursor:default}
-.folha [hidden]{display:none!important}
+.folha [hidden]:not(.box-icon){display:none!important}
 .folha input,.folha select,.folha textarea{box-sizing:border-box;min-width:0;background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text);font:inherit;font-size:16px;padding:10px;min-height:46px}
 .folha textarea{width:100%;resize:vertical;line-height:1.45}
+.folha .text-box{background:var(--card)}
+.folha .text-box textarea{min-height:128px;max-height:300px;overflow-y:hidden}
 .folha-par{display:flex;gap:8px;flex-wrap:wrap}
 .folha-par>*{flex:1 1 140px}
 .folha-titulo{display:block;font-size:15px;font-weight:800;margin-bottom:8px}
@@ -499,14 +501,29 @@ footer{margin-top:34px;text-align:center;color:var(--muted);font-size:12px}
 .sheet-today.waiting button.sheet-today-open{color:var(--warn)}
 .sheet-today.done{border-color:var(--ok)}
 .sheet-today-note{color:var(--muted);font-size:13px;line-height:1.4;margin:8px 0 0}
-.text-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.text-tools button{flex:1 1 auto;min-height:44px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;color:var(--text);font:inherit;font-size:13px;font-weight:700;padding:8px 10px;cursor:pointer;white-space:nowrap}
-.text-tools button[hidden]{display:none}
-.text-tools .tt-mic{border-color:var(--accent);color:var(--accent)}
-.text-tools .tt-mic.listening{background:var(--bad);border-color:var(--bad);color:#fff}
-.text-tools .tt-undo{border-color:var(--warn);color:var(--warn)}
-.text-status{font-size:12.5px;line-height:1.4;color:var(--accent);margin-top:6px}
-.text-status:empty{display:none}
+/* Caixas de texto com ícones redondos lá dentro. A linha dos ícones é da caixa, por baixo do texto: o texto nunca passa por trás deles.
+   Cada ícone tem o seu lugar guardado, mesmo escondido: nada salta quando aparece ou desaparece. */
+.text-box{background:#0A0E13;border:1px solid var(--border);border-radius:8px;cursor:text;transition:border-color .15s}
+.text-box:focus-within{border-color:var(--accent)}
+.text-box.text-box>textarea{display:block;width:100%;box-sizing:border-box;border:0;border-radius:8px;background:none;box-shadow:none;outline:none;resize:none;margin:0}
+.box-icons{display:flex;justify-content:flex-end;gap:8px;padding:4px 8px 8px}
+.box-slot{display:grid}
+.box-slot>*{grid-area:1/1}
+.box-icons .box-icon.box-icon{width:44px;min-width:0;min-height:0;height:44px;flex:0 0 44px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;background:var(--surface2);border:1px solid var(--border);color:var(--muted);cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.box-icon[hidden]{visibility:hidden}
+.box-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.box-icons .box-icon.box-icon:hover{border-color:var(--accent);color:var(--accent)}
+.box-icons .box-icon.box-icon:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.box-icons .box-icon.box-icon.box-mic.listening{background:var(--bad);border-color:var(--bad);color:#fff;animation:micpulse 1.2s infinite}
+.box-icons .box-icon.box-icon.box-mic.waiting{animation:none}
+@keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(248,81,73,.5)}50%{box-shadow:0 0 0 7px rgba(248,81,73,0)}}
+.box-icons .box-icon.box-icon.box-next{border-color:var(--ok);color:var(--ok)}
+.box-icons .box-icon.box-icon.box-undo{border-color:var(--warn);color:var(--warn)}
+.box-icons .box-icon.box-icon.box-send,.box-icons .box-icon.box-icon.box-send:hover{background:var(--accent);border-color:var(--accent);color:#000}
+.box-notes{min-height:18px;margin-top:5px;font-size:12.5px;line-height:18px}
+.text-status{color:var(--accent)}
+.text-status:not(:empty)+.box-note{display:none}
+.box-note{color:var(--warn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .diary-form{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:22px;box-shadow:var(--shadow)}
 .diary-form .dlabel{color:var(--muted);font-size:11px;font-weight:800;letter-spacing:2px;margin-bottom:8px;display:block}
 .diary-form .drow{margin-bottom:14px}
@@ -529,17 +546,16 @@ footer{margin-top:34px;text-align:center;color:var(--muted);font-size:12px}
 .sev-btn.active[data-level=info]{background:rgba(63,185,80,.15);border-color:var(--ok);color:var(--ok)}
 .sev-btn.active[data-level=aviso]{background:rgba(240,165,0,.15);border-color:var(--accent);color:var(--accent)}
 .sev-btn.active[data-level=urgente]{background:rgba(248,81,73,.15);border-color:var(--bad);color:var(--bad)}
-.diary-textwrap{position:relative}
-.diary-textwrap textarea{min-height:112px;max-height:280px;resize:none;overflow-y:hidden}
+#diaryText{min-height:64px;max-height:224px;overflow-y:hidden}
 .diary-save{width:100%;border:none;border-radius:8px;padding:14px;cursor:pointer;
   background:linear-gradient(90deg,var(--accent),var(--accent2));color:#000;font-size:15px;font-weight:800;letter-spacing:1px}
 .diary-save:hover{filter:brightness(1.08)}
 .diary-save:disabled{opacity:.5;cursor:default}
 .ai-helper{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:10px;box-shadow:var(--shadow-sm)}
-.ai-helper:not(.is-open){position:fixed;top:62px;right:max(14px,calc((100vw - 760px)/2));z-index:70;display:flex;align-items:center;justify-content:flex-end;padding:0;margin:0;border:none;background:none;box-shadow:none}
+.ai-helper:not(.is-open){position:fixed;top:28px;right:14px;z-index:70;display:flex;align-items:center;justify-content:flex-end;padding:0;margin:0;border:none;background:none;box-shadow:none}
 .ai-helper-toggle{display:inline-flex;align-items:center;gap:6px;background:rgba(240,165,0,.08);border:1px solid rgba(240,165,0,.35);border-radius:999px;color:var(--accent);font:800 11px/1 inherit;letter-spacing:.8px;padding:8px 12px;cursor:pointer}
 .ai-helper-toggle:hover{background:rgba(240,165,0,.16);border-color:var(--accent)}
-.ai-helper:not(.is-open) .ai-helper-toggle{width:38px;height:38px;justify-content:center;padding:0;border-radius:50%;background:linear-gradient(135deg,rgba(63,185,80,.2),rgba(197,204,212,.12));border-color:rgba(197,204,212,.5);color:#d5dbe2;font-size:17px;letter-spacing:0;box-shadow:0 4px 14px rgba(0,0,0,.26);transition:transform .15s,background .15s,border-color .15s,color .15s,box-shadow .15s}
+.ai-helper:not(.is-open) .ai-helper-toggle{width:44px;height:44px;justify-content:center;padding:0;border-radius:50%;background:linear-gradient(135deg,rgba(63,185,80,.2),rgba(197,204,212,.12));border-color:rgba(197,204,212,.5);color:#d5dbe2;font-size:17px;letter-spacing:0;box-shadow:0 4px 14px rgba(0,0,0,.26);transition:transform .15s,background .15s,border-color .15s,color .15s,box-shadow .15s}
 .ai-helper:not(.is-open) .ai-helper-toggle:hover{transform:translateY(-1px);background:linear-gradient(135deg,rgba(63,185,80,.32),rgba(197,204,212,.18));border-color:#79d99d;color:#eff4f7;box-shadow:0 6px 16px rgba(0,0,0,.32)}
 .ai-helper-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .ai-helper-toggle .ai-toggle-open-label{display:none}
@@ -550,7 +566,7 @@ footer{margin-top:34px;text-align:center;color:var(--muted);font-size:12px}
 .ai-helper:not(.is-open)>:not(.ai-helper-head){display:none}
 .ai-helper.is-open{position:fixed;inset:0;z-index:120;display:block;overflow-y:auto;margin:0;padding:clamp(16px,4vw,42px);border:none;border-radius:0;background:rgba(5,8,12,.68);box-shadow:none;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .ai-helper.is-open>.ai-helper-head,.ai-helper.is-open>div[id$="HelperContent"]{width:min(680px,100%);margin:0 auto;background:var(--surface);border:1px solid var(--border);box-shadow:0 18px 50px rgba(0,0,0,.5)}
-.ai-helper.is-open>.ai-helper-head{position:sticky;top:0;z-index:1;border-radius:14px 14px 0 0;padding:12px 14px;margin-top:clamp(6px,8vh,72px);margin-bottom:0}
+.ai-helper.is-open>.ai-helper-head{position:sticky;top:calc(-1*clamp(16px,4vw,42px));z-index:3;border-radius:14px 14px 0 0;padding:12px 14px;margin-top:clamp(6px,8vh,72px);margin-bottom:0}
 .ai-helper.is-open>div[id$="HelperContent"]{border-top:none;border-radius:0 0 14px 14px;padding:14px}
 .ai-helper.is-open>.ai-helper-actions{width:min(680px,100%);margin:10px auto 0;padding:0 4px;justify-content:flex-end}
 .ai-helper.is-open>.ai-helper-note{width:min(680px,100%);margin:8px auto 0;padding:0 4px}
@@ -563,7 +579,14 @@ footer{margin-top:34px;text-align:center;color:var(--muted);font-size:12px}
 body:has(.ai-helper.is-open){overflow:hidden}
 /* Com uma ficha aberta, o ✨ ficava por cima do ✕ no telemóvel e não a deixava fechar. */
 body:has(#overlay.open) .ai-helper:not(.is-open){display:none}
-@media(max-width:560px){.ai-helper:not(.is-open){top:58px;right:14px}.ai-helper.is-open{padding:12px}.ai-helper.is-open>.ai-helper-head{margin-top:8px;padding:10px;align-items:flex-start}.ai-helper.is-open>.ai-helper-actions{justify-content:flex-start;padding:0}.ai-helper.is-open>div[id$="HelperContent"]{padding:12px}.ai-helper.is-open .ai-helper-toggle{max-width:160px;white-space:normal;text-align:left;line-height:1.2}}
+/* O ✨ fica na faixa livre do cimo, ao lado do botão de sair, que se afasta para a esquerda. Num ecrã largo fica fora da coluna. */
+@media(max-width:899px){#logoutBtn{right:52px!important}}
+@media(min-width:900px){.ai-helper:not(.is-open){right:calc((100vw - 760px)/2 - 58px)}}
+/* No iPhone, com a app instalada, a barra do sistema tapa o cimo: o ✨ e o título descem. */
+@supports(-webkit-touch-callout:none){@media(display-mode:standalone){header{padding-top:86px}.ai-helper:not(.is-open){top:62px}}}
+body:has(#updateBar.show) .ai-helper:not(.is-open){top:56px}
+#outboxPanel{scroll-margin-top:76px}
+@media(max-width:560px){.ai-helper.is-open{padding:12px}.ai-helper.is-open>.ai-helper-head{top:-12px;margin-top:8px;padding:10px;align-items:flex-start}.ai-helper.is-open>.ai-helper-actions{justify-content:flex-start;padding:0}.ai-helper.is-open>div[id$="HelperContent"]{padding:12px}.ai-helper.is-open .ai-helper-toggle{max-width:160px;white-space:normal;text-align:left;line-height:1.2}}
 .ai-helper-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .ai-helper-title{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--muted)}
 .ai-helper-state{color:var(--muted);font-size:13px;line-height:1.4}
@@ -577,7 +600,13 @@ body:has(#overlay.open) .ai-helper:not(.is-open){display:none}
 .ai-helper-note{color:var(--muted);font-size:12px;line-height:1.4;margin-top:8px}
 .ai-helper-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 .ai-copy-wrap{position:relative}
-.ai-copy-wrap .ai-helper-input,.ai-copy-wrap .ai-helper-response{padding-right:54px}
+.ai-copy-wrap .ai-helper-response{padding-right:54px}
+/* A pergunta faz parte do cimo do painel, que não desliza com a resposta. */
+.ai-helper-head{flex-wrap:wrap}
+.ai-ask{flex:1 1 100%;min-width:0}
+.ai-helper:not(.is-open) .ai-ask{display:none}
+.ai-helper .ai-ask .ai-helper-input{min-height:48px;max-height:132px;overflow-y:hidden}
+.ai-stale .ai-copy-wrap{opacity:.45}
 .ai-learning-actions{display:none;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
 .ai-learning-actions.show{display:flex}
 .ai-learning-options{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 100%;justify-content:flex-start}
@@ -586,6 +615,7 @@ body:has(#overlay.open) .ai-helper:not(.is-open){display:none}
 .ai-learning-btn.applied{background:rgba(63,185,80,.16);border-color:rgba(63,185,80,.55);color:var(--ok)}
 .ai-learning-feedback{color:var(--muted);font-size:12px;line-height:1.35;min-height:16px;flex:1 1 220px;text-align:right}
 .ai-copy-mini{position:absolute;top:7px;right:7px;z-index:2;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.5px;padding:4px 7px;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.ai-copy-mini::after{content:'';position:absolute;inset:-11px -9px}
 .ai-copy-mini[data-copy-output]{display:none}
 .ai-copy-mini:hover{border-color:var(--accent);color:var(--accent)}
 .ai-copy-mini.copied{background:rgba(63,185,80,.16);color:var(--ok);border-color:rgba(63,185,80,.55)}
@@ -868,13 +898,10 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
       <section class="ai-helper" id="planAiHelper" aria-live="polite">
         <div class="ai-helper-head">
           <button type="button" class="ai-helper-toggle" aria-label="Abrir Assistente IA" aria-expanded="false" aria-controls="planAiHelperContent"><span class="ai-toggle-closed-label">✨</span><span class="ai-toggle-open-label">🤖 Assistente IA · Recolher</span></button>
+          <div class="ai-ask"><textarea class="ai-helper-input" id="planAiInput" rows="2" enterkeyhint="send" aria-label="Pergunta ao Assistente" placeholder="Pergunta ou observação sobre o plano da semana"></textarea></div>
         </div>
         <div id="planAiHelperContent">
         <div class="ai-helper-state" id="planAiState">Podes escrever ou ditar uma pergunta sobre o plano da semana.</div>
-        <div class="ai-copy-wrap">
-          <textarea class="ai-helper-input" id="planAiInput" rows="2" placeholder="Pergunta ou observação sobre o plano da semana"></textarea>
-          <button type="button" class="ai-copy-mini" data-copy-source="planAiInput" title="Copiar" aria-label="Copiar texto">⧉</button>
-        </div>
         <div class="ai-helper-label">RESPOSTA DA IA</div>
         <div class="ai-copy-wrap">
           <button type="button" class="ai-copy-mini" data-copy-output="plan" title="Copiar" aria-label="Copiar texto">⧉</button>
@@ -896,12 +923,6 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
             <button type="button" class="ai-learning-btn" id="planAiEditSuggestionBtn">Editar</button>
           </div>
         </div>
-        </div>
-        <div class="ai-helper-actions">
-          <button type="button" class="ai-copy" id="planAiMicBtn">🎙️ Ditar</button>
-          <button type="button" class="ai-copy" id="planAiGenerateBtn">Perguntar à IA</button>
-          <button type="button" class="ai-copy" id="planOcrSimulateBtn">Simular folha diária</button>
-          <button type="button" class="ai-copy" id="planAiClearBtn">Limpar</button>
         </div>
         <div class="ai-helper-note">Supervisão humana necessária: esta sugestão não altera o plano nem executa ações críticas.</div>
       </section>
@@ -1029,23 +1050,17 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
       </div>
       <div class="drow">
         <label class="dlabel">DESCRIÇÃO DA OCORRÊNCIA / ANOMALIA</label>
-        <div class="diary-textwrap">
-          <textarea id="diaryText" placeholder="Descreva a ocorrência, ou toque em «Ditar»…"></textarea>
-        </div>
-        <div id="diaryTextTools"></div>
+        <textarea id="diaryText" placeholder="Descreva a ocorrência, ou toque no microfone…"></textarea>
         <div class="ai-helper-text" id="diaryCategorySuggestion" data-state="NO_DESCRIPTION" aria-live="polite">Sem descrição: não há sugestão de categoria.</div>
         <div class="diary-links" id="diaryLinks" hidden></div>
       </div>
       <div class="ai-helper" id="aiHelper" aria-live="polite">
         <div class="ai-helper-head">
           <button type="button" class="ai-helper-toggle" aria-label="Abrir Assistente IA" aria-expanded="false" aria-controls="aiHelperContent"><span class="ai-toggle-closed-label">✨</span><span class="ai-toggle-open-label">🤖 Assistente IA · Recolher</span></button>
+          <div class="ai-ask"><textarea class="ai-helper-input" id="aiDiaryInput" rows="2" enterkeyhint="send" aria-label="Pergunta ao Assistente" placeholder="Pergunta ou observação sobre este registo"></textarea></div>
         </div>
         <div id="aiHelperContent">
         <div class="ai-helper-state" id="aiHelperState">Escreve primeiro a descrição do registo e depois faz uma pergunta à IA.</div>
-        <div class="ai-copy-wrap">
-          <textarea class="ai-helper-input" id="aiDiaryInput" rows="2" placeholder="Pergunta ou observação sobre este registo"></textarea>
-          <button type="button" class="ai-copy-mini" data-copy-source="aiDiaryInput" title="Copiar" aria-label="Copiar texto">⧉</button>
-        </div>
         <div class="ai-helper-label" id="aiGeneralResponseLabel" style="display:none">RESPOSTA DA IA</div>
         <div class="ai-copy-wrap">
           <button type="button" class="ai-copy-mini" data-copy-output="diary" title="Copiar" aria-label="Copiar texto">⧉</button>
@@ -1091,15 +1106,10 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
         </div>
         <div class="ai-helper-actions">
           <button type="button" class="ai-copy" id="aiUseFichaBtn" style="display:none">Usar ficha sugerida</button>
-          <button type="button" class="ai-copy" id="aiDictateBtn">🎙️ Ditar</button>
-          <button type="button" class="ai-copy" id="aiGenerateBtn">Perguntar à IA</button>
-        <button type="button" class="ai-copy" id="diaryOcrSimulateBtn">Folha 44: fotografar ou preencher</button>
-        <button type="button" class="ai-copy" id="diarySheetImportBtn">Importar folhas</button>
+          <button type="button" class="ai-copy" id="diarySheetImportBtn">Importar folhas</button>
           <button type="button" class="ai-copy" id="aiCopyBtn" style="display:none">Copiar sugestão</button>
-          <button type="button" class="ai-copy" id="aiClearBtn">Limpar</button>
         </div>
         <div class="ai-helper-note">Supervisão humana necessária: esta sugestão não altera registos nem executa ações críticas.</div>
-        <div class="ai-helper-note" id="aiMicStatus"></div>
       </div>
       <div class="drow">
         <label class="dlabel">FOTOGRAFIAS (OPCIONAL)</label>
@@ -1317,8 +1327,7 @@ function clearAuthenticatedSessionState(){
   diaryFichaSyncBusy=false;diaryFichaSyncPending=false;
   clearTimeout(diaryMirrorRetryTimer);diaryMirrorRetryTimer=null;diaryMirrorRetryAttempted=false;diaryMirrorSyncIssue=false;
   stopDictation(true);
-  if(aiActiveDictation?.rec){try{aiActiveDictation.rec.stop();}catch(e){}}
-  aiActiveDictation=null;aiSuggestionText='';
+  aiSuggestionText='';
   securityViolationCount=0;isAiSecurityBlocked=false;
   currentSeverity='info';document.querySelectorAll('.sev-btn').forEach(button=>button.classList.toggle('active',button.dataset.level==='info'));
   diaryQ='';diaryFrom='';diaryTo='';diaryVisibleCount=DIARY_PAGE_SIZE;
@@ -1634,6 +1643,26 @@ const EDIT_DAYS=31,EDIT_LIMIT='1 mês';
 function canEditRecord(entry){const age=Date.now()-new Date(entry?.timestamp??entry?.created??NaN).getTime();return Number.isFinite(age)&&age>-864e5&&age<EDIT_DAYS*864e5;}
 const editLockedText=`Este registo já passou o prazo de ${EDIT_LIMIT} e não pode ser alterado.`;
 const isSheetRecord=entry=>!!entry?.structuredData&&String(entry.fichaId||'')==='44';
+/* As folhas 44 guardam uma frase fixa, porque o Firebase exige um texto. No registo fica como está; no que se vê, pesquisa ou
+   copia nunca aparece. O que uma pessoa lá escreveu por cima, antes ou depois aparece sempre. */
+const SHEET_TEXT='Preenchimento assistido da Rotina Diária',NO_REPORT='Sem relatório';
+const SHEET_LINE=new RegExp(`^\\s*${SHEET_TEXT}\\s*(?:[.:;,–—-]+\\s*|$)`,'i'),SHEET_FIXED=new RegExp(`^(Anomalia marcada como corrigida): ${SHEET_TEXT}[\\s.:;,–—-]*`,'i');
+function dropSheetText(entry,value){
+  const text=String(value||'');
+  if(entry?.resolvesAnomalyId)return text.replace(SHEET_FIXED,(match,head)=>match.length<text.length?head+': ':head);
+  if(!entry?.structuredData||!text.toLowerCase().includes(SHEET_TEXT.toLowerCase()))return text;
+  return text.split('\n').flatMap(line=>{const rest=line.replace(SHEET_LINE,'');return rest||rest===line?[rest]:[];}).join('\n').trim();
+}
+const shownText=entry=>dropSheetText(entry,entry?.text),shownNote=entry=>dropSheetText(entry,entry?.note);
+// O mesmo registo sem a frase, para ler e procurar. Para gravar usa-se sempre o original. «sheetText» diz que a frase lá estava.
+function shownRecord(entry){
+  const changes={};
+  ['text','note'].forEach(key=>{if(entry[key]){const text=dropSheetText(entry,entry[key]);if(text!==entry[key])changes[key]=text;}});
+  return Object.keys(changes).length?{...entry,...changes,sheetText:!!entry.structuredData}:entry;
+}
+const sheetReport=entry=>(entry?.structuredData?.reportItems||[]).map(item=>String(item||'').trim()).filter(Boolean);
+// O que se mostra de um registo: o seu texto e, numa folha 44, também o relatório por linhas.
+const shownBody=entry=>{const own=shownNote(entry)||shownText(entry);return entry?.structuredData?[own,...sheetReport(entry)].filter(Boolean).join('\n')||NO_REPORT:own;};
 let LOGS={}; // { fichaId: [ {id,date,week,status,tech,note,created}, ... ] }
 let fichasListenerStarted=false;
 let technicalMemoryCache=[];
@@ -1684,10 +1713,10 @@ function mergedLogsFor(f){
     // Cópia de um registo que já foi apagado ou mudou de ficha: deixa logo de aparecer, sem esperar que o servidor a retire.
     if(current&&isDiaryMirrorEntry(entry)&&String(current.get(String(entry.diaryId))?.fichaId||'')!==String(f))return;
     const key=entry.id||`${entry.date}-${entry.created||''}-${entry.note||''}`;
-    merged.set(String(key),entry);
+    merged.set(String(key),shownRecord(entry));
   });
   diaryCache.filter(entry=>String(entry.fichaId||'')===String(f)).forEach(entry=>{
-    const mirror=buildDiaryMirrorEntry(entry);
+    const mirror=shownRecord(buildDiaryMirrorEntry(entry));
     merged.set(mirror.id,mirror);
   });
   return [...merged.values()].sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created);
@@ -1944,7 +1973,11 @@ async function retryOutboxItem(item){
   try{await patchOutboxItem(item.id,{state:'waiting',reason:'',conflict:false});}catch(error){console.error(error);}
   announceSave(await sendOutboxItem(item),'Registo enviado');
 }
-const outboxItemText=item=>isSheetItem(item)&&window.PmpAssisted?.describeSheet(item.entry.structuredData,item.entry.date)||item.entry.text||item.entry.note||item.entry.ruleText||'';
+function outboxItemText(item){
+  const entry=item.entry;if(!isSheetItem(item))return shownBody(entry)||entry.ruleText||'';
+  const values=window.PmpAssisted?.describeSheet(entry.structuredData,entry.date);
+  return values?[shownText(entry),values,...(sheetReport(entry).length?[]:[NO_REPORT])].filter(Boolean).join('\n'):shownBody(entry);
+}
 const compareOutboxSheet=item=>openAssistedRoutineForm('44',null,{preset:{id:item.id,date:item.entry.date,timestamp:item.entry.timestamp,structuredData:item.entry.structuredData}});
 async function copyOutboxItem(item){
   const text=outboxItemText(item);
@@ -2088,11 +2121,20 @@ function fillDiaryForm(draft,photos=[]){
 async function restoreDiaryDraft(session=activeAuthSession,{announce=false}={}){
   if(!isActiveAuthSession(session))return;
   let stored=[];touchDiaryDraft();
+  const started=Date.now(),before=JSON.stringify([readDiaryForm(),pendingPhotos]);
   try{await flushDrafts();stored=await readLocalItems(DRAFTS,session.uid);}catch(error){console.error(error);return;}
   if(!isActiveAuthSession(session)||dictation||draftFailures.size||diarySaving||(!announce&&Date.now()-draftTouchedAt<1500))return;
   const draft=stored.find(item=>item.name===DIARY_DRAFT),photos=stored.find(item=>item.name===DIARY_DRAFT_PHOTOS)?.value.photos||[];
   if(JSON.stringify([draft?.value||null,photos])===JSON.stringify([readDiaryForm(),pendingPhotos]))return;
-  fillDiaryForm(draft?.value||null,photos);
+  // Escreveu-se enquanto o rascunho era lido, ao abrir a app: nada se apaga. O rascunho antigo fica antes do que se escreveu.
+  const typed=JSON.stringify([readDiaryForm(),pendingPhotos])!==before;
+  if(typed&&!announce)return;
+  if(typed){
+    const now=readDiaryForm()||{},old=draft&&draft.savedAt<=started?draft.value:null,oldPhotos=photos.filter(src=>!pendingPhotos.includes(src));
+    if(!old&&!oldPhotos.length)return;
+    fillDiaryForm({date:$('diaryDate').value,severity:currentSeverity,...old,...now,fichaId:now.fichaId||old?.fichaId||'',text:[old?.text,now.text].filter(text=>text?.trim()).join('\n')},[...oldPhotos,...pendingPhotos]);
+    draftSeen.delete(DIARY_DRAFT);draftSeen.delete(DIARY_DRAFT_PHOTOS);touchDiaryPhotos();
+  }else fillDiaryForm(draft?.value||null,photos);
   draftRestoredAt=draft?draft.savedAt:0;
   if(draft&&announce)showToast('Tens um rascunho por guardar nos Registos Diários.','wait');
   renderDraftNotes();
@@ -2364,7 +2406,7 @@ const isLinkSheet=record=>!!(record?.structuredData?.reportItems||[]).some(Boole
 function getRecordLinks(record){
   const sheet=isLinkSheet(record),manual=String(record?.fichaId||'');
   if(manual&&!(sheet&&manual==='44'))return [];
-  const own=manual?[]:readLinkSubjects(record?.text||record?.note||'').map(subject=>({...subject,sheet:false}));
+  const own=manual?[]:readLinkSubjects(shownText(record)||shownNote(record)).map(subject=>({...subject,sheet:false}));
   return [...own,...(sheet?record.structuredData.reportItems.filter(Boolean).flatMap(item=>readLinkSubjects(item,{lines:true})).map(subject=>({...subject,sheet:true})):[])];
 }
 // O estado é o que o registo já tem. «Importante» só é anomalia no assunto que fala de uma avaria.
@@ -2650,11 +2692,11 @@ function renderLogEntries(list){
   }
   entries.forEach(e=>{
     const pending=pendingAnomalies.find(a=>String(a.id||'')===String(e.id||''));const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');el.dataset.entry=String(e.id||'');
-    const badge=logStatusBadge(e,resolvedAnomalies);
-    el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span>${pending?'<button class="resolve-anomaly" type="button">Corrigir</button>':isDiaryMirrorEntry(e)?'<span class="lw">Registo Diário</span>':''}</div>${e.tech||e.__inferred?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}<div class="le-actions"></div>`;
+    const badge=logStatusBadge(e,resolvedAnomalies),body=shownBody(e);
+    el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span>${pending?'<button class="resolve-anomaly" type="button">Corrigir</button>':isDiaryMirrorEntry(e)?'<span class="lw">Registo Diário</span>':''}</div>${e.tech||e.__inferred?'<div class="lt"></div>':''}${body?'<div class="ln"></div>':''}<div class="le-actions"></div>`;
     el.querySelector('.ld').textContent=e.date?fmtDate(e.date):'Sem data';el.querySelector('.lw').textContent=e.date?weekLabel(e):'';el.querySelector('.status').textContent=badge.label;
     if(e.tech||e.__inferred)el.querySelector('.lt').textContent=e.__inferred?e.origin:'Técnico: '+e.tech;
-    if(e.note)el.querySelector('.ln').textContent=e.note;
+    if(body)el.querySelector('.ln').textContent=body;
     const resolveBtn=el.querySelector('.resolve-anomaly');
     if(resolveBtn)resolveBtn.onclick=()=>markAnomalyAsResolved(modalFicha,pending);
     addLogActions(el.querySelector('.le-actions'),e,ficha);
@@ -2668,7 +2710,7 @@ function addLogActions(host,entry,ficha){
   const owner=record||entry,sheet=isSheetRecord(record),editable=canEditRecord(owner);
   if(editable)add('✏️ Editar','de-edit',()=>sheet?openAssistedRoutineForm('44',record):record?startEditDiary(record.id,ficha):startEditLog(ficha,entry.id));
   // A ligação à ficha pode trocar-se sempre. Uma correção fica com a sua anomalia e a folha 44 na sua ficha.
-  if((sheet?ficha!=='44':!editable)&&!entry.resolvesAnomalyId)add('📋 Trocar ficha','de-edit',()=>openFichaPicker({title:'Trocar a ficha deste registo',label:'Trocar a ficha deste registo',quote:entry.note||'Sem observações.',current:ficha,save:'Passar para esta ficha',none:record?'Retirar desta ficha':'',onPick:chosen=>changeRecordFicha(record,entry,ficha,chosen)}));
+  if((sheet?ficha!=='44':!editable)&&!entry.resolvesAnomalyId)add('📋 Trocar ficha','de-edit',()=>openFichaPicker({title:'Trocar a ficha deste registo',label:'Trocar a ficha deste registo',quote:shownBody(entry)||'Sem observações.',current:ficha,save:'Passar para esta ficha',none:record?'Retirar desta ficha':'',onPick:chosen=>changeRecordFicha(record,entry,ficha,chosen)}));
   add('🗑 Eliminar','del',()=>record?deleteFromFicha(record,ficha,entry):deleteLogEntry(ficha,entry));
   if(!editable)host.appendChild(linkNode('span','de-locked',`🔒 Bloqueado (mais de ${EDIT_LIMIT})`));
 }
@@ -2773,11 +2815,11 @@ function buildReportBody(){
     });
     sortedLogs.forEach(e=>{
       const pending=pendingInFicha.find(item=>String(item.id||'')===String(e.id||''));const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');
-      const badge=logStatusBadge(e,resolvedInFicha);
-      el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span></div>${e.tech||e.__inferred?'<div class="lt"></div>':''}${e.note?'<div class="ln"></div>':''}`;
+      const badge=logStatusBadge(e,resolvedInFicha),body=shownBody(e);
+      el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span></div>${e.tech||e.__inferred?'<div class="lt"></div>':''}${body?'<div class="ln"></div>':''}`;
       el.querySelector('.ld').textContent=fmtDate(e.date);el.querySelector('.lw').textContent=weekLabel(e);el.querySelector('.status').textContent=badge.label;
       if(e.tech||e.__inferred)el.querySelector('.lt').textContent=e.__inferred?e.origin:'Técnico: '+e.tech;
-      if(e.note)el.querySelector('.ln').textContent=e.note;
+      if(body)el.querySelector('.ln').textContent=body;
       if(pending){el.setAttribute('role','button');el.tabIndex=0;const resolve=()=>markAnomalyAsResolved(f,pending);el.onclick=resolve;el.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();resolve();}};}
       rl.appendChild(el);
     });
@@ -2855,54 +2897,39 @@ let diaryCache=[];
 function diaryDateOf(e){return e.date||(e.timestamp?e.timestamp.slice(0,10):'');}
 let aiSuggestionText='';
 const AI_NEXT_ACTION='Validar a ocorrência, consultar histórico do equipamento e confirmar a ação necessária.';
-let aiActiveDictation=null;
-
-function appendDictatedText(target,text){
-  const clean=normalizeSpaces(text||'').trim();
-  if(!target||!clean)return;
-  const base=target.value.trim();
-  target.value=base?base+' '+clean:clean;
-  target.dispatchEvent(new Event('input',{bubbles:true}));
+// Por painel do Assistente: a caixa da pergunta e a pergunta a que a resposta no ecrã diz respeito (null: ainda não há resposta).
+const aiAskBox={plan:null,diary:null},aiAsked={plan:null,diary:null};
+const aiPanelOf=kind=>$(kind==='plan'?'planAiHelper':'aiHelper'),aiInputOf=kind=>$(kind==='plan'?'planAiInput':'aiDiaryInput'),aiContentOf=kind=>$(kind==='plan'?'planAiHelperContent':'aiHelperContent');
+function setAiAsked(kind,question){aiAsked[kind]=question;refreshAiStale(kind);}
+// Mudou-se a pergunta: a resposta fica esbatida e diz de que pergunta é, até se enviar a nova.
+function refreshAiStale(kind){
+  const asked=aiAsked[kind],stale=asked!==null&&aiInputOf(kind).value.trim()!==asked;
+  aiContentOf(kind).classList.toggle('ai-stale',stale);
+  aiAskBox[kind]?.note(stale?`Resposta à pergunta anterior: ${asked?normalizeSpaces(asked):'a descrição do registo'}`:'');
 }
-
-function startAiDictation({button,target,status,onText,onEnd}){
-  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SpeechRecognition){
-    if(status)status.textContent='Microfone não disponível neste navegador.';
-    return;
-  }
-  if(aiActiveDictation){
-    const active=aiActiveDictation;
-    active.rec.stop();
-    aiActiveDictation=null;
-    if(active.button)active.button.textContent='🎙️ Ditar';
-    if(active.status)active.status.textContent='';
-    return;
-  }
-  stopDictation();
-  const rec=new SpeechRecognition();
-  aiActiveDictation={rec,button,status};
-  rec.lang='pt-PT';
-  rec.continuous=false;
-  rec.interimResults=false;
-  if(button)button.textContent='A ouvir...';
-  if(status)status.textContent='A ouvir... revê o texto antes de enviar ou guardar.';
-  rec.onresult=event=>{
-    const text=Array.from(event.results).map(result=>result[0].transcript).join(' ');
-    appendDictatedText(target,text);
-    if(onText)onText(text);
+function askAi(kind){
+  const input=aiInputOf(kind);
+  aiAskBox[kind].stop();aiAskBox[kind].forget();
+  kind==='plan'?generatePlanAiSuggestion():generateDiaryAiSuggestion();
+  setAiAsked(kind,input.value.trim());
+  aiPanelOf(kind).scrollTop=0;
+  // No telemóvel, o teclado sai da frente da resposta. No computador, o cursor fica na caixa.
+  if(matchMedia('(pointer:coarse)').matches)input.blur();else input.focus({preventScroll:true});
+}
+/* Apagar a pergunta apaga também a resposta. Guarda-se a resposta tal como está, com os seus botões, para «Anular» a repor. */
+function eraseAi(kind){
+  const plan=kind==='plan',panel=aiPanelOf(kind),content=aiContentOf(kind),copy=content.cloneNode(true),extras=plan?[]:[$('aiUseFichaBtn'),$('aiCopyBtn')];
+  const kept={className:panel.className,ficha:panel.dataset.suggestedFichaId,talk:aiConversation[kind],asked:aiAsked[kind],suggestion:aiSuggestionText,extras:extras.map(button=>button.style.display)};
+  content.replaceWith(copy);
+  plan?resetPlanAssistant({clearInput:true}):resetDiaryAssistant({clearInput:true,forceInitialState:true});
+  aiInputOf(kind).focus({preventScroll:true});
+  return ()=>{
+    aiContentOf(kind).replaceWith(content);
+    ['ready','has-response'].forEach(name=>panel.classList.toggle(name,kept.className.split(' ').includes(name)));
+    if(kept.ficha===undefined)delete panel.dataset.suggestedFichaId;else panel.dataset.suggestedFichaId=kept.ficha;
+    aiConversation[kind]=kept.talk;aiAsked[kind]=kept.asked;if(!plan)aiSuggestionText=kept.suggestion;
+    extras.forEach((button,index)=>{button.style.display=kept.extras[index];});
   };
-  rec.onerror=()=>{if(status)status.textContent='Microfone não disponível neste navegador.';};
-  rec.onend=()=>{
-    if(aiActiveDictation&&aiActiveDictation.rec===rec)aiActiveDictation=null;
-    if(button)button.textContent='🎙️ Ditar';
-    if(onEnd)onEnd();
-  };
-  try{rec.start();}catch(e){
-    aiActiveDictation=null;
-    if(button)button.textContent='🎙️ Ditar';
-    if(status)status.textContent='Microfone não disponível neste navegador.';
-  }
 }
 
 function buildAiSummary(text){
@@ -2959,7 +2986,7 @@ function getFichaHistorySnapshot(fichaId,profile=null){
 }
 
 function getHistoryEntrySummary(entry){
-  return buildAiSummary(entry.note||entry.text||entry.status||'Registo sem resumo disponível.');
+  return buildAiSummary(shownBody(entry)||entry.status||'Registo sem resumo disponível.');
 }
 
 function getAiMissingInfo(fichaIdOverride='',historyFound=false){
@@ -2977,7 +3004,7 @@ function getDiaryAssistantStateText(){
   const text=$('diaryText')&&$('diaryText').value?$('diaryText').value.trim():'';
   return text.length<12
     ? 'Escreve primeiro uma descrição com pelo menos 12 caracteres para contextualizar o Assistente IA.'
-    : 'Escreve ou dita uma pergunta e usa "Perguntar à IA".';
+    : 'Escreve ou dita uma pergunta e toca na seta. Com a caixa vazia, Enter dá uma sugestão sobre a descrição do registo.';
 }
 
 function setDiaryAssistantMode(mode){
@@ -3043,7 +3070,7 @@ function applyAiReformulation(kind,question,btn){
   const state=$(kind==='plan'?'planAiState':'aiHelperState');
   const options=$(kind==='plan'?'planAiLearningOptions':'diaryAiLearningOptions');
   if(!input)return;
-  input.value=question;
+  input.value=question;input.dispatchEvent(new Event('input',{bubbles:true}));
   input.focus();
   const end=input.value.length;
   if(input.setSelectionRange)input.setSelectionRange(end,end);
@@ -3507,7 +3534,8 @@ function resetDiaryAssistant({clearInput=false,forceInitialState=false}={}){
   $('aiRecentHistory').innerHTML='';
   $('aiRecurrence').textContent='';
   updateDiarySuggestionVisibility();
-  if(clearInput&&$('aiDiaryInput'))$('aiDiaryInput').value='';
+  if(clearInput&&$('aiDiaryInput')){$('aiDiaryInput').value='';aiAskBox.diary?.forget();}
+  setAiAsked('diary',null);
   if(clearInput)clearAiConversation('diary');
   if(copyBtn)copyBtn.style.display='none';
   if(useFichaBtn)useFichaBtn.style.display='none';
@@ -3529,7 +3557,8 @@ function resetPlanAssistant({clearInput=false}={}){
   $('planAiSuggestion').style.display='none';
   ['planAiProbableFicha','planAiFichaReason','planAiSummary','planAiNextAction','planAiRecurrence'].forEach(id=>$(id).textContent='');
   ['planAiMissing','planAiRecentHistory'].forEach(id=>$(id).innerHTML='');
-  if(clearInput&&$('planAiInput'))$('planAiInput').value='';
+  if(clearInput&&$('planAiInput')){$('planAiInput').value='';aiAskBox.plan?.forget();}
+  setAiAsked('plan',null);
   if(clearInput)clearAiConversation('plan');
   setAiOutputCopyVisible('plan',false);
   setAiLearningActionsVisible('plan',false);
@@ -3666,7 +3695,7 @@ function getPendingAnomalies(scope=''){
   const all=[];
   // Uma avaria já corrigida continua corrigida se a ligação do assunto mudar depois para outra ficha.
   const moved=anomaly=>anomaly.__inferred&&Object.entries(LOGS).some(([ficha,list])=>!getLinkIndex().fichas.get(ficha)?.some(entry=>entry.id===anomaly.id)&&(list||[]).some(entry=>isExplicitAnomalyResolution(anomaly,entry)));
-  Object.entries(CATALOG).forEach(([fichaId,name])=>{if(scope&&String(fichaId)!==String(scope))return;const entries=getFichaScopedEntries(fichaId).map(record=>({...record,_date:new Date(record.date||record.created||record.timestamp||0)})).sort((a,b)=>a._date-b._date);entries.forEach((anomaly,index)=>{if(!isAnomalyLikeEntry(anomaly))return;const explicit=entries.some(entry=>isExplicitAnomalyResolution(anomaly,entry))||moved(anomaly);const possible=!explicit&&entries.slice(index+1).some(entry=>!entry.__inferred&&!entry.resolvesAnomalyId&&/conclu|corrigid|resolvid|tarefa conclu|intervencao conclu/.test(norm(entry.status||entry.type||''))&&isRelatedCorrection(anomaly,entry));all.push({id:anomaly.id,fichaId,name,date:anomaly.date||anomaly.created||'',description:anomaly.note||anomaly.text||'Anomalia sem descrição.',state:explicit?'resolved':'pending',possible,...(anomaly.__inferred?{linked:true}:{})});});});
+  Object.entries(CATALOG).forEach(([fichaId,name])=>{if(scope&&String(fichaId)!==String(scope))return;const entries=getFichaScopedEntries(fichaId).map(record=>({...record,_date:new Date(record.date||record.created||record.timestamp||0)})).sort((a,b)=>a._date-b._date);entries.forEach((anomaly,index)=>{if(!isAnomalyLikeEntry(anomaly))return;const explicit=entries.some(entry=>isExplicitAnomalyResolution(anomaly,entry))||moved(anomaly);const possible=!explicit&&entries.slice(index+1).some(entry=>!entry.__inferred&&!entry.resolvesAnomalyId&&/conclu|corrigid|resolvid|tarefa conclu|intervencao conclu/.test(norm(entry.status||entry.type||''))&&isRelatedCorrection(anomaly,entry));all.push({id:anomaly.id,fichaId,name,date:anomaly.date||anomaly.created||'',description:shownBody(anomaly)||'Anomalia sem descrição.',state:explicit?'resolved':'pending',possible,...(anomaly.__inferred?{linked:true}:{})});});});
   return {pending:all.filter(x=>x.state==='pending'),possible:all.filter(x=>x.possible),resolved:all.filter(x=>x.state==='resolved')};
 }
 
@@ -3851,7 +3880,7 @@ function getAiLexicon(){
 function getAiObservedWords(){return aiMemo('observed',()=>{
   const words=new Map(),add=text=>String(text||'').split(/[^\p{L}\p{M}\p{N}]+/u).forEach(show=>{const key=aiKey(show);if(key.length>=3&&!/^\d+$/.test(key)&&!words.has(key))words.set(key,{show:show.toLowerCase(),role:'assunto'});});
   Object.values(CATALOG).forEach(add);AI_TECHNICAL_ALIAS_GROUPS.forEach(group=>group.aliases.forEach(add));
-  (diaryCache||[]).forEach(record=>add(record.text));Object.values(LOGS||{}).forEach(entries=>(entries||[]).forEach(entry=>{if(!isDiaryMirrorEntry(entry))add(`${entry.note||''} ${entry.tech||''}`);}));
+  (diaryCache||[]).forEach(record=>add(shownText(record)));Object.values(LOGS||{}).forEach(entries=>(entries||[]).forEach(entry=>{if(!isDiaryMirrorEntry(entry))add(`${entry.note||''} ${entry.tech||''}`);}));
   return words;
 });}
 const aiWordInfo=key=>getAiLexicon().get(key)||getAiObservedWords().get(key)||(key.length>=5&&getAiLexicon().stems.get(aiStem(key)))||null;
@@ -4793,13 +4822,14 @@ function readAiRecordNature(clauses,urgentStatus){
   return mention||urgent?'trabalho':'';
 }
 // O relatório da folha 44 também se pesquisa: cada assunto é uma frase do registo.
-const aiSheetReport=record=>(record.structuredData?.reportItems||[]).filter(Boolean).map(item=>'\n'+item).join('');
-const aiRowOwnText=row=>row.source==='Registos Diários'?(row.record.text||'')+aiSheetReport(row.record):isDiaryMirrorEntry(row.record)&&row.record.structuredData?(row.record.note||'')+aiSheetReport(row.record):[row.record.note,/^(Registo Diário|Correção de anomalia)$/.test(row.record.tech||'')?'':row.record.tech].filter(Boolean).join(' · ');
+const aiWithReport=(text,record)=>[text,...sheetReport(record)].filter(Boolean).join('\n');
+const aiRowOwnText=row=>row.source==='Registos Diários'?aiWithReport(shownText(row.record),row.record):isDiaryMirrorEntry(row.record)&&row.record.structuredData?aiWithReport(shownNote(row.record),row.record):[row.record.note,/^(Registo Diário|Correção de anomalia)$/.test(row.record.tech||'')?'':row.record.tech].filter(Boolean).join(' · ');
 function getAiRowNature(row){
   // Numa ficha, «Anomalia» foi escolhido por uma pessoa. No Diário, «Importante» também se usa para trabalhos feitos: decide o texto.
   if(/anomalia/.test(norm(row.status||''))&&!isDiaryMirrorEntry(row.record))return 'avaria';
-  const text=row.own??aiRowOwnText(row),urgent=/urgente|anomalia/.test(norm(row.status||'')),natures=aiMemo('natures',()=>new Map()),key=`${urgent}|${text}`;
-  if(!natures.has(key))natures.set(key,readAiRecordNature(row.clauses||readAiRowWords(text).clauses,urgent));
+  // A frase das folhas 44 diz que houve um trabalho feito: conta para isso, sem nunca se mostrar.
+  const own=row.own??aiRowOwnText(row),text=row.record?.sheetText?SHEET_TEXT+'\n'+own:own,urgent=/urgente|anomalia/.test(norm(row.status||'')),natures=aiMemo('natures',()=>new Map()),key=`${urgent}|${text}`;
+  if(!natures.has(key))natures.set(key,readAiRecordNature(text===own&&row.clauses||readAiRowWords(text).clauses,urgent));
   // Se uma pessoa já confirmou a correção, a dúvida acabou: era uma avaria.
   return natures.get(key)==='possivel'&&row.anomalyId&&getAiAnomalyStates().get(row.anomalyId)?.state==='resolved'?'avaria':natures.get(key);
 }
@@ -4808,7 +4838,7 @@ function getAiQuestionRows(){return aiMemo('rows',()=>getAiSearchableRecords().f
   const date=typeof row.date==='number'?toISODate(new Date(row.date)):String(row.date||'').slice(0,10);
   // Um registo sem ficha escolhida conta na ficha de cada assunto, como no histórico da ficha. É sempre um só registo.
   const linked=row.source==='Registos Diários'?getLinkIndex().records.get(String(record.id)):null;
-  return {...row,fichaId:row.fichaId||(linked?.whole?[...linked.fichas.keys()][0]:'')||'',links:linked?.fichas||null,day:date,own,...readAiRowWords(own),anomalyId:row.source==='Registos Diários'?getDiaryMirrorId(record.id):String(record.id||'')};
+  return {...row,fichaId:row.fichaId||(linked?.whole?[...linked.fichas.keys()][0]:'')||'',links:linked?.fichas||null,day:date,own,...readAiRowWords(record.sheetText?[CATALOG['44'],own].filter(Boolean).join('\n'):own),anomalyId:row.source==='Registos Diários'?getDiaryMirrorId(record.id):String(record.id||'')};
 }));}
 // O mesmo registo visto por uma ficha: só com o assunto que lhe diz respeito. null se não for desta ficha.
 function aiRowOf(row,fichaId){
@@ -4816,9 +4846,11 @@ function aiRowOf(row,fichaId){
   const entry=row.links?.get(fichaId);if(!entry)return null;
   if(row.fichaId===fichaId)return row;
   const views=aiMemo('linkedRows',()=>new Map()),key=`${fichaId}|${row.record.id}`;
-  if(!views.has(key))views.set(key,{...row,fichaId,links:null,own:entry.note,record:{...row.record,text:entry.note,structuredData:null},...readAiRowWords(entry.note),steps:undefined,items:undefined});
+  if(!views.has(key))views.set(key,{...row,fichaId,links:null,own:entry.note,record:{...row.record,text:entry.note,structuredData:null,sheetText:false},...readAiRowWords(entry.note),steps:undefined,items:undefined});
   return views.get(key);
 }
+// Uma folha sem relatório não tem texto para pesquisar, mas mostra-se.
+const aiRowShown=row=>row.own||(row.record.structuredData?NO_REPORT:'');
 const aiRowFichas=row=>row.fichaId?`Ficha ${row.fichaId} — `:row.links?.size?`${row.links.size>1?'Fichas':'Ficha'} ${[...row.links.keys()].join(' e ')} — `:'';
 const aiRowHasStem=(row,stem)=>row.stems.has(stem)||row.unknown.some(token=>aiSound(aiStem(token))===aiSound(stem)||token.length>=7&&stem.length>=6&&aiTypoCost(aiStem(token),stem)<=.9);
 function aiRowHasTerm(row,term,query){
@@ -4874,11 +4906,11 @@ function getAiAnomalyStates(){return aiMemo('states',()=>{
 // Só está corrigida a avaria que tem a sua própria correção confirmada. Tudo o resto fica «sem correção confirmada».
 const aiFaultState=(row,isFault=true)=>row.fichaId&&getAiAnomalyStates().get(`${row.anomalyId}|${row.fichaId}`)||getAiAnomalyStates().get(row.anomalyId)||{state:isFault?'pending':''};
 function formatAiRow(row,query={}){
-  if(query.issue&&getAiRowNature(row)==='possivel')return `${row.day||'Sem data'} — ${aiRowFichas(row)}${buildAiSummary(row.own)} — ${AI_DOUBT[0]} (${row.source})`;
+  if(query.issue&&getAiRowNature(row)==='possivel')return `${row.day||'Sem data'} — ${aiRowFichas(row)}${buildAiSummary(aiRowShown(row))} — ${AI_DOUBT[0]} (${row.source})`;
   const state=query.issue&&query.status!=='pending'?aiFaultState(row):null;
-  if(query.status==='resolved')return `${state?.date||'Sem data'} — corrigida — ${aiRowFichas(row)}${buildAiSummary(row.own)} (avaria de ${row.day||'data desconhecida'}, ${row.source})`;
+  if(query.status==='resolved')return `${state?.date||'Sem data'} — corrigida — ${aiRowFichas(row)}${buildAiSummary(aiRowShown(row))} (avaria de ${row.day||'data desconhecida'}, ${row.source})`;
   const status=state?.state==='pending'?' — sem correção confirmada':state?.state==='resolved'?` — corrigida${state.date?' em '+state.date:''}`:'';
-  return `${row.day||'Sem data'} — ${aiRowFichas(row)}${buildAiSummary(row.own)}${status} (${row.source})`;
+  return `${row.day||'Sem data'} — ${aiRowFichas(row)}${buildAiSummary(aiRowShown(row))}${status} (${row.source})`;
 }
 const AI_CONFIRM='Confirmação humana necessária.';
 const aiPlural=(count,one,many)=>`${count} ${count===1?one:many}`;
@@ -5049,7 +5081,7 @@ function answerAiRecords(query){
 const formatAiFaultCount=(pending,total,doubts=0)=>pending?`${pending} sem correção confirmada.`:doubts?`${total===1?'Tem':'Todas têm'} correção confirmada.`:`Nenhuma por corrigir: ${total===1?'tem':'todas têm'} correção confirmada.`;
 // Avarias sem correção confirmada. Serve as respostas «avarias pendentes», «estado» e «próxima ação»: o número é sempre o mesmo.
 function getAiPendingFaults(query){
-  const item=row=>{const state=aiFaultState(row);const ficha=row.fichaId||state.fichaId||'';return {id:row.anomalyId,fichaId:ficha,name:CATALOG[ficha]||'',date:row.day,description:row.own||'Anomalia sem descrição.',state:'pending',possible:!!state.possible,canResolve:!!state.marked};};
+  const item=row=>{const state=aiFaultState(row);const ficha=row.fichaId||state.fichaId||'';return {id:row.anomalyId,fichaId:ficha,name:CATALOG[ficha]||'',date:row.day,description:aiRowShown(row)||'Anomalia sem descrição.',state:'pending',possible:!!state.possible,canResolve:!!state.marked};};
   const faults={...query,kind:'list',issue:true,action:null,severity:'',negation:false};
   return {pending:findAiRows({...faults,status:'pending'}).map(item),resolved:findAiRows({...faults,status:'resolved'}),doubts:findAiRows({...faults,status:'pending'},{nature:'possivel'}).map(item),works:findAiRows({...faults,status:'pending'},{nature:'trabalho'}).map(item)};
 }
@@ -5083,8 +5115,8 @@ function getAiFichaRecords(fichaId){
     const original=entry.diaryId?diaries.get(String(entry.diaryId)):null;
     if(!entry.__inferred&&original&&original.fichaId&&String(original.fichaId)!==String(fichaId))return;
     const diary=!!(entry.diaryId||isDiaryMirrorEntry(entry)),status=entry.status;
-    const text=(String(entry.note||entry.text||'')+(entry.__inferred?'':aiSheetReport(original||entry))).trim(),day=String(entry.date||'').slice(0,10);
-    const record={day:isoWeekOf(day)?day:'',status:['Concluído','Pendente','Anomalia'].includes(status)?(logStatusBadge({...entry,status},resolved).label==='ANOMALIA CORRIGIDA'?'Anomalia corrigida':status):'',text:text||'(sem texto)',diary,at:Number(entry.created)||Date.parse(entry.created||entry.timestamp||'')||0};
+    const text=(entry.__inferred?String(entry.note||''):aiWithReport(shownNote(entry)||shownText(entry),original||entry)).trim(),day=String(entry.date||'').slice(0,10);
+    const record={day:isoWeekOf(day)?day:'',status:['Concluído','Pendente','Anomalia'].includes(status)?(logStatusBadge({...entry,status},resolved).label==='ANOMALIA CORRIGIDA'?'Anomalia corrigida':status):'',text:text||(entry.structuredData?NO_REPORT:'(sem texto)'),diary,at:Number(entry.created)||Date.parse(entry.created||entry.timestamp||'')||0};
     // O mesmo texto, no mesmo dia, escrito no Diário e à parte no Histórico: mostra-se uma vez.
     const key=text?`${day}|${plain(text)}`:'',twin=key&&(same.get(key)||[]).find(item=>item.diary!==diary&&!item.both);
     if(twin){twin.both=true;if(/^Anomalia/.test(record.status)&&!/^Anomalia/.test(twin.status))twin.status=record.status;return;}
@@ -6155,10 +6187,7 @@ function setCopyButtonFeedback(btn,text,cls){
 }
 
 async function copyAiBoxText(btn){
-  const sourceId=btn.dataset.copySource;
-  const outputKind=btn.dataset.copyOutput;
-  const source=sourceId?$(sourceId):null;
-  const text=(source?source.value:aiOutputText(outputKind)).trim();
+  const text=aiOutputText(btn.dataset.copyOutput).trim();
   if(!text){setCopyButtonFeedback(btn,'Vazio','empty');return;}
   try{
     await writeTextToClipboard(text);
@@ -6274,14 +6303,14 @@ function getAiSupervisedLearningLines(question,{facts=null,related=null,suggesti
 }
 
 function getDiaryRecordText(record){
-  return [record.text,record.fichaNome,record.severity].filter(Boolean).join(' ');
+  return [shownText(record),record.fichaNome,record.severity].filter(Boolean).join(' ');
 }
 
 function getFichaRecordText(record,fichaId){
-  return [record.note,record.status,record.tech,CATALOG[fichaId]].filter(Boolean).join(' ');
+  return [shownNote(record),record.status,record.tech,CATALOG[fichaId]].filter(Boolean).join(' ');
 }
 function getFichaRecordSearchText(record){
-  return [record.note,record.status,record.tech].filter(Boolean).join(' ');
+  return [shownNote(record),record.status,record.tech].filter(Boolean).join(' ');
 }
 
 function getAiOriginalDiaryId(row){
@@ -6298,7 +6327,8 @@ function getAiDiaryFingerprint(row){
   const record=row&&row.record||row||{};
   const fichaId=String(row&&row.fichaId||record.fichaId||'');
   const date=String(row&&row.date||record.date||record.timestamp||'');
-  const text=norm(record.text||record.note||row&&row.text||'');
+  // Uma folha sem texto próprio compara-se como tal: a cópia da ficha é o mesmo registo do Diário.
+  const text=norm(shownText(record)||shownNote(record)||(record.structuredData?NO_REPORT:row&&row.text)||'');
   return `${fichaId}|${date}|${text}`;
 }
 
@@ -6372,7 +6402,7 @@ function collectAiLocalFacts(question){
     const dateValue=aiRecordDateValue({date});
     const samePeriod=(!yearFilter||recordYear(date)===yearFilter)&&(!temporal.month||dateValue.getMonth()+1===temporal.month)&&(!temporal.day||dateValue.getDate()===temporal.day);
     const matchesQuery=actionContext?matchesAiCountActionContext(text,record.fichaId,actionContext):(sameFicha||textMatch);
-    if(samePeriod&&matchesQuery)relatedRows.push({source:'Registos Diários',fichaId:String(record.fichaId||''),date,text,record});
+    if(samePeriod&&matchesQuery)relatedRows.push({source:'Registos Diários',fichaId:String(record.fichaId||''),date,text,record:shownRecord(record)});
   });
   Object.entries(LOGS).forEach(([fichaId,entries])=>{
     const sameFicha=matchedFichaIds.has(String(fichaId));
@@ -6383,7 +6413,7 @@ function collectAiLocalFacts(question){
       const dateValue=aiRecordDateValue({date});
       const samePeriod=(!yearFilter||recordYear(date)===yearFilter)&&(!temporal.month||dateValue.getMonth()+1===temporal.month)&&(!temporal.day||dateValue.getDate()===temporal.day);
       const matchesQuery=actionContext?matchesAiCountActionContext(text,fichaId,actionContext):(sameFicha||textMatch);
-      if(samePeriod&&matchesQuery)relatedRows.push({source:'Histórico de Fichas',fichaId:String(fichaId),date,text,record});
+      if(samePeriod&&matchesQuery)relatedRows.push({source:'Histórico de Fichas',fichaId:String(fichaId),date,text,record:shownRecord(record)});
     });
   });
   const uniqueRelatedRows=dedupeAiMirroredDiaryRecords(relatedRows);
@@ -6397,12 +6427,12 @@ function collectAiLocalFacts(question){
 function aiRecordDateValue(record){const value=record.date||record.created||record.timestamp||'';const date=typeof value==='number'?new Date(value):new Date(String(value).length===10?value+'T12:00:00':value);return Number.isNaN(date.getTime())?new Date(0):date;}
 function getAiSearchableRecords(){
   const rows=[];
-  diaryCache.forEach(record=>rows.push({source:'Registos Diários',fichaId:String(record.fichaId||''),name:record.fichaNome||CATALOG[record.fichaId]||'',date:diaryDateOf(record)||record.timestamp||'',status:record.severity||'',text:getDiaryRecordText(record),record}));
+  diaryCache.forEach(record=>rows.push({source:'Registos Diários',fichaId:String(record.fichaId||''),name:record.fichaNome||CATALOG[record.fichaId]||'',date:diaryDateOf(record)||record.timestamp||'',status:record.severity||'',text:getDiaryRecordText(record),record:shownRecord(record)}));
   diaryCache.forEach(record=>{
     // Uma linha a mais por ficha, só com o assunto dela. «linked» evita contar o mesmo registo duas vezes.
     getLinkIndex().records.get(String(record.id))?.fichas.forEach((entry,fichaId)=>rows.push({linked:true,source:'Registos Diários',fichaId,name:CATALOG[fichaId]||'',date:diaryDateOf(record)||record.timestamp||'',status:record.severity||'',text:[entry.note,record.severity].filter(Boolean).join(' '),record:{...record,text:entry.note,structuredData:null}}));
   });
-  Object.entries(LOGS).forEach(([fichaId,entries])=>(entries||[]).forEach(record=>rows.push({source:'Histórico de Fichas',fichaId:String(fichaId),name:CATALOG[fichaId]||'',date:record.date||record.created||'',status:record.status||record.type||'',text:getFichaRecordSearchText(record),record})));
+  Object.entries(LOGS).forEach(([fichaId,entries])=>(entries||[]).forEach(record=>rows.push({source:'Histórico de Fichas',fichaId:String(fichaId),name:CATALOG[fichaId]||'',date:record.date||record.created||'',status:record.status||record.type||'',text:getFichaRecordSearchText(record),record:shownRecord(record)})));
   return dedupeAiMirroredDiaryRecords(rows).map(row=>({...row,_date:aiRecordDateValue(row)})).sort((a,b)=>b._date-a._date);
 }
 function getAiPeriod(question){
@@ -6836,7 +6866,8 @@ $('tabPlano').onclick=async()=>{
   }
   switchView('plano');
 };
-$('tabDiary').onclick=()=>switchView('diary');
+// Abre sempre do princípio, onde o ✨ não fica por cima de nada.
+$('tabDiary').onclick=()=>{switchView('diary');window.scrollTo(0,0);};
 
 document.querySelectorAll('.sev-btn').forEach(b=>{
   b.onclick=()=>setDiarySeverity(b.dataset.level);
@@ -6971,17 +7002,18 @@ document.addEventListener('focusin',keepMobileDiaryFocusVisible);
 addEventListener('resize',keepMobileDiaryFocusVisible);
 visualViewport?.addEventListener('resize',keepMobileDiaryFocusVisible);
 
-const DIARY_TEXTAREA_MAX_HEIGHT=280;
+// A altura máxima de cada caixa está no CSS (max-height). Só desliza por dentro quando lá chega.
 function resizeDiaryTextarea(textarea){
   if(textarea?.id==='diaryText')renderDiaryFormLinks(); // escrito ou ditado
   if(!(textarea instanceof HTMLTextAreaElement))return;
   textarea.style.height='auto';
-  const contentHeight=textarea.scrollHeight;
-  textarea.style.height=Math.min(contentHeight,DIARY_TEXTAREA_MAX_HEIGHT)+'px';
-  textarea.style.overflowY=contentHeight>DIARY_TEXTAREA_MAX_HEIGHT?'auto':'hidden';
+  const contentHeight=textarea.scrollHeight,limit=parseFloat(getComputedStyle(textarea).maxHeight)||280;
+  if(!contentHeight){textarea.style.height='';return;} // ainda não está à vista
+  textarea.style.height=Math.min(contentHeight,limit)+'px';
+  textarea.style.overflowY=contentHeight>limit?'auto':'hidden';
 }
 function isDiaryDescriptionTextarea(target){
-  return target?.matches?.('#diaryText,.de-editbox textarea');
+  return target?.matches?.('.text-box>textarea,.de-editbox textarea');
 }
 document.addEventListener('input',event=>{
   if(isDiaryDescriptionTextarea(event.target))resizeDiaryTextarea(event.target);
@@ -6996,27 +7028,50 @@ $('lbClose').onclick=()=>{$('lightbox').classList.remove('open');$('lbImg').src=
 $('lightbox').onclick=(e)=>{if(e.target===$('lightbox')){$('lightbox').classList.remove('open');$('lbImg').src='';}};
 
 function normalizeSpaces(s){return s.replace(/\s+/g,' ');}
-/* ── Caixas de texto: ditar, selecionar tudo, apagar tudo e anular ──
-   Usa-se na descrição do Diário e no relatório da folha 44. Uma só caixa ouve de cada vez. */
-const DICTATE='🎙️ Ditar',UNDO_MS=8000;
+/* ── Caixas de texto: ditar, selecionar tudo, apagar tudo e anular, em ícones dentro da caixa ──
+   Usa-se na descrição do Diário, no relatório da folha 44 e nas duas perguntas ao Assistente. Uma só caixa ouve de cada vez. */
+const WAITING='Espera…',LISTENING='🎤 A ouvir… fala agora',UNDO_MS=8000;
+const BOX_ICONS={
+  mic:'<rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/>',
+  all:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7.5 8.5h9M7.5 12h9M7.5 15.5h5"/>',
+  clear:'<path d="M8.2 20.5 3.3 15.6a1.9 1.9 0 0 1 0-2.7l9.3-9.3a1.9 1.9 0 0 1 2.7 0l5.1 5.1a1.9 1.9 0 0 1 0 2.7l-9.1 9.1zM8 8.2l7.8 7.8M8.2 20.5H21"/>',
+  undo:'<path d="M8.5 4.5 4 9l4.5 4.5M4 9h10.5a5.5 5.5 0 0 1 0 11H10"/>',
+  next:'<path d="M3 6h13M3 12h8M3 18h8M18 11.5v8M14 15.5h8"/>',
+  send:'<path d="M12 20V4.5M5 11.5l7-7 7 7"/>'
+};
 let dictation=null;
-const joinDictated=(head,said)=>{const text=normalizeSpaces(said).trim();return !text?head:!head||/\s$/.test(head)?head+text:head+' '+text;};
+// Só a primeira letra de uma linha começada a ditar fica maiúscula: o que se escreveu à mão não muda.
+const upperFirst=text=>text.replace(/^[^\p{L}\p{N}]*\p{L}/u,start=>start.toLocaleUpperCase('pt-PT'));
+const joinDictated=(head,said)=>{const text=normalizeSpaces(said).trim();return !text?head:/(?:^|\n)[^\S\n]*$/.test(head)?head+upperFirst(text):/\s$/.test(head)?head+text:head+' '+text;};
 // closed: o que ainda chegar do microfone já não se escreve (a caixa foi gravada, apagada ou fechada).
 function stopDictation(closed=false){
   const job=dictation;if(!job)return;
-  dictation=null;job.closed=closed;job.button.classList.remove('listening');job.button.textContent=DICTATE;job.status.textContent='';
+  dictation=null;job.closed=closed;clearTimeout(job.timer);clearTimeout(job.wait);markMic(job.button,'');if(job.next)job.next.hidden=true;job.status.textContent='';
+  // «+ Novo assunto» sem mais nada dito não deixa uma linha vazia no fim.
+  if(job.opened&&job.box.value===job.opened){job.box.value=job.shown=job.opened.replace(/\n$/,'');job.box.dispatchEvent(new Event('input',{bubbles:true}));}
   try{job.rec.stop();}catch(error){}
 }
-function startDictation(box,button,status){
+// O microfone demora um instante a começar: só quando já ouve é que se diz, para não se perderem palavras.
+function markMic(button,state){
+  button.classList.toggle('listening',!!state);button.classList.toggle('waiting',state==='waiting');
+  const name=state?'Parar de ditar':'Ditar';button.title=name;button.setAttribute('aria-label',name);
+}
+function dictationWaits(job){clearTimeout(job.wait);markMic(job.button,'waiting');job.status.textContent=WAITING;}
+function dictationHears(job){if(dictation!==job||job.breaking)return;clearTimeout(job.wait);markMic(job.button,'listening');if(job.status.textContent!==LISTENING)job.status.textContent=LISTENING;}
+// once: ouve uma frase e pára (perguntas ao Assistente). As outras caixas ouvem até a pessoa parar.
+function startDictation({box,button,next=null,status,once=false}){
   stopDictation();const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){status.textContent='O ditado não está disponível neste navegador. Podes usar o microfone do teclado.';return;}
-  if(aiActiveDictation){try{aiActiveDictation.rec.stop();}catch(error){}}
-  const rec=new SR(),job=dictation={rec,button,status,head:box.value,shown:box.value,closed:false};
+  const rec=new SR(),job=dictation={rec,box,button,next,status,head:box.value,shown:box.value,closed:false,opened:'',breaking:false,timer:null,wait:null};
   rec.lang='pt-PT';rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=1;
+  rec.onstart=()=>{clearTimeout(job.wait);job.wait=setTimeout(()=>dictationHears(job),700);}; // há navegadores que não avisam quando o som começa
+  rec.onaudiostart=()=>dictationHears(job);
   rec.onresult=event=>{
+    dictationHears(job);
     if(job.closed||!box.isConnected||dictation!==job&&box.value!==job.shown)return;
     if(box.value!==job.shown)job.head=box.value; // entretanto escreveu-se ou apagou-se à mão
-    box.value=job.shown=joinDictated(job.head,Array.from(event.results).map(result=>result[0].transcript).join(' '));
+    const said=Array.from(event.results).map(result=>result[0].transcript).join(' ');
+    box.value=job.shown=once?[job.head.trim(),normalizeSpaces(said).trim()].filter(Boolean).join(' '):joinDictated(job.head,said);
     box.dispatchEvent(new Event('input',{bubbles:true}));box.scrollTop=box.scrollHeight;
   };
   rec.onerror=event=>{
@@ -7024,34 +7079,77 @@ function startDictation(box,button,status){
     stopDictation();status.textContent=event.error==='network'?'Sem rede: o ditado precisa de ligação.':/not-allowed|service-not-allowed/.test(event.error)?'O microfone está bloqueado. Autoriza-o nas definições do navegador.':'O ditado falhou. Tenta outra vez.';
   };
   // O navegador pára em cada silêncio: continua a ouvir até a pessoa parar.
-  rec.onend=()=>{if(dictation!==job)return;job.head=job.shown=box.value;try{rec.start();}catch(error){stopDictation();}};
-  button.classList.add('listening');button.textContent='⏹ Parar';status.textContent='🎤 A ouvir… fala agora';
+  rec.onend=()=>{
+    if(dictation!==job)return;
+    clearTimeout(job.timer);
+    if(once){stopDictation();return;}
+    if(job.breaking){job.breaking=false;openDictatedLine(job);}
+    job.head=job.shown=box.value;dictationWaits(job);try{rec.start();}catch(error){stopDictation();}
+  };
+  if(next)next.hidden=false;dictationWaits(job);
   try{rec.start();}catch(error){stopDictation();status.textContent='O ditado falhou. Tenta outra vez.';}
 }
-// Devolve {node, refresh, forget, stop}: refresh depois de mudar o texto por código; forget quando a caixa passa a ser de outro texto.
-function addTextTools(box,micId=''){
-  const node=linkNode('div',''),row=linkNode('div','text-tools'),status=linkNode('div','text-status','',{role:'status'});
-  const mic=linkNode('button','tt-mic',DICTATE),all=linkNode('button','','Selecionar tudo'),clear=linkNode('button','','Apagar tudo'),undo=linkNode('button','tt-undo','↩ Anular');
-  let erased='',timer=null;
-  const refresh=()=>{all.hidden=clear.hidden=!box.value;},forget=()=>{clearTimeout(timer);erased='';undo.hidden=true;refresh();};
-  const change=text=>{box.value=text;box.dispatchEvent(new Event('input',{bubbles:true}));refresh();};
-  mic.onclick=()=>dictation?.button===mic?stopDictation():startDictation(box,mic,status);
-  all.onclick=()=>{box.focus();box.setSelectionRange(0,box.value.length);};
-  clear.onclick=()=>{if(dictation?.button===mic)stopDictation(true);erased=box.value;change('');undo.hidden=false;clearTimeout(timer);timer=setTimeout(forget,UNDO_MS);};
-  // O que se escreveu depois de apagar também não se perde.
-  undo.onclick=()=>{const text=box.value.trim()?erased+'\n'+box.value:erased;if(dictation?.button===mic)stopDictation(true);forget();change(text);};
-  box.addEventListener('input',refresh);
-  if(micId)mic.id=micId;
-  row.append(mic,all,clear,undo);node.append(row,status);forget();
-  return {node,refresh,forget,stop:()=>{if(dictation?.button===mic)stopDictation(true);}};
+// Muda de linha, sem deixar linhas vazias: se a linha atual ainda não tem nada, fica nela.
+function openDictatedLine(job){
+  const text=job.box.value.replace(/\s+$/,'');if(!text)return;
+  job.opened=text+'\n';if(job.box.value===job.opened)return;
+  job.box.value=job.opened;job.box.dispatchEvent(new Event('input',{bubbles:true}));job.box.scrollTop=job.box.scrollHeight;
 }
-const diaryTextTools=addTextTools($('diaryText'),'micBtn');$('diaryTextTools').replaceWith(diaryTextTools.node);
+/* «+ Novo assunto»: pede ao microfone que acabe a frase. As últimas palavras ainda chegam e ficam na linha onde foram ditas;
+   só depois se muda de linha e se volta a ouvir. */
+function nextDictatedSubject(){
+  const job=dictation;if(!job||job.breaking)return;
+  job.breaking=true;dictationWaits(job);
+  // Se o microfone não responder, muda de linha na mesma.
+  job.timer=setTimeout(()=>{try{job.rec.abort();}catch(error){}},2500);
+  try{job.rec.stop();}catch(error){}
+}
+/* Põe a caixa dentro de uma moldura com os ícones. Devolve {node, refresh, forget, stop, note}: refresh depois de mudar o texto por código;
+   forget quando a caixa passa a ser de outro texto; note escreve uma nota por baixo, quando não há outra mensagem.
+   send: mostra a seta e envia com Enter. sendEmpty: Enter também serve com a caixa vazia. erase: apaga mais do que o texto e devolve como o repor. */
+function addTextTools(box,{ids={},send=null,sendEmpty=()=>false,erase=null}={}){
+  const node=linkNode('div','box-tools'),frame=linkNode('div','text-box'),row=linkNode('div','box-icons'),slot=linkNode('span','box-slot'),notes=linkNode('div','box-notes'),status=linkNode('div','text-status','',{role:'status'}),noteLine=linkNode('div','box-note');
+  const icon=(kind,name)=>{const button=linkNode('button',`box-icon box-${kind}`,'',{title:name,'aria-label':name});button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${BOX_ICONS[kind]}</svg>`;if(ids[kind])button.id=ids[kind];return button;};
+  const mic=icon('mic','Ditar'),next=send?null:icon('next','Novo assunto'),all=icon('all','Selecionar tudo'),clear=icon('clear','Apagar tudo'),undo=icon('undo','Anular'),arrow=send?icon('send','Perguntar'):null;
+  let erased=null,timer=null;
+  const listening=()=>dictation?.button===mic;
+  const refresh=()=>{all.hidden=!box.value;clear.hidden=!box.value||!!erased;undo.hidden=!erased;if(arrow)arrow.hidden=!box.value.trim();resizeDiaryTextarea(box);};
+  const forget=()=>{clearTimeout(timer);erased=null;refresh();};
+  const change=text=>{box.value=text;box.dispatchEvent(new Event('input',{bubbles:true}));};
+  mic.onclick=()=>listening()?stopDictation():startDictation({box,button:mic,next,status,once:!!send});
+  if(next){next.hidden=true;next.onclick=nextDictatedSubject;}
+  all.onclick=()=>{box.focus();box.setSelectionRange(0,box.value.length);};
+  clear.onclick=()=>{
+    if(listening())stopDictation(true);
+    const text=box.value,back=erase?.();
+    clearTimeout(timer);erased={text,back};change('');timer=setTimeout(forget,UNDO_MS);
+  };
+  // O que se escreveu depois de apagar também não se perde.
+  undo.onclick=()=>{const {text,back}=erased,typed=box.value;if(listening())stopDictation(true);forget();back?.();change(typed.trim()?text+'\n'+typed:text);};
+  box.addEventListener('input',refresh);
+  if(send){
+    let shift=false;const go=event=>{event.preventDefault();if(box.value.trim()||sendEmpty())send();};
+    arrow.onclick=()=>send();
+    // Alguns teclados de telemóvel não dizem que tecla foi: a mudança de linha que pedem é o Enter.
+    box.addEventListener('keydown',event=>{shift=event.shiftKey;if(event.key==='Enter'&&!shift&&!event.isComposing)go(event);});
+    box.addEventListener('beforeinput',event=>{if(/^insert(?:LineBreak|Paragraph)$/.test(event.inputType)&&!shift&&!event.isComposing)go(event);});
+  }
+  // Tocar num ícone não tira o cursor da caixa, e tocar na moldura põe-no lá.
+  row.addEventListener('mousedown',event=>event.preventDefault());
+  frame.addEventListener('click',event=>{if(event.target===row||event.target===frame)box.focus();});
+  if(box.isConnected)box.replaceWith(node);
+  slot.append(clear,undo);row.append(...(next?[next]:[]),all,slot,...(arrow?[arrow]:[]),mic);frame.append(box,row);notes.append(status,noteLine);node.append(frame,notes);forget();
+  return {node,refresh,forget,stop:()=>{if(listening())stopDictation(true);},note:text=>{noteLine.textContent=text;noteLine.title=text;}};
+}
+const diaryTextTools=addTextTools($('diaryText'),{ids:{mic:'micBtn'}});
+aiAskBox.plan=addTextTools($('planAiInput'),{ids:{mic:'planAiMicBtn',clear:'planAiClearBtn',send:'planAiGenerateBtn'},send:()=>askAi('plan'),erase:()=>eraseAi('plan')});
+aiAskBox.diary=addTextTools($('aiDiaryInput'),{ids:{mic:'aiDictateBtn',clear:'aiClearBtn',send:'aiGenerateBtn'},send:()=>askAi('diary'),erase:()=>eraseAi('diary'),
+  sendEmpty:()=>$('diaryText').value.trim().length>=12}); // sem pergunta, a sugestão é sobre a descrição do registo
+['plan','diary'].forEach(kind=>aiInputOf(kind).addEventListener('input',()=>refreshAiStale(kind)));
 ['input','change','click'].forEach(type=>document.querySelector('.diary-form').addEventListener(type,touchDiaryDraft));
 $('diaryText').addEventListener('input',()=>resetDiaryAssistant());
 $('diaryFicha').addEventListener('change',()=>resetDiaryAssistant());
-$('aiDiaryInput').addEventListener('input',()=>resetDiaryAssistant());
 $('aiCopyBtn').onclick=copyAiSuggestion;
-$('aiClearBtn').onclick=()=>resetDiaryAssistant({clearInput:true,forceInitialState:true});
 $('aiUseFichaBtn').onclick=()=>{
   const suggestedId=$('aiHelper')&&$('aiHelper').dataset&&$('aiHelper').dataset.suggestedFichaId?$('aiHelper').dataset.suggestedFichaId:'';
   if(!suggestedId||!$('diaryFicha'))return;
@@ -7059,12 +7157,6 @@ $('aiUseFichaBtn').onclick=()=>{
   resetDiaryAssistant();
   $('aiHelperState').textContent='Ficha sugerida aplicada. Confirmação do técnico necessária.';
 };
-$('aiDictateBtn').onclick=()=>startAiDictation({
-  button:$('aiDictateBtn'),
-  target:$('aiDiaryInput'),
-  status:$('aiMicStatus')
-});
-$('aiGenerateBtn').onclick=generateDiaryAiSuggestion;
 function setAiHelperOpen(panel,open){
   const toggle=panel.querySelector('.ai-helper-toggle');
   if(!toggle)return;
@@ -7075,8 +7167,9 @@ function setAiHelperOpen(panel,open){
     panel.setAttribute('role','dialog');
     panel.setAttribute('aria-modal','true');
     const input=panel.querySelector('.ai-helper-input');
-    if(input)setTimeout(()=>input.focus(),0);
+    if(input){resizeDiaryTextarea(input);setTimeout(()=>input.focus(),0);}
   }else{
+    if(panel.contains(dictation?.box))stopDictation();
     panel.removeAttribute('role');
     panel.removeAttribute('aria-modal');
     toggle.focus();
@@ -7095,21 +7188,14 @@ document.addEventListener('keydown',event=>{
   const panel=document.querySelector('.ai-helper.is-open');
   if(panel)setAiHelperOpen(panel,false);
 });
-$('planAiMicBtn').onclick=()=>startAiDictation({
-  button:$('planAiMicBtn'),
-  target:$('planAiInput'),
-  status:$('planAiState')
-});
-$('planAiGenerateBtn').onclick=generatePlanAiSuggestion;
-$('planOcrSimulateBtn').hidden=true;
-$('planOcrSimulateBtn').onclick=null;
-$('planAiClearBtn').onclick=()=>resetPlanAssistant({clearInput:true});
-$('diaryOcrSimulateBtn').onclick=()=>openAssistedRoutineForm($('diaryFicha')?.value||null);
 // A Ficha 44 não está em nenhuma semana do plano: é por aqui que se chega à importação. O painel fecha primeiro, para não ficar por baixo.
 $('diarySheetImportBtn').onclick=()=>{setAiHelperOpen($('diarySheetImportBtn').closest('.ai-helper'),false);openSheetImport();};
-document.querySelectorAll('.ai-copy-mini').forEach(btn=>btn.onclick=()=>copyAiBoxText(btn));
-$('diaryAiEditSuggestionBtn').onclick=()=>editAiLearningSuggestion('diary');
-$('planAiEditSuggestionBtn').onclick=()=>editAiLearningSuggestion('plan');
+// Pelo documento: a área da resposta pode ser trocada ao apagar e ao anular.
+document.addEventListener('click',event=>{
+  const copy=event.target.closest?.('.ai-copy-mini');if(copy)copyAiBoxText(copy);
+  if(event.target.id==='diaryAiEditSuggestionBtn')editAiLearningSuggestion('diary');
+  if(event.target.id==='planAiEditSuggestionBtn')editAiLearningSuggestion('plan');
+});
 document.addEventListener('click',event=>{
   const btn=event.target.closest('[data-learning-kind][data-learning-option]');
   if(!btn)return;
@@ -7231,9 +7317,9 @@ function startEditDiary(id,ficha=''){
   if(opened.length){opened.forEach(box=>box.remove());renderDiary();if(modalFicha)renderLogList();}
   const card=ficha?logCardOf(getDiaryMirrorId(id)):diaryCardOf(id);
   if(!card)return;
-  const box=buildEditBox({text:e.text,date:diaryDateOf(e),kinds:Object.entries(SEV_LABELS),kind:e.severity||'info',ficha:ficha||String(e.fichaId||''),fichas:'opcional',ids:ficha?'':id,
+  const box=buildEditBox({text:shownText(e),date:diaryDateOf(e),kinds:Object.entries(SEV_LABELS),kind:e.severity||'info',ficha:ficha||String(e.fichaId||''),fichas:'opcional',ids:ficha?'':id,
     onSave:box=>saveEditDiary(id,box),onCancel:()=>{renderDiary();if(modalFicha)renderLogList();}});
-  box.recordId=String(id);box.ficha=ficha;
+  box.recordId=String(id);box.ficha=ficha;if(e.structuredData)box.fields.text.placeholder='Texto da folha (opcional)';
   if(ficha)box.fields.ficha.options[0].textContent='— Nenhuma ficha —';
   if(other)['text','date','kind'].forEach(key=>{box.fields[key].value=other.fields[key].value;});
   showEditBox(card,box);resizeDiaryTextarea(box.fields.text);box.fields.text.focus();
@@ -7265,7 +7351,7 @@ async function saveEditDiary(id,box){
   if(!e){alert('Este registo já não está no servidor. Copia o texto antes de cancelar.');return;}
   if(!canEditRecord(e)){alert(editLockedText);return;}
   const {text,date,kind,ficha}=box.fields,newText=text.value.trim(),from=box.ficha,manual=String(e.fichaId||''),chosen=ficha.value;
-  if(!newText){alert('A descrição não pode ficar vazia.');return;}
+  if(!newText&&!e.structuredData){alert('A descrição não pode ficar vazia.');return;}
   if(!date.value){alert('Escolhe a data do registo.');return;}
   await box.run(async()=>{
     let target=chosen;
@@ -7277,7 +7363,9 @@ async function saveEditDiary(id,box){
         if(chosen!==from&&(subjects.length>1||!chosen))await relinkSubjects(mine,from,chosen);
       }else if(!chosen)await relinkSubjects(mine,from); // retirada: o texto não a pode voltar a ligar
     }
-    await updateDiaryRecord(e,{text:newText,severity:kind.value,date:date.value},target);
+    // Numa folha 44, o texto guardado só muda se a pessoa o mudou.
+    const stored=!e.structuredData?newText:newText===shownText(e)?e.text:newText||SHEET_TEXT;
+    await updateDiaryRecord(e,{text:stored,severity:kind.value,date:date.value},target);
   });
 }
 
@@ -7293,7 +7381,7 @@ function startEditLog(ficha,id){
   if(!canEditRecord(entry)){alert(editLockedText);renderLogList();return;}
   // Uma correção pertence à sua anomalia: muda-se o texto e a data, nunca o estado nem a ficha.
   const correction=!!entry.resolvesAnomalyId,fixed=correction&&getFichaScopedEntries(ficha).find(other=>String(other.id)===String(entry.resolvesAnomalyId));
-  const box=buildEditBox({text:entry.note,date:entry.date,...(correction?{maxDate:toISODate(new Date()),minDate:fixed?.date||''}:{kinds:['Concluído','Pendente','Anomalia'].map(value=>[value,value]),kind:safeLogStatus(entry.status),tech:entry.tech||'',ficha,fichas:'obrigatoria'}),
+  const box=buildEditBox({text:shownNote(entry),date:entry.date,...(correction?{maxDate:toISODate(new Date()),minDate:fixed?.date||''}:{kinds:['Concluído','Pendente','Anomalia'].map(value=>[value,value]),kind:safeLogStatus(entry.status),tech:entry.tech||'',ficha,fichas:'obrigatoria'}),
     onSave:box=>saveEditLog(ficha,id,box),onCancel:renderLogList});
   showEditBox(card,box);resizeDiaryTextarea(box.fields.text);box.fields.text.focus();
 }
@@ -7303,7 +7391,7 @@ async function saveEditLog(ficha,id,box){
   if(!canEditRecord(entry)){alert(editLockedText);return;}
   if(!date.value){alert('Escolhe a data do registo.');return;}
   if(!date.checkValidity()){alert('Uma correção não pode ter data anterior à anomalia nem futura.');return;}
-  await box.run(()=>saveLogEntry(ficha,entry,{note:text.value.trim(),date:date.value,week:isoWeek(new Date(date.value+'T12:00:00')),...(kind?{status:kind.value}:{}),...(tech?{tech:tech.value.trim()}:{})},select?.value||ficha));
+  await box.run(()=>saveLogEntry(ficha,entry,{note:text.value===shownNote(entry)?entry.note:text.value.trim(),date:date.value,week:isoWeek(new Date(date.value+'T12:00:00')),...(kind?{status:kind.value}:{}),...(tech?{tech:tech.value.trim()}:{})},select?.value||ficha));
 }
 
 /* ── Trocar só a ficha, mesmo depois do prazo ── */
@@ -7313,7 +7401,7 @@ async function changeRecordFicha(record,entry,from,to){
   try{
     if(!record)await saveLogEntry(from,entry,{},to);
     else{
-      const mine=subjectsOfFicha(manual?readLinkSubjects(record.text||''):getRecordLinks(record),from);
+      const mine=subjectsOfFicha(manual?readLinkSubjects(shownText(record)):getRecordLinks(record),from);
       if(!manual||!to)await relinkSubjects(mine,from,to);
       if(manual)await updateDiaryRecord(record,{},to);
     }
@@ -7330,7 +7418,7 @@ async function deleteLogEntry(ficha,entry){
 }
 async function deleteFromFicha(record,ficha,entry){
   const day=diaryDateOf(record)?fmtDate(diaryDateOf(record)):'sem data',sheet=isSheetRecord(record);
-  const links=entry.__inferred?getRecordLinks(record):readLinkSubjects(record.text||''),others=entry.__inferred?links.some(subject=>subject.fichas.length!==1||subject.fichas[0]!==ficha):links.length>1;
+  const links=entry.__inferred?getRecordLinks(record):readLinkSubjects(shownText(record)),others=entry.__inferred?links.some(subject=>subject.fichas.length!==1||subject.fichas[0]!==ficha):links.length>1;
   if(sheet&&ficha==='44'||!sheet&&!others){
     const text=sheet?`Apagar a folha 44 de ${day}? Apaga o registo inteiro: todos os valores e o relatório, também nas outras fichas.`:`Apagar o registo de ${day}? É o mesmo registo do Diário: desaparece dos dois lados.`;
     if(requireConnection('só dá para eliminar quando houver ligação.')&&await askConfirm(text,{title:sheet?'Apagar a folha':'Apagar registo'}))await removeDiaryRecord(record.id);
@@ -7489,7 +7577,7 @@ function renderDiaryEntries(list){
     const d=diaryDateOf(e);
     if(diaryFrom&&d&&d<diaryFrom)return false;
     if(diaryTo&&d&&d>diaryTo)return false;
-    if(qn&&!hasAllWholeWords(e.text||'',wordTokens(qn)))return false;
+    if(qn&&!hasAllWholeWords(isSheetRecord(e)?`${shownText(e)} ${CATALOG['44']}`:shownText(e),wordTokens(qn)))return false;
     return true;
   });
 
@@ -7520,8 +7608,9 @@ function renderDiaryEntries(list){
     if(e.date&&e.timestamp&&e.date!==e.timestamp.slice(0,10)){const registered=document.createElement('span');registered.className='reg-ts';registered.textContent=' · registado em '+fmtDiaryDate(e.timestamp);meta.appendChild(registered);}
     top.append(meta,badge);card.appendChild(top);
     if(e.fichaNome){const ficha=document.createElement('div');ficha.style.cssText='color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.5px;margin-bottom:4px';ficha.textContent=`📋 Ficha ${e.fichaId??''} — ${e.fichaNome}`;card.appendChild(ficha);}
-    text.className='de-text';text.id='detext-'+id;text.innerHTML=highlight(escapeHtml(e.text),diaryQ);card.appendChild(text);
-    const links=buildRecordLinks(e);if(links)card.appendChild(links);
+    text.className='de-text';text.id='detext-'+id;const links=buildRecordLinks(e),shown=links&&e.structuredData?shownText(e):shownBody(e);
+    if(shown||!links){text.innerHTML=highlight(escapeHtml(shown),diaryQ);card.appendChild(text);}
+    if(links)card.appendChild(links);
     const safePhotos=(Array.isArray(e.photos)?e.photos:[]).filter(isSafePhotoSrc);
     if(safePhotos.length){const photos=document.createElement('div');photos.className='de-photos';safePhotos.forEach(src=>{const photo=document.createElement('div'),img=document.createElement('img');photo.className='de-photo';img.src=src;img.alt='Foto do registo';photo.appendChild(img);photo.addEventListener('click',()=>openLightbox(src));photos.appendChild(photo);});card.appendChild(photos);}
     if(e.editedAt){const edited=document.createElement('div');edited.className='de-edited';edited.textContent='editado em '+fmtDiaryDate(e.editedAt);card.appendChild(edited);}
@@ -7529,7 +7618,7 @@ function renderDiaryEntries(list){
     if(editavel){const edit=document.createElement('button');edit.className='de-edit';edit.textContent='✏️ Editar';edit.addEventListener('click',()=>startEditDiary(id));actions.appendChild(edit);}
     if(isSheetRecord(e)&&editavel){const assisted=document.createElement('button');assisted.className='de-edit';assisted.textContent='📝 Dados da folha';assisted.addEventListener('click',()=>openAssistedRoutineForm(String(e.fichaId),e));actions.appendChild(assisted);}
     // Depois do prazo, a ficha escolhida à mão ainda se pode trocar. As ligações do texto trocam-se nos próprios assuntos.
-    if(!editavel&&e.fichaId&&!isSheetRecord(e)){const change=document.createElement('button');change.className='de-edit';change.textContent='📋 Trocar ficha';change.addEventListener('click',()=>openFichaPicker({title:'Trocar a ficha deste registo',label:'Trocar a ficha deste registo',quote:e.text||'',current:String(e.fichaId),save:'Passar para esta ficha',none:'Sem ficha escolhida',onPick:chosen=>changeRecordFicha(e,{},String(e.fichaId),chosen)}));actions.appendChild(change);}
+    if(!editavel&&e.fichaId&&!isSheetRecord(e)){const change=document.createElement('button');change.className='de-edit';change.textContent='📋 Trocar ficha';change.addEventListener('click',()=>openFichaPicker({title:'Trocar a ficha deste registo',label:'Trocar a ficha deste registo',quote:shownBody(e),current:String(e.fichaId),save:'Passar para esta ficha',none:'Sem ficha escolhida',onPick:chosen=>changeRecordFicha(e,{},String(e.fichaId),chosen)}));actions.appendChild(change);}
     const remove=document.createElement('button');remove.className='de-del';remove.textContent='🗑 Eliminar';remove.addEventListener('click',()=>deleteDiary(id));actions.appendChild(remove);
     if(!editavel){const locked=document.createElement('span');locked.className='de-locked';locked.textContent=`🔒 Bloqueado (mais de ${EDIT_LIMIT})`;actions.appendChild(locked);}
     card.appendChild(actions);fragment.appendChild(card);

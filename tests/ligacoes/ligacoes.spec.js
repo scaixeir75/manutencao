@@ -26,6 +26,8 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
   };
   const tocar=alvo=>ecra.hasTouch?alvo.tap():alvo.click(),botao=(texto,onde=page)=>onde.getByRole('button',{name:texto,exact:true});
   const entrar=async()=>{page=await abrirApp(contexto,servidor);await expect(page.locator('#syncText')).toHaveText('Sincronizado');};
+  // Fechar a meio de uma escrita na fila pode deixá-la trancada pelo navegador cerca de um minuto (secção 23 do contexto): espera-se que acabe.
+  const fechar=async()=>{await expect.poll(()=>page.evaluate(()=>countOutbox())).toBe(0);await page.close();};
   const diarioAberto=async()=>{await tocar(botao('REGISTOS DIÁRIOS'));};
   const historico=async()=>{if(!await page.locator('#diaryHistorySection').isVisible())await tocar(page.locator('#diaryHistoryToggle'));};
   const cartao=texto=>page.locator('.diary-entry',{hasText:texto});
@@ -46,7 +48,7 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
     for(const [id,registo] of Object.entries(antigos))expect(servidor.dados.registos_diarios[id]).toEqual(registo);
     expect(Object.entries(servidor.dados.registos_fichas).flatMap(([ficha,lista])=>Object.keys(lista).map(id=>ficha+'/'+id)).sort()).toEqual(['18/diary_escolhido','44/diary_folha']);
   });
-  const cabe=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.link-chips button')].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect();return r.height>=44&&r.width>=44&&r.left>=0&&r.right<=innerWidth;}));
+  const cabe=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.link-chips button')].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect(),px=v=>Math.round(v*100)/100;return px(r.height)>=44&&px(r.width)>=44&&r.left>=0&&r.right<=innerWidth;}));
 
   test('ao escrever: liga, pergunta, deixa sem ficha, e grava sempre da mesma maneira',async()=>{
     await diarioAberto();const ligacoes=page.locator('#diaryLinks');await expect(ligacoes).toBeHidden();
@@ -78,7 +80,7 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
     await tocar(botao('Retirar a ficha 28 — Iluminação Geral Edificio (Interior e Exterior)',velho));await expect(velho.locator('.link-none')).toHaveText('Sem ficha');
     await expect.poll(()=>Object.keys(servidor.dados.memoria_tecnica).length).toBe(3);
     for(const [id,m] of Object.entries(servidor.dados.memoria_tecnica)){expect(id).toMatch(/^ligacao_/);expect([m.id,m.status,m.approvedByHuman,m.version,m.source]).toEqual([id,'approved',true,1,'ai_suggestion']);}
-    await page.close();await entrar();await diarioAberto();await historico();
+    await fechar();await entrar();await diarioAberto();await historico();
     await expect(fichas(cartao('Reparação da torneira do hall'))).toHaveText([/20 — /]);await expect(fichas(cartao('Rotina Diária confirmada'))).toHaveText([/29 — /,/21 — /]);
     const ligacoes=page.locator('#diaryLinks');
     for(const [texto,certa] of [['Máquina de lavar avariada outra vez',/21 — /],['Torneira do hall: reparação',/20 — /],['Reparação da torneira do WC 3',/29 — /],['Troca de lâmpada no corredor',/28 — /]]){await escrever(texto);await expect(fichas(ligacoes),texto).toHaveText([certa]);}
@@ -110,11 +112,11 @@ for(const [nome,ecra] of [['390 px, com o dedo',{viewport:{width:390,height:844}
     await escrever('Portão não fecha');await expect(fichas(page.locator('#diaryLinks'))).toHaveText([/7 — /]);await escrever('');
     await contexto.setOffline(false);await servidor.repor();await expect(page.locator('.outbox-item')).toHaveCount(0,{timeout:20000});
     await expect.poll(()=>[servidor.diario.filter(r=>r.text==='Avaria no portão').length,Object.keys(servidor.dados.memoria_tecnica).length]).toEqual([1,1]);
-    await page.close();await entrar();await diarioAberto();await historico();await expect(fichas(cartao('Avaria no portão'))).toHaveText([/7 — /]);
+    await fechar();await entrar();await diarioAberto();await historico();await expect(fichas(cartao('Avaria no portão'))).toHaveText([/7 — /]);
   });
 
   test('Assistente: o assunto certo, sem contar duas vezes, com as datas em dia/mês/ano',async()=>{
-    await tocar(page.locator('#planAiHelper .ai-helper-toggle'));const pergunta=async texto=>{await tocar(page.locator('#planAiClearBtn'));await page.locator('#planAiInput').fill(texto);await tocar(page.locator('#planAiGenerateBtn'));return page.locator('#planAiResponse').innerText();};
+    await tocar(page.locator('#planAiHelper .ai-helper-toggle'));const limparPergunta=async alvo=>{if(await alvo.isVisible())await tocar(alvo);};const pergunta=async texto=>{await limparPergunta(page.locator('#planAiClearBtn'));await page.locator('#planAiInput').fill(texto);await tocar(page.locator('#planAiGenerateBtn'));return page.locator('#planAiResponse').innerText();};
     const lavatorio=await pergunta('registos da ficha 29');expect(lavatorio).toContain('2 registos');expect(lavatorio).toContain('05/11/2026');expect(lavatorio).toContain('03/11/2026');expect(lavatorio).not.toMatch(/lâmpada|Pintura|\d{4}-\d{2}-\d{2}/);
     expect(await pergunta('quantos registos há em novembro de 2026')).toMatch(/\b4 registos/);
     const ficha=await pergunta('ficha 28');expect(ficha).toContain('07/11/2026');expect(ficha).toContain('Troca de lâmpada no hall');expect(ficha).not.toMatch(/caldeira|torneira|\d{4}-\d{2}-\d{2}/);

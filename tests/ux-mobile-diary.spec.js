@@ -122,8 +122,8 @@ test('UX-DIARY-TEXTAREA-001: a descrição cresce, limita o scroll e reduz em cr
     expect(capped.overflowY).toBe('auto');
     const microphone=await page.locator('#micBtn').evaluate(node=>({height:node.getBoundingClientRect().height,top:node.getBoundingClientRect().top-document.getElementById('diaryText').getBoundingClientRect().bottom}));
     expect(capped.paddingRight).toBe(capped.paddingLeft);
-    expect(capped.width).toBeCloseTo(capped.wrapperWidth,1);
-    // «Ditar» está por baixo da caixa: nunca tapa o texto.
+    expect(capped.wrapperWidth-capped.width).toBeLessThanOrEqual(2.1); // só a linha da moldura
+    // Os ícones ficam dentro da moldura, por baixo do texto: nunca o tapam.
     expect(microphone.top).toBeGreaterThanOrEqual(0);expect(microphone.height).toBeGreaterThanOrEqual(44);
     await description.fill('');
     const reduced=await description.evaluate(node=>({height:node.getBoundingClientRect().height,overflowY:getComputedStyle(node).overflowY}));

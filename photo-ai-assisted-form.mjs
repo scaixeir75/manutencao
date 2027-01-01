@@ -96,7 +96,7 @@ export function openAssistedForm({existing=null,preset=null,imported=null,photo=
   rows.set(l.reader,{el,name,input,state,crop,warning,text,seen});
  }
  const report=node('textarea','','',{'data-assisted':'reportItems',rows:'5','aria-label':'Relatório'}),reportBox=node('section','folha-relatorio');
- const reportTools=textTools?.(report);reportBox.append(node('h4','','Relatório'),report,...(reportTools?[reportTools.node]:[]));
+ const reportTools=textTools?.(report);reportBox.append(node('h4','','Relatório'),reportTools?.node||report);
  fieldset.append(doubtBox,nokNote,allBox,reportBox);
 
  /* ── Rodapé ── */

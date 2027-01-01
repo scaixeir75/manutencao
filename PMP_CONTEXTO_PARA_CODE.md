@@ -1,6 +1,6 @@
 # PMP — Contexto de continuidade para Code / Claude Code / Codex
 
-Atualizado em 2026-12-31 (secção 21). Ler integralmente antes de intervir.
+Atualizado em 2027-01-01 (secção 23). Ler integralmente antes de intervir.
 Este documento transmite contexto e restrições; não autoriza trabalho novo,
 chamadas externas, alterações de dados, commit, push ou deploy por si só.
 O pedido atual do titular define o bloco a executar.
@@ -174,7 +174,7 @@ Não reabrir sem evidência nova de regressão. Manter:
   limpos; geração de sessão bloqueia callbacks obsoletos e listeners duplicados.
 - P06: 4 fotos; 10 MiB por input; 1 MiB por Data URL processada;
   3 MiB agregado; PNG/JPEG/WebP/GIF; validação também na gravação/edição.
-- P07: allowlist pública, `pmp-public-shell-v20`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
+- P07: allowlist pública, `pmp-public-shell-v21`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
   runtime privadas/autenticadas e limpeza explícita dos caches legacy conhecidos.
   Não restaurar cache genérico nem eliminar caches desconhecidos.
 
@@ -510,7 +510,7 @@ Não foi experimentado no telemóvel.
   por enviar só segue depois de a lista do Diário estar atualizada (`diaryListIsFresh`); se outra já existir
   nessa data, fica em «Por enviar» com «Comparar e atualizar». O `get` a um caminho vazio serve só para
   esperar pela lista: não o retirar, senão podem ficar duas folhas da mesma data.
-- **Sem rede:** `sw.js` (v20) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
+- **Sem rede:** `sw.js` (v21) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
   de abrir) e completa-os quando a app abre com rede. Ao mudar o leitor ou o SDK, subir a versão da cache.
 - **Assistente:** `answerSheetQuestion` responde só com registos gravados: última, num dia, média, mínimo,
   máximo, consumos (com datas e valores usados), NOK, gasóleo e relatório. Diz o que falta e não estima.
@@ -754,6 +754,71 @@ Cache v16. Não foi experimentado no telemóvel nem com registos reais do Fireba
 - **Falhas ocasionais** com muitos testes ao mesmo tempo (três, em `ficha-semanas`, `ligacoes` e `sem-rede`), 8/8, 16/16 e 10/10 na
   repetição. São esperas pela base local ao abrir (secção 17), em código que não mudou; causa por apurar.
 - **Por confirmar num telemóvel verdadeiro:** abrir a câmara com um toque e ditar.
+
+## 22. Folhas 44 sem a frase fixa, vários assuntos a ditar e botão ✨ — DIARIO-LIMPEZA-001 (2026-12-31, Claude)
+
+**Estado: publicado em 2027-01-01**, com autorização do titular. Cache v21. Regras do Firebase iguais: não é preciso deploy de Rules. Nenhum registo muda sozinho.
+
+- **A frase fixa das folhas 44** (`SHEET_TEXT`) continua guardada em `text`/`note`, porque as regras exigem um texto, mas nunca se
+  mostra, pesquisa ou copia. `dropSheetText` só atua em registos com `structuredData` e nas correções que a citam. O que uma pessoa
+  escreveu por cima, antes ou depois aparece sempre.
+- **Ler e gravar são caminhos separados:** `diaryCache` e `LOGS` ficam com o original e é dele que se grava. Para mostrar usam-se
+  `shownText`, `shownNote`, `shownRecord` e `shownBody` (texto próprio, relatório por linhas ou «Sem relatório»). `mergedLogsFor` e
+  `getAiSearchableRecords` já devolvem sem a frase. Um ecrã novo deve usar estas funções. O ficheiro de exportação leva o original.
+- **Editar o texto de uma folha:** a caixa abre sem a frase. Sem alterações, o texto guardado fica igual; vazio, volta à frase.
+- **Assistente:** «rotina» continua a encontrar as folhas pelo nome da ficha, e a frase conta por dentro como trabalho feito
+  (`sheetText`), para uma folha «Importante» não passar a avaria. Deixou de haver «correção possível» só por duas folhas terem a frase.
+- **«+ Novo assunto»** (`nextDictatedSubject`): pede ao microfone que acabe, espera pelas últimas palavras, muda de linha e volta a
+  ouvir. Não cria linhas vazias; se o microfone não responder em 2,5 s, muda na mesma. Só a primeira letra de uma linha começada a
+  ditar fica maiúscula (`joinDictated`). O navegador só tem um microfone: entre duas linhas há um instante em que não ouve.
+- **Botão ✨:** na faixa livre do cimo, 44 px, com o botão de sair à esquerda; a partir de 900 px fica fora da coluna. O separador
+  Registos Diários abre sempre do princípio.
+
+### Validação (2026-12-31)
+
+- `tests/diario-limpeza.spec.js` 18/18, com toques reais em 390 px e 1366 px (só o histórico da Ficha 44 se abre por código, porque
+  não está em nenhuma semana do plano).
+- **724 perguntas em 6 conjuntos inventados**, antes e depois: muda a frase; perguntas por «preenchimento» deixam de encontrar as
+  folhas; e as «correções possíveis» acima. A comparação apanhou uma contagem a dobrar das cópias, corrigida.
+- `diario-facil` 32/32; `visitas` e `visitas-tipo` 36/36; Node 96/96; `folha44` e segurança (sessão, fotos, XSS, cópias) 58/58; Assistente,
+  semanas e datas 47/47; fotografias, telemóvel e backtest 40/40; desempenho 1/1; regras no emulador 21/21; `emulador.js` 16/16;
+  casos antigos do Assistente, só localmente, 127/127.
+- `ligacoes` e `sem-rede` 36/37 e `ux-mobile-diary` 3/4 na primeira volta: «A ligar…» ao reabrir (já visto na secção 21) e a altura da
+  caixa do Diário. As duas causas ficaram provadas na secção 23.
+- **Por confirmar num telemóvel verdadeiro:** ditar com «+ Novo assunto» e, no iPhone com a app instalada, a altura do ✨.
+
+## 23. Ícones dentro das caixas de texto e pergunta sempre à vista — CAIXA-ICONES-002 (2026-12-31, Claude)
+
+**Estado: publicado em 2027-01-01**, com autorização do titular e junto com a secção 22. Mesma cache v21. Regras do Firebase iguais. Substitui os botões por baixo das
+caixas das secções 21 e 22.
+
+- **Quatro caixas, uma só peça:** `addTextTools(box,{ids,send,sendEmpty,erase})` põe a caixa numa moldura (`.text-box`) com os ícones
+  numa linha própria, por baixo do texto: o texto nunca lhes passa por trás. Serve a descrição do Diário, o relatório da folha 44 e as
+  duas perguntas ao Assistente. Uma caixa nova deve usar esta função.
+- **Ícones** (`BOX_ICONS`, SVG próprios, 44 px): «+ Novo assunto» só a ouvir; selecionar tudo e borracha só com texto; «Anular» no lugar
+  da borracha durante alguns segundos; seta só nas perguntas e com texto; microfone sempre no canto. Os escondidos guardam o lugar
+  (`visibility`), para nada se mexer. Atenção à regra `.folha [hidden]`, que tira o lugar a tudo menos a estes ícones.
+- **Ditado:** um só motor (`startDictation`). «Espera…» até o microfone ouvir mesmo, e só depois «A ouvir…». Nas perguntas ouve uma frase
+  e pára, como antes.
+- **Assistente:** a pergunta está na parte fixa do painel. Enter envia, Shift+Enter muda de linha. Mudar a pergunta esbate a resposta e
+  diz de que pergunta é (`refreshAiStale`). A borracha limpa pergunta e resposta e «Anular» repõe as duas (`eraseAi`). No Diário, com a
+  pergunta vazia e uma descrição escrita, Enter continua a dar a sugestão sobre a descrição.
+- **Rascunho apagado ao abrir (era a causa da falha da altura da caixa):** se se escrevia antes de a app acabar de ler o rascunho, a leitura
+  esvaziava a caixa. Era perda verdadeira de texto. Agora o que se escreveu fica, e um rascunho antigo junta-se antes dele.
+- **«A ligar…» ao reabrir (causa provada, não corrigida):** se a app fecha a meio de uma escrita na fila «Por enviar», o navegador pode manter
+  a fila trancada cerca de um minuto. Medido só com o navegador, sem a app: 10 em 1527 fechos. Durante esse tempo a app mostra
+  «A ligar…» e um registo guardado fica à espera; depois segue sozinho, sem se perder. `ligacoes.spec.js` espera agora que a fila
+  acabe antes de fechar a janela.
+
+### Validação (2026-12-31, código final das secções 22 e 23)
+
+- `tests/caixa-icones.spec.js` 20/20, com toques reais em 390 px e 1366 px: as quatro caixas (vazia, com texto, texto comprido, a ouvir,
+  apagar, anular, microfone bloqueado, lugar de cada ícone), o Assistente com resposta comprida e o rascunho lento.
+- `diario-limpeza`, `visitas` e `visitas-tipo` 54/54; `diario-facil` e `ux-mobile-diary` 36/36; `ligacoes` e `sem-rede` 74/74 (duas voltas de 37);
+  `folha44` e segurança 58/58; Assistente, semanas e datas 47/47; fotografias, telemóvel e backtest 40/40; desempenho 1/1; Node 96/96;
+  regras no emulador 21/21; `emulador.js` 16/16; casos antigos do Assistente, só localmente, 127/127.
+- 724 perguntas em 6 conjuntos inventados: os ícones não mudaram nenhuma resposta.
+- **Por confirmar num telemóvel verdadeiro:** o ditado, a tecla «Enviar» do teclado e o ✨ no iPhone com a app instalada.
 
 ## Prompt de arranque
 
