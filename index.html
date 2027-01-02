@@ -62,10 +62,7 @@ h1 .hl{color:var(--accent)}
 .year-tab{flex:0 0 auto;min-width:72px;min-height:44px;background:var(--surface);border:1px solid var(--border);border-radius:9px;color:var(--muted);font-size:15px;font-weight:800;padding:8px 16px;cursor:pointer}
 .year-tab:hover{color:var(--text);border-color:var(--muted)}
 .year-tab.sel{background:rgba(240,165,0,.15);border-color:var(--accent);color:var(--accent)}
-.year-strip{position:sticky;top:0;z-index:45;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#3a2a05;border:1px solid var(--accent);border-radius:10px;color:#ffd98a;font-size:15px;font-weight:800;padding:6px 8px 6px 14px;margin-bottom:12px;box-shadow:var(--shadow)}
-.year-strip[hidden]{display:none}
-.year-strip button{flex:0 0 auto;min-height:44px;background:var(--accent);border:none;border-radius:8px;color:#000;font-size:14px;font-weight:800;padding:8px 14px;cursor:pointer}
-#planoArea:has(#reportView[style*="block"]) :is(.year-tabs,.year-strip){display:none}
+#planoArea:has(#reportView[style*="block"]) .year-tabs{display:none}
 .no-plan :is(.calendar,.selector,.weekhead,.ring,.wtext,.tasks,#empty){display:none!important}
 .year-title{font-size:34px;font-weight:800;color:var(--accent);line-height:1.1}
 .year-noplan{font-size:16px;font-weight:700;margin-top:4px}
@@ -504,7 +501,7 @@ footer{margin-top:34px;text-align:center;color:var(--muted);font-size:12px}
 @page{size:A4;margin:12mm}
 @media print{
   body{background:#fff;color:#000;padding:0}
-  .year-tabs,.year-strip,.ai-helper,.year-open,.calendar,.search,.selector,.navrow,.wbtns,footer,.overlay,
+  .year-tabs,.ai-helper,.year-open,.calendar,.search,.selector,.navrow,.wbtns,footer,.overlay,
   .logchip,#searchView,.mhead .close,.logentry .le-actions,.sheet-today,.ghbar,.rsearch,.maintabs,.diary-form{display:none!important}
   .task,.workload,.rficha,.logentry,.sres,.diary-entry,.year-line{border-color:#bbb;background:#fff;color:#000;break-inside:avoid}
   .year-head{background:#fff;color:#000;border-color:#bbb;min-height:0;padding:4px 8px;break-after:avoid}.year-head::after{display:none}
@@ -641,10 +638,10 @@ body:has(.ai-helper.is-open){overflow:hidden}
 /* Com uma ficha aberta, o ✨ ficava por cima do ✕ no telemóvel e não a deixava fechar. */
 body:has(#overlay.open) .ai-helper:not(.is-open){display:none}
 /* O ✨ fica na faixa livre do cimo, ao lado do botão de sair, que se afasta para a esquerda. Num ecrã largo fica fora da coluna. */
-@media(max-width:899px){#logoutBtn{right:52px!important}.year-strip{padding-right:62px}}
+@media(max-width:899px){#logoutBtn{right:52px!important}}
 @media(min-width:900px){.ai-helper:not(.is-open){right:calc((100vw - 760px)/2 - 58px)}}
 /* No iPhone, com a app instalada, a barra do sistema tapa o cimo: o ✨ e o título descem. */
-@supports(-webkit-touch-callout:none){@media(display-mode:standalone){header{padding-top:86px}.ai-helper:not(.is-open){top:62px}.year-strip{top:54px}}}
+@supports(-webkit-touch-callout:none){@media(display-mode:standalone){header{padding-top:86px}.ai-helper:not(.is-open){top:62px}}}
 body:has(#updateBar.show) .ai-helper:not(.is-open){top:56px}
 #outboxPanel{scroll-margin-top:76px}
 @media(max-width:560px){.ai-helper.is-open{padding:12px}.ai-helper.is-open>.ai-helper-head{top:-12px;margin-top:8px;padding:10px;align-items:flex-start}.ai-helper.is-open>.ai-helper-actions{justify-content:flex-start;padding:0}.ai-helper.is-open>div[id$="HelperContent"]{padding:12px}.ai-helper.is-open .ai-helper-toggle{max-width:160px;white-space:normal;text-align:left;line-height:1.2}}
@@ -925,7 +922,6 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
   <!-- PLANO -->
   <div id="planoArea">
     <div class="year-tabs" id="yearTabs" role="group" aria-label="Ano"></div>
-    <div class="year-strip" id="yearStrip" role="status" hidden><span id="yearStripText"></span><button type="button" id="yearBackBtn"></button></div>
     <nav class="calendar" id="calendar"></nav>
 
     <div class="search" style="display:none">
@@ -1523,11 +1519,14 @@ function aiIsoWeek(date){
 const aiWeekStart=(year,weekNumber)=>addAiDays(aiMonday(aiDay(year,1,4)),(weekNumber-1)*7);
 const isoWeekOf=day=>{const [y,m,d]=String(day||'').slice(0,10).split('-').map(Number);return y&&m&&d?aiIsoWeek(aiDay(y,m,d)):null;};
 const weeksInIsoYear=year=>aiIsoWeek(aiDay(year,12,28)).week;
-/* planNow: a semana de hoje e o ano a que ela pertence (2027 começa na semana 1, segunda, 04/01/2027). syncPlanClock acerta-o com a app aberta.
+/* planNow: a semana de calendário de hoje e o ano a que ela pertence. É a «esta semana» do Assistente e nunca muda a forma de contar os registos.
+   openNow: o ano e a semana em que o Plano abre. É sempre o ano civil de hoje: de 1 de janeiro até à semana 1, abre já na semana 1;
+   e se os últimos dias de dezembro já forem da semana 1 do ano seguinte, abre nela. syncPlanClock acerta os dois com a app aberta.
    PLAN_YEAR: o ano que está à vista no Plano Semanal. É só uma forma de ver: os registos ficam sempre todos juntos. */
-let planNow=aiIsoWeek(new Date()),PLAN_YEAR,SCHEDULE,MONTHS;
+function openingWeek(date){const iso=aiIsoWeek(date),year=date.getFullYear();return iso.year<year?{year,week:1}:{year:iso.year,week:iso.week};}
+let planNow=aiIsoWeek(new Date()),openNow=openingWeek(new Date()),PLAN_YEAR,SCHEDULE,MONTHS;
 function usePlanOf(year){PLAN_YEAR=year;SCHEDULE=PLANS[year]?.schedule||{};MONTHS=PLANS[year]?.months||[];}
-usePlanOf(planNow.year);
+usePlanOf(openNow.year);
 
 // A Rotina Diária tem associação ao Diário, embora não pertença à escala semanal.
 CATALOG['44']='Rotina Diária';
@@ -2432,16 +2431,17 @@ function paintCalendar(){
   document.querySelectorAll('.month').forEach(m=>m.classList.toggle('cur',week>=+m.dataset.a&&Math.min(week,52)<=+m.dataset.b));
 }
 
-let week=planNow.week;
+let week=openNow.week;
 function setConsulted(on){const wrap=$('weekWrap');wrap.classList.toggle('consulted',on);if(on)wrap.classList.remove('editing');}
 function setWeek(w){week=Math.min(weeksInIsoYear(PLAN_YEAR),Math.max(1,Math.round(w)||1));$('weekInput').value=week;renderSeg($('weekSeg'),pad(week));paintCalendar();}
 function selectWeek(w,consulted=true){setWeek(w);showPlan();render();setConsulted(consulted);}
 /* Com a app aberta na passagem de semana ou de ano: muda o plano, os meses, o ano e a semana atual.
    Não troca de vista nem toca em formulários, rascunhos ou registos abertos. Quem consultava outra semana ou outro ano fica onde estava. */
 function syncPlanClock(){
-  const now=aiIsoWeek(new Date()),before=planNow;
+  const today=new Date(),now=openingWeek(today),before=openNow;
+  planNow=aiIsoWeek(today);
   if(now.year===before.year&&now.week===before.week)return;
-  planNow=now;
+  openNow=now;
   if(PLAN_YEAR!==before.year||week!==before.week){renderYears();showFichaYearNote();return;}
   if(now.year!==before.year){usePlanOf(now.year);buildCalendar();}
   setWeek(now.week);render();showFichaYearNote();
@@ -2451,7 +2451,7 @@ function syncPlanClock(){
 const yearOf=day=>/^(?:19|20)\d{2}-\d{2}-\d{2}/.test(String(day||''))?Number(String(day).slice(0,4)):0; // 0: sem data
 // Os que têm plano, os que têm registos (pela data de cada um), o atual e o que se está a ver, do mais antigo para o mais recente.
 function yearsInView(){
-  const years=new Set([...aiPlanYears(),planNow.year,PLAN_YEAR]);
+  const years=new Set([...aiPlanYears(),openNow.year,PLAN_YEAR]);
   diaryCache.forEach(record=>years.add(yearOf(diaryDateOf(record))));
   Object.values(LOGS).forEach(list=>(list||[]).forEach(entry=>{if(!(diaryLoaded&&isDiaryMirrorEntry(entry)))years.add(yearOf(entry.date));}));
   years.delete(0);return [...years].sort((a,b)=>a-b);
@@ -2464,17 +2464,19 @@ function renderYears(){
     if(focused)row.querySelector(`[data-year="${focused}"]`)?.focus({preventScroll:true});
   }
   row.dataset.year=PLAN_YEAR;
-  row.querySelectorAll('.year-tab').forEach(button=>{const year=+button.dataset.year;button.classList.toggle('sel',year===PLAN_YEAR);button.setAttribute('aria-pressed',String(year===PLAN_YEAR));button.setAttribute('aria-label',`Ver ${year}${year===planNow.year?', o ano atual':''}`);});
+  row.querySelectorAll('.year-tab').forEach(button=>{const year=+button.dataset.year;button.classList.toggle('sel',year===PLAN_YEAR);button.setAttribute('aria-pressed',String(year===PLAN_YEAR));button.setAttribute('aria-label',`Ver ${year}${year===openNow.year?', o ano atual':''}`);});
   if(moved)centreYear();
-  const away=PLAN_YEAR!==planNow.year;
-  $('yearStrip').hidden=!away;$('yearStripText').textContent=away?`Estás a ver ${PLAN_YEAR}`:'';$('yearBackBtn').textContent=`Voltar a ${planNow.year}`;
 }
 // Desliza só a linha dos anos, nunca a página.
 function centreYear(){const row=$('yearTabs'),button=row.querySelector('.sel');if(button)row.scrollLeft=button.offsetLeft-(row.clientWidth-button.offsetWidth)/2;}
 $('yearTabs').addEventListener('wheel',event=>{const row=$('yearTabs');if(row.scrollWidth>row.clientWidth&&event.deltaY){event.preventDefault();row.scrollLeft+=event.deltaY;}},{passive:false});
-function consultYear(year){if(year===PLAN_YEAR)return;usePlanOf(year);buildCalendar();selectWeek(year===planNow.year?planNow.week:week);}
-function consultNow(){syncPlanClock();if(PLAN_YEAR!==planNow.year){usePlanOf(planNow.year);buildCalendar();}selectWeek(planNow.week);}
-$('yearBackBtn').onclick=consultNow;
+// Um ano futuro abre na semana 1; um passado, na semana que estava à vista (ou na última, se não existir); o atual, na semana atual.
+function consultYear(year){
+  if(year===PLAN_YEAR)return;
+  const seen=week;syncPlanClock();
+  usePlanOf(year);buildCalendar();selectWeek(year===openNow.year?openNow.week:year>openNow.year?1:seen);
+}
+function consultNow(){syncPlanClock();if(PLAN_YEAR!==openNow.year){usePlanOf(openNow.year);buildCalendar();}selectWeek(openNow.week);}
 setInterval(syncPlanClock,60000);
 ['focus','pageshow'].forEach(type=>addEventListener(type,syncPlanClock));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPlanClock();});
@@ -2834,8 +2836,9 @@ const logYears=new Map();
 // Quem está a ver outro ano pode não reparar que o registo novo fica com a data de hoje.
 function showFichaYearNote(){
   const note=$('fichaYearNote'),date=$('fData').value,year=yearOf(date);
-  const warn=!!modalFicha&&PLAN_YEAR!==planNow.year&&!!year&&year!==PLAN_YEAR&&isoWeekOf(date).year!==PLAN_YEAR;
-  note.hidden=!warn;note.textContent=warn?`⚠️ Estás a ver ${PLAN_YEAR}, mas este registo fica com a data ${date===toISODate(new Date())?'de hoje, ':''}${fmtDate(date)}. Se for de ${PLAN_YEAR}, muda a data.`:'';
+  const today=date===toISODate(new Date());
+  const warn=!!modalFicha&&PLAN_YEAR!==openNow.year&&!!year&&year!==PLAN_YEAR&&(today||isoWeekOf(date).year!==PLAN_YEAR);
+  note.hidden=!warn;note.textContent=warn?`⚠️ Estás a ver ${PLAN_YEAR}, mas este registo fica com a data ${today?'de hoje, ':''}${fmtDate(date)}. Se for de ${PLAN_YEAR}, muda a data.`:'';
 }
 function openModal(f){
   if(String(modalFicha)!==String(f))logYears.clear();
@@ -5375,6 +5378,8 @@ const aiFichaName=id=>`Ficha ${id}${CATALOG[id]?` — ${CATALOG[id]}`:''}`;
 const aiWeekSpan=(year,weekNumber)=>{const start=aiWeekStart(year,weekNumber);return `${toISODate(start)} a ${toISODate(addAiDays(start,6))}`;};
 const aiWeeksOf=(fichaId,year)=>Object.entries(AI_PLANS[year]||{}).filter(([,ids])=>ids.some(id=>String(id)===String(fichaId))).map(([weekNumber])=>Number(weekNumber)).sort((a,b)=>a-b);
 const aiNextWeekOf=(fichaId,{year,week:weekNumber})=>aiPlanYears().flatMap(item=>aiWeeksOf(fichaId,item).map(number=>({year:item,week:number}))).find(item=>item.year>year||item.year===year&&item.week>weekNumber);
+// A primeira semana com fichas depois da indicada, no plano desse ano ou no seguinte que houver.
+const aiNextPlannedWeek=({year,week:weekNumber})=>aiPlanYears().flatMap(item=>Object.entries(AI_PLANS[item]).filter(([,ids])=>ids.length).map(([number,ids])=>({year:item,week:Number(number),ids}))).filter(item=>item.year>year||item.year===year&&item.week>weekNumber).sort((a,b)=>a.year-b.year||a.week-b.week)[0];
 /* Ficha completa: todas as semanas previstas num ano e, em cada uma, os registos que lá foram feitos.
    A semana e o ano saem sempre da data do registo; o texto é o gravado, sem resumos. */
 function getAiFichaRecords(fichaId){
@@ -5490,7 +5495,7 @@ function answerAiPlan(query,now=new Date()){
   if(weeks.length<=1){
     const target=weeks[0]||current,ids=AI_PLANS[target.year]?.[target.week],span=aiWeekSpan(target.year,target.week);
     if(!AI_PLANS[target.year])return done([`Não tenho o plano de ${target.year}. Só tenho os planos de ${years.join(' e ')}.`],{quality:AI_QUALITY_NONE});
-    if(!ids){const after=aiWeekStart(target.year+1,1);return done([`Não há fichas previstas: é a semana ${target.week} de ${target.year} (${span}) e o plano desse ano só tem 52 semanas.`,...(AI_PLANS[target.year+1]?[`A semana 1 de ${target.year+1} começa em ${toISODate(after)}.`]:[]),`Origem: Plano Semanal de ${target.year}.`]);}
+    if(!ids?.length){const next=aiNextPlannedWeek(target);return done([`Não há fichas previstas: é a semana ${target.week} de ${target.year} (${span})${ids?'':' e o plano desse ano só tem 52 semanas'}.`,...(next?[`Próxima semana com fichas: semana ${next.week} de ${next.year} (${aiWeekSpan(next.year,next.week)}): fichas ${next.ids.join(', ')}.`]:[]),`Origem: Plano Semanal de ${[...new Set([target.year,next?.year||target.year])].join(' e ')}.`]);}
     return done([`Semana ${target.week} de ${target.year} (${span}): ${aiPlural(ids.length,'ficha prevista','fichas previstas')}.`,'',...ids.map(id=>`- ${aiFichaName(id)}`),'',`Origem: Plano Semanal de ${target.year}.`]);
   }
   const missing=[...new Set(weeks.filter(item=>!AI_PLANS[item.year]).map(item=>item.year))];

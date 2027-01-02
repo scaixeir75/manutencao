@@ -172,17 +172,20 @@ test('31/12, 01/01, 03/01 e 04/01 com a app sempre aberta',async({page})=>{
   expect(meses2026).not.toEqual(meses2027);
   const semana53={semana:53,ano:2026,caixa:'53',rotulo:'SEMANA DO ANO · DEZ 2026',fichas:0,vazio:aviso,meses:meses2026};
   expect(await plano(page)).toMatchObject(semana53);
-  expect(await um(page,'plano desta semana')).toMatch(/Não há fichas previstas: é a semana 53 de 2026/);
+  const so53=/Não há fichas previstas: é a semana 53 de 2026[^\n]*\nPróxima semana com fichas: semana 1 de 2027 \(2027-01-04 a 2027-01-10\): fichas 1, 3, 8, 13, 22, 43\./;
+  expect(await um(page,'plano desta semana')).toMatch(so53);
+  // ANOS-002: o Plano passa para 2027 logo no dia 1; «esta semana» no Assistente continua a ser a de calendário.
+  const semana1={semana:1,ano:2027,caixa:'1',rotulo:'SEMANA DO ANO · JAN 2027',vazio:'',meses:meses2027};
   for(const dia of ['2027-01-01T09:00:00','2027-01-03T23:50:00']){
     await page.clock.setSystemTime(new Date(dia));await page.clock.runFor(61000);
-    expect(await plano(page),dia).toMatchObject(semana53);
+    expect(await plano(page),dia).toMatchObject(semana1);expect(await um(page,'plano desta semana'),dia).toMatch(so53);
     expect(await completo(page,'19'),dia).toContain('Plano de 2026');
     expect(await completo(page,'19'),dia).toContain('A semana atual é a 53 (2026-12-28 a 2027-01-03) e não está prevista para esta ficha.');
   }
   // Passa a meia-noite sem ninguém tocar no telemóvel.
   await page.clock.setSystemTime(new Date('2027-01-04T00:00:30'));await page.clock.runFor(61000);
   const depois=await plano(page);
-  expect(depois).toMatchObject({semana:1,ano:2027,caixa:'1',rotulo:'SEMANA DO ANO · JAN 2027',vazio:'',meses:meses2027});
+  expect(depois).toMatchObject(semana1);
   expect(depois.fichas).toBe(await page.evaluate(()=>SCHEDULE_2027[1].length));
   expect(await completo(page,'19')).toMatch(/Plano de 2027: 12 semanas previstas/);
   expect(await um(page,'plano desta semana')).toMatch(/^Semana 1 de 2027/);

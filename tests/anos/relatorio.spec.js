@@ -50,7 +50,7 @@ for(const {nome,...ecra} of LARGURAS)test.describe(nome,()=>{
     await servidor.outro('registos_diarios/w1',diario('2025-12-29','Bombas verificadas',ficha(1,'Bombas')));
     await expect(secao(page,1)).toContainText('29/12/2025 — Concluído — Bombas verificadas');await expect(page.locator('.yr')).toContainText('A semana 1 começa em 29/12/2025: um registo dessa semana é de 2025, e por isso não conta nos registos de 2026.');
     expect(Object.fromEntries(await linhas(page.locator('.yr'),'yr-sums'))['Registos de 2026, cada um contado uma vez']).toBe('5');
-    await tocar(page.locator('#goHomeBtn'));await expect(page.locator('#yearStrip')).toContainText('Estás a ver 2026');expect(await page.evaluate(()=>document.body.classList.contains('year-report'))).toBe(false);
+    await tocar(page.locator('#goHomeBtn'));await expect(page.locator('#yearTabs .sel')).toHaveText('2026');expect(await page.evaluate(()=>document.body.classList.contains('year-report'))).toBe(false);
   });
 });
 

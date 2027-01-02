@@ -1,6 +1,6 @@
 # PMP — Contexto de continuidade para Code / Claude Code / Codex
 
-Atualizado em 2027-01-01 (secção 23). Ler integralmente antes de intervir.
+Atualizado em 2027-01-02 (secção 25). Ler integralmente antes de intervir.
 Este documento transmite contexto e restrições; não autoriza trabalho novo,
 chamadas externas, alterações de dados, commit, push ou deploy por si só.
 O pedido atual do titular define o bloco a executar.
@@ -174,7 +174,7 @@ Não reabrir sem evidência nova de regressão. Manter:
   limpos; geração de sessão bloqueia callbacks obsoletos e listeners duplicados.
 - P06: 4 fotos; 10 MiB por input; 1 MiB por Data URL processada;
   3 MiB agregado; PNG/JPEG/WebP/GIF; validação também na gravação/edição.
-- P07: allowlist pública, `pmp-public-shell-v22`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
+- P07: allowlist pública, `pmp-public-shell-v23`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
   runtime privadas/autenticadas e limpeza explícita dos caches legacy conhecidos.
   Não restaurar cache genérico nem eliminar caches desconhecidos.
 
@@ -234,6 +234,7 @@ Outras suites disponíveis no repositório, sem atribuir aqui um resultado P08:
 | `tests/folha44/importar.test.mjs` e `importar.spec.js` | Importação de folhas 44 antigas: validação, estados, gravação sem duplicar, contadores. |
 | `tests/folha44/importar-acesso.spec.js` | Chegar à importação só com toques reais, em 390 e 1366 px, e a app utilizável no fim. |
 | `tests/ligacoes/ligacoes.spec.js` | Ligar cada assunto à sua ficha: frases inventadas, correções, histórico, relatório, Assistente, sem rede (toques reais, 390 e 1366 px) e tempo com 3000 registos. |
+| `tests/anos/` | Anos no Plano Semanal, históricos, relatório do ano e Assistente por ano, com toques reais em 390 e 1366 px. |
 | `tests/visitas.spec.js` | Visitas de empresas no Assistente (frases e registos inventados em `tests/assistente/visitas.js`). |
 | `tests/visitas-tipo.spec.js` | Visitas preventivas, corretivas e só visita: frases, perguntas e os dois painéis com toques reais em 390 e 1366 px. |
 | `tests/ai-understanding.spec.js` | Compreensão do Assistente no `index.html` verdadeiro (Firebase simulado, dados fictícios em `tests/assistente/`). |
@@ -313,9 +314,9 @@ reais e aguardar o bloco concreto. Não criar trabalho novo para ocupar a sessã
 - `index.html` passou a ter `SCHEDULE_2026`/`MONTHS_2026` (plano anterior,
   inalterado) e `SCHEDULE_2027`/`MONTHS_2027` (folha «Plano Manutenção
   Preventivo 2027»). `PLAN_YEAR` era o ano ISO da semana atual; desde a secção 24 é o ano à vista;
-  `SCHEDULE` e `MONTHS` apontam para o plano desse ano. A troca é automática
+  `SCHEDULE` e `MONTHS` apontam para o plano desse ano. A troca era automática
   na semana 1 de 2027 (segunda, 04/01/2027); a semana ISO 53 de 2026 continua
-  no plano 2026 e mostra-se como semana 53, sem fichas (secção 16).
+  no plano 2026 e mostra-se como semana 53, sem fichas (secção 16). Desde a secção 25 o Plano abre em 2027 logo a 1 de janeiro.
 - Fonte: `Docs/Planos/Plano_Manutencao_Preventivo_2027.jpg`. A fotografia do plano é privada e
   nunca vai para o Git. Leitura célula a
   célula da fotografia, sem células duvidosas, confirmada visualmente sobre a
@@ -510,7 +511,7 @@ Não foi experimentado no telemóvel.
   por enviar só segue depois de a lista do Diário estar atualizada (`diaryListIsFresh`); se outra já existir
   nessa data, fica em «Por enviar» com «Comparar e atualizar». O `get` a um caminho vazio serve só para
   esperar pela lista: não o retirar, senão podem ficar duas folhas da mesma data.
-- **Sem rede:** `sw.js` (v22) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
+- **Sem rede:** `sw.js` (v23) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
   de abrir) e completa-os quando a app abre com rede. Ao mudar o leitor ou o SDK, subir a versão da cache.
 - **Assistente:** `answerSheetQuestion` responde só com registos gravados: última, num dia, média, mínimo,
   máximo, consumos (com datas e valores usados), NOK, gasóleo e relatório. Diz o que falta e não estima.
@@ -822,6 +823,8 @@ caixas das secções 21 e 22.
 
 ## 24. Anos à vista — ANOS-001 (2027-01-01, Claude)
 
+**A secção 25 substitui o que aqui se diz sobre a faixa «Estás a ver …» e sobre o ano e a semana em que o Plano abre.**
+
 **Estado: publicado em 2027-01-02**, com autorização do titular. Cache v22. Regras do Firebase iguais. Nenhum registo muda nem é movido: é só a forma de mostrar.
 
 - **Planos numa só lista:** `PLANS` (`index.html`) tem um ano por linha, com as fichas de cada semana (`schedule`) e os meses (`months`).
@@ -857,6 +860,38 @@ caixas das secções 21 e 22.
 - `ficha-semanas.spec.js` mudou num ponto pedido: quem consultava outra semana já não é levado para o ano novo. Dois testes do núcleo da folha 44
   perguntavam «em agosto» sem data fixa e falhavam desde 01/01/2027, também na v21: passaram a ter data fixa.
 - **Por confirmar num telemóvel verdadeiro:** a faixa no iPhone com a app instalada e a impressão a partir do telemóvel.
+
+## 25. Anos mais simples — ANOS-002 (2027-01-02, Claude)
+
+**Estado: publicado em 2027-01-02**, com autorização do titular. Cache v23. Regras do Firebase iguais. Nenhum registo muda.
+
+- **Sem faixa:** «Estás a ver …» e «Voltar a …» deixaram de existir. O botão do ano aceso diz o ano, e é por ele que se muda. O calendário
+  fica logo por baixo dos botões. O aviso dentro da ficha (`showFichaYearNote`) mantém-se: um registo com a data de hoje avisa sempre que o
+  ano à vista não é o atual, também nos dias 1 a 3 de janeiro.
+- **Duas «semanas de hoje»:** `openNow` (`openingWeek`) é onde o Plano abre e para onde vai «Semana Actual»; `planNow` é a semana de calendário
+  (ISO) e serve só o Assistente. `openNow` é o ano civil de hoje: de 1 de janeiro até à semana 1, já é a semana 1; se os últimos dias de
+  dezembro forem da semana 1 do ano seguinte, é essa (31/12/2029 abre em 2030, semana 1).
+- **Os registos não mudam:** data, semana gravada (`isoWeek`) e semana do plano em que contam (`isoWeekOf`) são as de antes. Um registo de
+  02/01/2027 continua na semana 53 de 2026, mesmo feito a partir da semana 1 de 2027.
+- **Mudar de ano** (`consultYear`): futuro, semana 1; passado, a mesma semana que estava à vista ou a última; atual, a semana atual. As fichas
+  aparecem logo.
+- **Passagem de ano com a app aberta** (`syncPlanClock`): à meia-noite de 1 de janeiro, quem estava na semana atual passa para o ano novo.
+  Quem consultava outra semana ou outro ano fica onde está.
+- **Assistente:** «esta semana» é a de calendário. Se não tiver fichas previstas, a resposta diz também a próxima semana com fichas e quais são
+  (`aiNextPlannedWeek`). Nos dias 1 a 3 de janeiro, uma ficha ou uma semana pedida sem ano continua a ser a do ano da semana de calendário.
+- **2028 ainda não tem plano:** a partir de 01/01/2028 a app abre em 2028 e diz que não há plano, até se juntar uma linha a `PLANS`.
+
+### Validação (2027-01-02)
+
+- `tests/anos/` e `ficha-semanas` 60/60 com o código final, com toques reais em 390 px e 1366 px (o `ficha-semanas` chama a app por código): 31/12/2026,
+  01, 03 e 04/01/2027, 31/12/2027, 01 e 03/01/2028, 31/12/2029 e 01/01/2030; meia-noite na semana atual, a consultar outra e com uma ficha aberta.
+- Anos, semanas, Assistente, datas, Diário, caixas de texto e telemóvel 171/171; folha 44, sem rede, ligações, visitas, sessão, cópias,
+  fotografias, XSS e backtest 169/169; desempenho 1/1; regras no emulador 21/21; `emulador.js` 16/16; Node 149/149; sintaxe 13 scripts.
+- **Uma falha na primeira volta do `emulador.js`** (15/16), no teste que fecha e reabre a app com fotografias por enviar, com outros testes a correr ao
+  mesmo tempo. Sozinho passou 16/16, e esse teste mais 6/6. A mensagem não ficou guardada, por isso a causa está por apurar; o código do envio não mudou.
+- `firebase-production-compat.test.mjs` não se validou: precisa do emulador e lê a exportação verdadeira.
+- **Testes antigos ajustados ao pedido:** os que esperavam a faixa ou a semana 53 ao abrir em janeiro.
+- **Por confirmar num telemóvel verdadeiro:** o aspeto sem a faixa.
 
 ## Prompt de arranque
 
