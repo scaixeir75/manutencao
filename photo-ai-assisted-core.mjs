@@ -145,18 +145,31 @@ function lastValidReading(id,readings){
  }
  return {valid,base};
 }
-// Última leitura válida de cada contador, antes da data da folha. Um registo sem contadores estruturados não conta.
+/* Última leitura válida de cada contador, antes da data da folha. Um registo sem contadores estruturados não conta.
+   Só se olha para as leituras dos 90 dias que acabam na mais próxima: uma folha de outro ano, com um engano ou com um contador que
+   já foi trocado, não estraga a comparação. Quando a leitura mais próxima é a seguinte (folhas antigas importadas depois), vem em next:
+   a primeira que bate certo com a que vem depois dela, para um engano seguinte não assinalar uma folha certa. */
+const NEAR_DAYS=90,readCounters=new WeakMap(); // a mesma lista só se lê uma vez: um ficheiro com um ano de folhas compara-se 365 vezes
+function countersOf(rows){
+ if(!readCounters.has(rows)){
+  const all=dedupeDiaryHistory(rows).filter(r=>r.structuredData&&dateOf(r)).sort(byTime);
+  readCounters.set(rows,Object.fromEntries(Object.keys(COUNTER_LIMITS).map(id=>[id,all.map(r=>({value:findValue(r.structuredData,['counters',id,'counter'])?.value,date:dateOf(r)})).filter(r=>typeof r.value==='number')])));
+ }
+ return readCounters.get(rows);
+}
 export function previousCounters(rows,date){
- const out={},older=dedupeDiaryHistory(rows).filter(r=>r.structuredData&&dateOf(r)&&dateOf(r)<date).sort(byTime);
- for(const id of Object.keys(COUNTER_LIMITS)){
-  const {valid,base}=lastValidReading(id,older.map(r=>({value:findValue(r.structuredData,['counters',id,'counter'])?.value,date:dateOf(r)})).filter(r=>typeof r.value==='number'));
-  const at=r=>({value:r.value,date:r.date,days:daysBetween(r.date,date)});if(valid)out[id]={...at(valid),...(base?{base:at(base)}:{})};
+ const out={};
+ for(const [id,readings] of Object.entries(countersOf(rows))){
+  const older=readings.filter(r=>r.date<date),newer=readings.filter(r=>r.date>date),next=newer.find((r,i)=>!newer[i+1]||follows(id,r,newer[i+1]));
+  const {valid,base}=lastValidReading(id,older.filter(r=>daysBetween(r.date,older.at(-1).date)<=NEAR_DAYS));
+  const at=r=>({value:r.value,date:r.date,days:Math.abs(daysBetween(r.date,date))}),nearer=next&&(!valid||at(next).days<at(valid).days);
+  if(valid||nearer)out[id]={...(valid?at(valid):{}),...(base?{base:at(base)}:{}),...(nearer?{next:at(next)}:{})};
  }
  return out;
 }
 // O leitor aceita um só número de dias: recebe os contadores do registo mais recente; os outros são verificados aqui.
 export function readerPrevious(previous){
- const all=Object.values(previous);if(!all.length)return null;
+ const all=Object.values(previous).filter(p=>p.date);if(!all.length)return null;
  const date=all.map(p=>p.date).sort().at(-1),names={electricity:'eletricidade',water:'agua',gas:'gas'},out={dias:0};
  for(const [id,p] of Object.entries(previous))if(p.date===date){out.dias=p.days;out[names[id]]=p.value;}
  return out;
@@ -164,10 +177,18 @@ export function readerPrevious(previous){
 const dayPt=iso=>`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}`;
 export function counterWarning(id,raw,previous){
  const {ok,value}=readSheetValue(id,raw),before=previous?.[id];if(!isCounter(id)||!ok||value===null||!before)return null;
- const base=before.base;if(base&&value>=base.value&&value<=base.value+COUNTER_LIMITS[id]*Math.max(1,base.days))return null; // a leitura errada era a que subiu demais
- const key=`${value}|${before.value}|${before.date}|${before.days}`,since=`${before.value}, em ${dayPt(before.date)}`;
- if(value<before.value)return {kind:'recua',key,text:`O contador recua: a leitura anterior é ${since}.`};
- if(value>before.value+COUNTER_LIMITS[id]*Math.max(1,before.days))return {kind:'salta',key,text:`Subiu ${value-before.value} desde a leitura anterior (${since}). É mais do que o normal para ${before.days===1?'1 dia':before.days+' dias'}.`};
+ const most=days=>COUNTER_LIMITS[id]*Math.max(1,days),period=days=>days===1?'1 dia':days+' dias';
+ if(before.date){
+  const base=before.base;if(base&&value>=base.value&&value<=base.value+most(base.days))return null; // a leitura errada era a que subiu demais
+  const key=`${value}|${before.value}|${before.date}|${before.days}`,since=`${before.value}, em ${dayPt(before.date)}`;
+  if(value<before.value)return {kind:'recua',key,text:`O contador recua: a leitura anterior é ${since}.`};
+  if(value>before.value+most(before.days))return {kind:'salta',key,text:`Subiu ${value-before.value} desde a leitura anterior (${since}). É mais do que o normal para ${period(before.days)}.`};
+ }
+ // A leitura gravada mais próxima é a seguinte: esta não pode ser maior do que ela, nem ficar longe demais.
+ const next=before.next;if(!next)return null;
+ const key=`${value}|seguinte|${next.value}|${next.date}|${next.days}`,then=`${next.value}, em ${dayPt(next.date)}`;
+ if(value>next.value)return {kind:'passa',key,text:`É mais do que a leitura seguinte, que é ${then}.`};
+ if(next.value>value+most(next.days))return {kind:'falta',key,text:`Até à leitura seguinte (${then}) sobe ${next.value-value}. É mais do que o normal para ${period(next.days)}.`};
  return null;
 }
 export const isSheetRecord=r=>!!r?.structuredData&&String(r.fichaId||'')==='44'&&!mirror(r);
@@ -263,6 +284,11 @@ function sheetStates(rows,item,period){
 }
 const checkName=c=>sheetLines(c.item==='total'?'':'9999').find(l=>l.check[0]===c.section&&l.check[1]===c.item)?.label||`${c.section} ${c.item}`;
 const when=period=>period?` ${period.label}`:'';
+// Uma resposta que junta anos diz o número de cada um.
+function byYear(items,show){
+ const years=new Map();for(const item of items){const year=item.date.slice(0,4);years.set(year,[...(years.get(year)||[]),item]);}
+ return years.size>1?[`Por ano: ${[...years].sort((a,b)=>a[0].localeCompare(b[0])).map(([year,list])=>`${year}: ${show(list,year)}`).join(' · ')}.`]:[];
+}
 function answerConsumption(rows,item,period,{perDay,today}){
  const all=sheetReadings(rows,item).filter(m=>typeof m.value==='number'),[name,of,unit]=COUNTER_NAMES[item.id];
  if(!all.length)return insufficient(`Não há leituras do contador ${of} gravadas na folha 44.`);
@@ -281,9 +307,11 @@ function answerConsumption(rows,item,period,{perDay,today}){
   if(period.from&&first.date>period.from)notes.push(`Falta leitura no início: a primeira é de ${first.date}, não de ${period.from}.`);
   if(end&&last.date<end)notes.push(`Falta leitura no fim: a última é de ${last.date}, não de ${end}.`);
  }
+ // O consumo de cada ano vai da última leitura antes dele (ou da primeira que há) até à última desse ano: a soma dos anos é o total.
+ const years=drops.length?[]:byYear(used.slice(1),(list,year)=>`${round(list.at(-1).value-(used.filter(m=>m.date.slice(0,4)<year).at(-1)||first).value)} ${unit}`);
  const total=last.value-first.value,days=daysBetween(first.date,last.date),average=round(total/days);
  return {status:'OK',metric:'consumption',result:perDay?average:total,count:used.length,partial:notes.length?'O período não tem leituras em todo o seu início e fim, ou há uma leitura por confirmar.':'',
-  text:[perDay?`${showNumber(average)} ${unit} por dia (${total} ${unit} em ${days} ${days===1?'dia':'dias'}).`:`${total} ${unit}.`,`Leituras: ${first.value} em ${first.date} e ${last.value} em ${last.date}.`,...notes].join('\n'),basis:`Origem: contador ${of}, folha 44`,context:name};
+  text:[perDay?`${showNumber(average)} ${unit} por dia (${total} ${unit} em ${days} ${days===1?'dia':'dias'}).`:`${total} ${unit}.`,`Leituras: ${first.value} em ${first.date} e ${last.value} em ${last.date}.`,...years,...notes].join('\n'),basis:`Origem: contador ${of}, folha 44`,context:name};
 }
 function nearestReadings(all,period){
  const before=period?.from&&all.filter(m=>m.date<period.from).at(-1),after=period?.to&&all.find(m=>m.date>period.to);
@@ -299,9 +327,9 @@ function answerReadings(rows,item,period,metric){
  const unitOf=m=>item.id==='ph'?'':item.unit||m.recordedUnit||m.unit||'',show=m=>`${showNumber(m.value)}${unitOf(m)?' '+unitOf(m):''}`,week=m=>item.value[1]===null&&item.value[0]==='dishwasher'?` (semana ${m.item.replace('week','')})`:'';
  const done=(result,text,list=used)=>({status:'OK',metric,result,count:used.length,text,basis:originOf(list),context:item.name});
  if(metric==='value')return done(used.at(-1).value,used.map(m=>show(m)+week(m)).join('\n'));
- if(metric==='list')return done(used.at(-1).value,[...used.slice(-31).map(m=>`${m.date} — ${show(m)}${week(m)}`),...(used.length>31?[`E mais ${used.length-31} leituras antes destas.`]:[])].join('\n'));
+ if(metric==='list')return done(used.at(-1).value,[...used.slice(-31).map(m=>`${m.date} — ${show(m)}${week(m)}`),...(used.length>31?[`E mais ${used.length-31} leituras antes destas.`]:[]),...byYear(used,list=>`${list.length} ${list.length===1?'leitura':'leituras'}`)].join('\n'));
  if(metric==='last'){const m=used.at(-1);return done(m.value,`${show(m)}${week(m)} em ${m.date}`,[m]);}
- if(metric==='average'){if(fuel)return insufficient('O gasóleo é registado em quartos de depósito: não calculo a média.');const value=round(used.reduce((sum,m)=>sum+m.value,0)/used.length);return done(value,show({...used[0],value})+(used.length===1?' (só há uma leitura)':''));}
+ if(metric==='average'){if(fuel)return insufficient('O gasóleo é registado em quartos de depósito: não calculo a média.');const value=round(used.reduce((sum,m)=>sum+m.value,0)/used.length);const mean=list=>show({...used[0],value:round(list.reduce((sum,m)=>sum+m.value,0)/list.length)});return done(value,[show({...used[0],value})+(used.length===1?' (só há uma leitura)':''),...byYear(used,mean)].join('\n'));}
  const rank=m=>fuel?FUEL_ORDER.indexOf(m.value):m.value,best=(metric==='min'?Math.min:Math.max)(...used.map(rank)),hits=used.filter(m=>rank(m)===best);
  return done(hits[0].value,`${show(hits[0])}${item.value[1]===null?week(hits[0]):''} em ${listDates(hits.map(m=>m.date),5)}`);
 }
@@ -309,10 +337,11 @@ function answerStates(rows,item,period,metric){
  const all=sheetStates(rows,item,period),marked=all.filter(c=>c.status==='OK'||c.status==='NOK'),of=item?` ${item.of}`:'';
  if(!marked.length)return insufficient(`Não há estados OK ou NOK${of} gravados na folha 44${when(period)}.`,{empty:!sheetStates(rows,item).some(c=>c.status==='OK'||c.status==='NOK')});
  const wanted=metric==='countOk'?'OK':'NOK',hits=marked.filter(c=>c.status===wanted),sheets=new Set(marked.map(c=>c.date+c.timestamp)).size,done=(result,text)=>({status:'OK',metric,result,count:marked.length,text,basis:originOf(hits.length?hits:marked,'folha').replace(/Origem: \d+ folhas?/,`Origem: ${hits.length?new Set(hits.map(c=>c.date+c.timestamp)).size+' de ':''}${sheets} ${sheets===1?'folha':'folhas'}`).replace(' da folha 44',''),context:item?.name||'folha 44'});
- if(metric!=='nok')return done(hits.length,`${hits.length}x`);
+ const years=byYear(hits,list=>`${list.length}x`);
+ if(metric!=='nok')return done(hits.length,[`${hits.length}x`,...years].join('\n'));
  if(!hits.length)return done(0,`Nenhum NOK${of}${when(period)}, em ${sheets} ${sheets===1?'folha':'folhas'} com esse estado marcado.`);
  const several=!item||item.check[1]===null;
- return done(hits.length,[...new Set(hits.map(c=>several?`${c.date} — ${checkName(c)}`:c.date))].join('\n'));
+ return done(hits.length,[...new Set(hits.map(c=>several?`${c.date} — ${checkName(c)}`:c.date)),...years].join('\n'));
 }
 function answerReport(rows,period,metric){
  const all=rows.filter(r=>(r.structuredData?.reportItems||[]).some(Boolean)).sort(byTime);if(!all.length)return null;
@@ -332,7 +361,8 @@ export function answerSheetQuestion(key,rows=[],{now=new Date(),readPeriods=null
  const day=!periods.length&&rest.match(/\bdia (\d{1,2})\b/);
  if(day&&+day[1]>=1&&+day[1]<=31){let y=now.getFullYear(),m=now.getMonth()+1;if(+day[1]>now.getDate()){m-=1;if(!m){m=12;y-=1;}}const iso=`${y}-${two(m)}-${two(+day[1])}`;periods=[{unit:'day',from:iso,to:iso,label:`em ${iso}`}];}
  const follow=previous&&/^e\b/.test(text)&&!OTHER_TOPIC.test(rest)&&(items.length||metric||periods.length);
- if(follow){if(!items.length&&!report){items=previous.items;report=previous.report;Object.assign(flags,previous.flags);}metric=metric||previous.metric;if(!periods.length)periods=previous.periods;}
+ const asked=metric; // «e a última leitura?» procura em todos os anos, mesmo que a pergunta anterior fosse de um só
+ if(follow){if(!items.length&&!report){items=previous.items;report=previous.report;Object.assign(flags,previous.flags);}metric=metric||previous.metric;if(!periods.length&&!(metric==='last'&&asked==='last'))periods=previous.periods;}
  const states=metric==='nok'||metric==='countNok'||metric==='countOk',counters=items.filter(s=>COUNTER_LIMITS[s.id]);
  if(OTHER_TOPIC.test(rest)&&!states&&!(metric==='consumption'&&counters.length))return null;
  const sheets=dedupeDiaryHistory(rows).filter(r=>r.structuredData);

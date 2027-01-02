@@ -30,7 +30,7 @@ test('cloro: até 15/11/2026 é Total, desde 16/11/2026 é Combinado',()=>{
 const maus=[
   ['não é json','{"formato":',/formato \.json/],['outro formato',JSON.stringify({formato:'x',folhas:[]}),/não é de folhas 44/],['lista em vez de objeto','[]',/não é de folhas 44/],['sem folhas',ficheiro(),/não tem folhas/],
   ['campo a mais no ficheiro',JSON.stringify({formato:'folha44-importar-v1',folhas:[folha('2026-12-01')],outro:1}),/campo desconhecido/],
-  ['data impossível',ficheiro(folha('2026-02-30')),/Folha n\.º 1: a data «2026-02-30» não é válida/],['sem data',ficheiro({...folha('2026-12-01'),data:undefined}),/n\.º 1: a data falta/],['data futura',ficheiro(folha('2026-12-23')),/23\/12\/2026: essa data ainda não chegou/],['data antiga',ficheiro(folha('1999-01-01')),/demasiado antiga/],
+  ['data impossível',ficheiro(folha('2026-02-30')),/Folha n\.º 1: a data «2026-02-30» não é válida/],['sem data',ficheiro({...folha('2026-12-01'),data:undefined}),/n\.º 1: a data falta/],['data futura',ficheiro(folha('2026-12-23')),/23\/12\/2026: essa data ainda não chegou/],['data antiga',ficheiro(folha('0206-01-01')),/demasiado antiga/],
   ['data repetida',ficheiro(folha('2026-12-01'),folha('2026-12-01')),/01\/12\/2026: há duas folhas com esta data \(n\.º 1 e n\.º 2\)/],
   ['valor desconhecido',ficheiro(folha('2026-12-01',{piscina:'3'})),/01\/12\/2026: «piscina» não é um valor/],['id herdado',ficheiro(folha('2026-12-01',{constructor:'3'})),/«constructor»/],['valor de linha sem valor',ficheiro(folha('2026-12-01',{caldeiras:'3'})),/«caldeiras»/],
   ['contador com ponto',ficheiro(folha('2026-12-01',{agua:'20.561'})),/Água: «20\.561» não é um valor válido/],['texto no pH',ficheiro(folha('2026-12-01',{ph:'sete'})),/pH: «sete»/],['número sem aspas',ficheiro(folha('2026-12-01',{ph:7})),/pH: «7»/],['número enorme',ficheiro(folha('2026-12-01',{ph:'7'.repeat(40)})),/pH/],['gasóleo inventado',ficheiro(folha('2026-12-01',{},{gasoleo:'5/4'})),/Gasóleo/],
@@ -82,4 +82,31 @@ test('contador que salta: a folha seguinte não é assinalada, tenha sido erro o
 });
 test('contador novo: ao fim de três leituras certas entre si, volta a comparar com a última',()=>{
   const novo=agua(['01',9000],['02',3],['03',8],['04',15]);assert.equal(core.previousCounters(novo,'2026-12-05').water.value,15);assert.equal(core.counterWarning('water','20',core.previousCounters(novo,'2026-12-05')),null);
+});
+
+/* ANOS-001 — folhas de outros anos */
+const luz=(...pares)=>pares.map(([data,v])=>registo(data,{agua:String(v)}));
+test('qualquer ano passado serve, e antes de 16/11/2026 o cloro é sempre Total',()=>{
+  const {sheets,errors}=ler(...['2009-03-02','2018-12-31','2023-11-20','2025-11-16'].map(d=>folha(d,{cloroSegundo:'0,4'})));assert.deepEqual(errors,[]);
+  for(const sheet of sheets){const d=newSheetEntry(sheet,'').structuredData;assert.equal(find(d,'water','total','chlorine')?.value,.4,sheet.date);assert.equal(find(d,'water','combined','chlorine'),undefined,sheet.date);}
+});
+test('contadores: uma folha de outro ano com um engano, ou de um contador trocado, não estraga a comparação',()=>{
+  const antes=core.previousCounters(luz(['2024-05-05',90000],['2026-12-01',600],['2026-12-02',610]),'2026-12-03');
+  assert.deepEqual([antes.water.value,antes.water.date,antes.water.days],[610,'2026-12-02',1]);assert.equal(core.counterWarning('water','620',antes),null);assert.equal(core.counterWarning('water','60',antes).kind,'recua');
+  // Sem nada por perto, serve a leitura mais próxima que houver antes.
+  assert.equal(core.previousCounters(luz(['2024-05-05',500]),'2026-12-03').water.value,500);
+});
+test('contadores: uma folha antiga compara-se com a leitura mais próxima, mesmo que seja a seguinte',()=>{
+  const gravadas=luz(['2024-01-10',100],['2025-06-11',5000]),junto=core.previousCounters(gravadas,'2025-06-10');
+  assert.deepEqual([junto.water.date,junto.water.next.date,junto.water.next.days],['2024-01-10','2025-06-11',1]);
+  assert.equal(core.counterWarning('water','4990',junto),null);assert.equal(core.counterWarning('water','5001',junto).kind,'passa');assert.equal(core.counterWarning('water','4500',junto).kind,'falta');
+  // Com a mesma distância para os dois lados vale a anterior; só com leituras depois, não há contadores anteriores para o leitor.
+  assert.equal(core.previousCounters(luz(['2025-06-09',4980],['2025-06-11',5000]),'2025-06-10').water.next,undefined);
+  const sem=core.previousCounters(luz(['2025-06-11',5000]),'2025-06-10');assert.equal(core.readerPrevious(sem),null);assert.equal(core.counterWarning('water','4990',sem),null);
+  // A leitura seguinte é que está errada: a folha certa não fica assinalada.
+  const torta=core.previousCounters(luz(['2025-06-11',60],['2025-06-12',5010],['2025-06-13',5020]),'2025-06-10');assert.equal(torta.water.next.date,'2025-06-12');assert.equal(core.counterWarning('water','4990',torta),null);
+});
+test('importar por partes: o segundo ficheiro não repete o primeiro, seja de que ano for',()=>{
+  const ano=Array.from({length:60},(_,i)=>folha(new Date(Date.UTC(2023,0,1+i)).toISOString().slice(0,10),{agua:String(100+i)})),gravadas=ler(...ano.slice(0,40)).sheets.map((s,i)=>({...newSheetEntry(s,'Rotina'),id:'g'+i}));
+  const estados=classifySheets(ler(...ano).sheets,{records:[...gravadas,...luz(['2026-12-01',9000])]}).map(s=>s.state);assert.deepEqual(estados,[...Array(40).fill('igual'),...Array(20).fill('pronta')]);
 });

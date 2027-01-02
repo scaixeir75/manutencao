@@ -156,7 +156,10 @@ test('a marca «semana com registos» compara também o ano',async({page})=>{
   const outra=await page.context().newPage();await abrir(outra,{dados,agora:'2027-03-03T12:00:00'});
   expect((await plano(outra)).marcadas).toEqual([2]);
   // No histórico da ficha, a semana também sai da data e não do número gravado.
-  await outra.evaluate(()=>openModal(19));
+  // ANOS-001: cada ano é um grupo; no telemóvel de 2027, o de 2026 abre com um toque.
+  await outra.locator('#planAiHelper .ai-helper-toggle').click(); // o motor deixa o Assistente aberto, por cima de tudo
+  await outra.evaluate(()=>openModal(19));const ano2026=outra.locator('#logList .year-group[data-key="2026"]');
+  if(!await ano2026.evaluate(group=>group.open))await ano2026.locator('summary').click();
   expect(await outra.locator('#logList .logentry',{hasText:'Revisão completa'}).locator('.lw').first().textContent()).toBe('Semana 41');
   expect(await outra.locator('#logList .logentry',{hasText:'Ronda de ano novo'}).locator('.lw').first().textContent()).toBe('Semana 53');
 });
@@ -200,13 +203,15 @@ test('ao voltar à app muda logo, sem perder rascunhos nem fechar o que está ab
   expect(await plano(page)).toMatchObject({semana:1,ano:2027});
   expect(await page.evaluate(()=>[document.getElementById('overlay').classList.contains('open'),String(modalFicha),...['fObs','fTecnico','fData','diaryText','diaryDate','diaryFicha'].map(id=>document.getElementById(id).value)])).toEqual([true,'19','Texto a meio','Equipa A','2027-01-03','Rascunho por guardar','2027-01-03','22']);
   await page.evaluate(()=>closeModal());
-  // Quem está noutra vista fica nela; quem consulta outra semana do mesmo ano também.
+  // Quem está noutra vista fica nela; quem consulta outra semana também, mesmo que o ano mude (ANOS-001).
   await page.evaluate(()=>switchView('diary'));await voltar('2027-01-11T08:00:00');
   expect(await page.evaluate(()=>[document.getElementById('diaryView').style.display,document.getElementById('diaryText').value,week])).toEqual(['block','Rascunho por guardar',2]);
   await page.evaluate(()=>{switchView('plano');selectWeek(30);});await voltar('2027-01-18T08:00:00');
   expect((await plano(page)).semana).toBe(30);
   await page.evaluate(()=>showReport(19));await voltar('2028-01-03T08:00:00');
-  expect(await page.evaluate(()=>[document.getElementById('reportView').style.display,document.getElementById('planView').style.display,PLAN_YEAR,week])).toEqual(['block','none',2028,1]);
+  expect(await page.evaluate(()=>[document.getElementById('reportView').style.display,document.getElementById('planView').style.display,PLAN_YEAR,week])).toEqual(['block','none',2027,30]);
+  // Quem estava na semana atual passa para o ano novo, que ainda não tem plano.
+  await page.evaluate(()=>document.getElementById('hoje').click());expect(await page.evaluate(()=>[PLAN_YEAR,week])).toEqual([2028,1]);
 });
 
 test('o número de semana gravado não muda: igual ao cálculo anterior em todos os dias de 2020 a 2035',async({page})=>{

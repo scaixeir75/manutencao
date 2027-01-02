@@ -174,7 +174,7 @@ Não reabrir sem evidência nova de regressão. Manter:
   limpos; geração de sessão bloqueia callbacks obsoletos e listeners duplicados.
 - P06: 4 fotos; 10 MiB por input; 1 MiB por Data URL processada;
   3 MiB agregado; PNG/JPEG/WebP/GIF; validação também na gravação/edição.
-- P07: allowlist pública, `pmp-public-shell-v21`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
+- P07: allowlist pública, `pmp-public-shell-v22`, network-first (leitor da folha 44 e SDK: cache primeiro, só URLs exatas), exclusões
   runtime privadas/autenticadas e limpeza explícita dos caches legacy conhecidos.
   Não restaurar cache genérico nem eliminar caches desconhecidos.
 
@@ -312,7 +312,7 @@ reais e aguardar o bloco concreto. Não criar trabalho novo para ocupar a sessã
 
 - `index.html` passou a ter `SCHEDULE_2026`/`MONTHS_2026` (plano anterior,
   inalterado) e `SCHEDULE_2027`/`MONTHS_2027` (folha «Plano Manutenção
-  Preventivo 2027»). `PLAN_YEAR` é o ano ISO da semana atual;
+  Preventivo 2027»). `PLAN_YEAR` era o ano ISO da semana atual; desde a secção 24 é o ano à vista;
   `SCHEDULE` e `MONTHS` apontam para o plano desse ano. A troca é automática
   na semana 1 de 2027 (segunda, 04/01/2027); a semana ISO 53 de 2026 continua
   no plano 2026 e mostra-se como semana 53, sem fichas (secção 16).
@@ -380,7 +380,7 @@ testes locais. As respostas não foram conferidas com registos reais nem no tele
   em `readAiQueries`. O que não é pesquisa (descrição de ocorrência, próxima ação) segue
   para o caminho anterior, `buildUnifiedAiAnalysisBase`.
 - **Plano:** `AI_PLANS` junta `SCHEDULE_2026` e `SCHEDULE_2027`. Ao acrescentar o plano
-  de 2028, acrescentá-lo também aqui. A semana ISO 53 de 2026 responde «sem fichas previstas».
+  de 2028, juntá-lo só à lista `PLANS` (secção 24). A semana ISO 53 de 2026 responde «sem fichas previstas».
 - **Conversa:** `aiConversation` guarda só em memória a última pergunta percebida de cada
   painel; Limpar e sair da sessão apagam-na.
 - **Proteções:** correm primeiro, na frase escrita e na frase percebida. «Código» e
@@ -510,7 +510,7 @@ Não foi experimentado no telemóvel.
   por enviar só segue depois de a lista do Diário estar atualizada (`diaryListIsFresh`); se outra já existir
   nessa data, fica em «Por enviar» com «Comparar e atualizar». O `get` a um caminho vazio serve só para
   esperar pela lista: não o retirar, senão podem ficar duas folhas da mesma data.
-- **Sem rede:** `sw.js` (v21) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
+- **Sem rede:** `sw.js` (v22) guarda o leitor e o SDK 10.12.2 à parte da instalação (uma falha não impede a app
   de abrir) e completa-os quando a app abre com rede. Ao mudar o leitor ou o SDK, subir a versão da cache.
 - **Assistente:** `answerSheetQuestion` responde só com registos gravados: última, num dia, média, mínimo,
   máximo, consumos (com datas e valores usados), NOK, gasóleo e relatório. Diz o que falta e não estima.
@@ -548,7 +548,7 @@ Tudo está em `index.html`; `sw.js` passou à cache v15 (é a única versão que
   servir, volta a perguntar. Só vale para a frase seguinte. Uma pergunta nova feita pelo Assistente tem de
   preencher `waiting`. Sem pergunta em aberto é uma ficha; se não existir: «A Ficha 99 não existe na app.»
 - **Resposta** (`readAiFicha`, `answerAiFicha`, `renderAiFicha`): todas as semanas do plano desse ano, os registos de
-  cada uma, «sem registo na app», «prevista», e «Fora das semanas previstas». Sem ano, usa `PLAN_YEAR`. Os
+  cada uma, «sem registo na app», «prevista», e «Fora das semanas previstas». Sem ano, usa `planNow.year`. Os
   registos vêm de `getFichaScopedEntries`, com o estado que o histórico da ficha mostra. Diário e cópia contam uma
   vez; o mesmo texto no mesmo dia, no Diário e escrito à parte no Histórico, também. Avisa se houver registos por
   enviar ou por carregar. O texto é o gravado: no ecrã mostra-se o início e «Ver tudo»; `fullText` leva tudo a «Copiar».
@@ -558,7 +558,7 @@ Tudo está em `index.html`; `sw.js` passou à cache v15 (é a única versão que
   mudar de semana). O histórico da ficha e o relatório também mostram a semana calculada pela data.
 - **Passagem de semana e de ano** (`syncPlanClock`): de minuto a minuto, ao voltar à app e antes de cada pergunta.
   Muda `PLAN_YEAR`, `SCHEDULE`, `MONTHS`, os meses e a semana. Não troca de vista nem toca em formulários, rascunhos
-  ou registos abertos. Quem consulta outra semana do mesmo ano fica nela. O rótulo da semana mostra o ano.
+  ou registos abertos. Quem consulta outra semana ou outro ano fica onde está (secção 24). O rótulo da semana mostra o ano.
 - **Semana 53 de 2026** (28/12/2026 a 03/01/2027): antes a app mostrava as fichas da 52 como se fossem as atuais.
   Agora diz que não há fichas previstas e quando começa o plano de 2027. No calendário é um quadrado tracejado à parte.
 - **Limites:** em 2028 o Plano Semanal continua a usar o plano de 2027, mas o Assistente diz que não tem esse ano.
@@ -819,6 +819,44 @@ caixas das secções 21 e 22.
   regras no emulador 21/21; `emulador.js` 16/16; casos antigos do Assistente, só localmente, 127/127.
 - 724 perguntas em 6 conjuntos inventados: os ícones não mudaram nenhuma resposta.
 - **Por confirmar num telemóvel verdadeiro:** o ditado, a tecla «Enviar» do teclado e o ✨ no iPhone com a app instalada.
+
+## 24. Anos à vista — ANOS-001 (2027-01-01, Claude)
+
+**Estado: publicado em 2027-01-02**, com autorização do titular. Cache v22. Regras do Firebase iguais. Nenhum registo muda nem é movido: é só a forma de mostrar.
+
+- **Planos numa só lista:** `PLANS` (`index.html`) tem um ano por linha, com as fichas de cada semana (`schedule`) e os meses (`months`).
+  Para acrescentar 2025 ou 2028 basta juntar uma linha. Um ano fora da lista não tem plano: já não se usa o plano de outro ano em vez dele.
+- **Dois anos diferentes:** `planNow` é a semana e o ano ISO de hoje; `PLAN_YEAR` é o ano que está à vista. O Assistente usa sempre
+  `planNow`, por isso consultar outro ano no Plano não muda as respostas.
+- **Ano ISO ou ano da data:** as semanas do plano usam o ano ISO (30/12/2025 é a semana 1 de 2026; 01 a 03/01/2027 são a semana 53 de 2026).
+  Os botões de ano, os grupos, os totais e as visitas usam o ano da data (`yearOf`).
+- **Plano Semanal:** `renderYears` desenha os botões (planos, registos, ano atual e ano à vista), numa linha que desliza, e a faixa «Estás a ver …».
+  `consultYear` troca de ano; `consultNow` volta à semana de hoje. Na passagem de ano só muda quem estava na semana atual: quem consultava
+  outra semana ou outro ano fica onde estava. Um ano sem plano mostra os registos por mês e por ficha (`renderYearWithoutPlan`).
+- **Ficha aberta noutro ano:** o registo novo propõe a data de hoje e `showFichaYearNote` avisa se ela não for do ano à vista.
+- **Históricos:** `buildGroup` faz os grupos da ficha e do Diário. Só se desenha o que está aberto, e cada ano do Diário mostra 10 de cada vez.
+  `logYears` e `diaryYears` lembram o que se abriu ou fechou; uma pesquisa ou um filtro novo começa de novo e abre todos os anos encontrados.
+  `redrawKeepingEdits` guarda as edições em curso, também num grupo fechado. Um grupo com avarias diz quantas estão por corrigir.
+- **Relatório completo do ano:** `readYearReport`/`buildYearReport`, com as mesmas leituras do Assistente (`readAiFicha`, `readAiAllVisits`).
+  A Ficha 44 conta-se por mês. O que não está ligado a nenhuma ficha aparece em «Sem ficha». Impressão em A4 por `@page` e pela classe
+  `year-report` no `body`.
+- **Assistente:** `formatAiYears` junta «Por ano: …» quando a resposta junta anos (contagens, somas, listas, avarias, visitas); na folha 44 é
+  `byYear`. Numa pergunta seguida, «última vez» já não herda o ano da anterior. «Em 2025» limita também o estado e as repetições.
+- **Importar folhas antigas:** aceita desde 1990 (o limite só apanha datas trocadas). `previousCounters` só usa as leituras dos 90 dias que acabam
+  na mais próxima; se a mais próxima for a seguinte, compara com essa (`next`). Um ano de folhas contra 2400 registos compara-se em
+  menos de 1 segundo (antes, cerca de 7).
+
+### Validação (2027-01-01)
+
+- `tests/anos/` 40/40, com toques reais em 390 px e 1366 px: passagem de ano (31/12/2026, 01/01, 03/01 e 04/01/2027, 03/01/2028), ano sem
+  plano, ano novo a chegar com a app aberta, sem rede, 3000 registos em 5 anos, relatório em A4 e importação de ficheiros de vários anos.
+- `diario-facil` e `diario-limpeza` 50/50; `caixa-icones` 20/20; `ficha-semanas` 12/12; `ligacoes`, telemóvel e `visitas-tipo` 38/38; Assistente, `visitas`
+  e datas 55/55; `sem-rede` 21/21; `folha44` 48/48; segurança, fotografias e backtest 48/48; desempenho 1/1; Node 162/162; regras no emulador
+  21/21; `emulador.js` 16/16; casos antigos do Assistente, só localmente, 127/127.
+- 724 perguntas em 6 conjuntos inventados contra a v21: só mudaram a linha «Por ano» e as perguntas de «última vez» que herdavam o ano.
+- `ficha-semanas.spec.js` mudou num ponto pedido: quem consultava outra semana já não é levado para o ano novo. Dois testes do núcleo da folha 44
+  perguntavam «em agosto» sem data fixa e falhavam desde 01/01/2027, também na v21: passaram a ter data fixa.
+- **Por confirmar num telemóvel verdadeiro:** a faixa no iPhone com a app instalada e a impressão a partir do telemóvel.
 
 ## Prompt de arranque
 

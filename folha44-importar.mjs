@@ -3,7 +3,8 @@ import {sheetLines,sheetValues,sheetChanges,sheetErrors,sheetIsEmpty,buildSheetD
    mostra-se a lista e só se grava o que for confirmado. O ficheiro só existe em memória enquanto este ecrã está aberto. */
 export const IMPORT_FORMAT='folha44-importar-v1';
 const UNSET='Não registado',MAX={bytes:3*1024*1024,sheets:400,number:12,lines:60,text:600,errors:12},KEYS=['data','gasoleo','valores','marcas','relatorio','avisos'];
-const FIRST_DATE='2015-01-01',isObject=v=>!!v&&typeof v==='object'&&!Array.isArray(v),pt=iso=>`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}`;
+// Aceita qualquer ano passado; o limite só apanha datas trocadas, como 0026 em vez de 2026.
+const FIRST_DATE='1990-01-01',isObject=v=>!!v&&typeof v==='object'&&!Array.isArray(v),pt=iso=>`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}`;
 const isDate=text=>{if(typeof text!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(text))return false;const d=new Date(text+'T12:00:00Z');return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===text;};
 const quote=value=>`«${String(typeof value==='string'?value:JSON.stringify(value)).slice(0,30)}»`;
 
@@ -91,11 +92,19 @@ export function compareSheet(record,sheet){
 }
 const asRow=(sheet,id)=>({id,date:sheet.date,fichaId:'44',timestamp:'',structuredData:buildSheetData(null,sheet.values,sheet.date)});
 const COUNTERS=['electricity','water','gas'];
+// Os três contadores de uma folha, ou nada se faltar algum.
+const countersKey=values=>{const read=COUNTERS.map(id=>readSheetValue(id,values[id]));return read.every(item=>item.ok&&item.value!==null)?read.map(item=>item.value).join('|'):'';};
 /* Situação de cada folha. Os contadores comparam-se com a última leitura válida, gravada ou do próprio ficheiro. */
 export function classifySheets(sheets,{records=[],canEdit=()=>true,waiting=()=>false}={}){
- const saved=records.filter(isSheetRecord),rows=sheets.map((sheet,index)=>sheetRecordsOn(saved,sheet.date).length?null:asRow(sheet,`ficheiro-${index}`)).filter(Boolean),all=[...saved,...rows];
+ const saved=records.filter(isSheetRecord),byDay=new Map(),byCounters=new Map();
+ for(const record of saved){
+  const day=String(record.date||record.timestamp||'').slice(0,10);if(!byDay.has(day))byDay.set(day,[]);byDay.get(day).push(record);
+  const v=sheetValues(record.structuredData,record.date),key=countersKey(v);if(key&&!byCounters.has(key))byCounters.set(key,record);
+ }
+ const savedOn=date=>sheetRecordsOn(byDay.get(date)||[],date);
+ const rows=sheets.map((sheet,index)=>savedOn(sheet.date).length?null:asRow(sheet,`ficheiro-${index}`)).filter(Boolean),all=[...saved,...rows];
  return sheets.map(sheet=>{
-  const matches=sheetRecordsOn(saved,sheet.date);
+  const matches=savedOn(sheet.date);
   if(matches.length){
    const found=matches.map(record=>({record,...compareSheet(record,sheet)})),same=found.find(f=>!f.changes.length);
    if(same)return {state:'igual',record:same.record,kept:same.kept,changes:[],notices:[]};
@@ -105,7 +114,7 @@ export function classifySheets(sheets,{records=[],canEdit=()=>true,waiting=()=>f
   if(sheet.doubts.length)notices.push(`Marca por confirmar: ${sheet.doubts.map(id=>lines.find(l=>l.reader===id).label).join(', ')}.`);
   for(const id of COUNTERS){const warning=counterWarning(id,sheet.values[id],before);if(warning)notices.push(`${lines.find(l=>l.input===id).label}: ${warning.text}`);}
   // Uma folha gravada com a data corrigida à mão continua no ficheiro com a data antiga: os três contadores iguais denunciam-na.
-  const twin=COUNTERS.every(id=>sheet.values[id])&&saved.find(r=>{const v=sheetValues(r.structuredData,r.date);return COUNTERS.every(id=>v[id]&&sameNumber(id,v[id],sheet.values[id]));});
+  const twin=byCounters.get(countersKey(sheet.values));
   if(twin)notices.push(`Tem os mesmos contadores da folha já gravada em ${pt(twin.date)}. Pode ser a mesma folha.`);
   if(waiting(sheet.date))notices.push('Já há uma folha desta data por enviar neste telemóvel. Espera que ela siga.');
   return {state:notices.length?'avisos':'pronta',record:null,kept:[],changes:[],notices};

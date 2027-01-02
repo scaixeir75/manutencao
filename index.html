@@ -56,6 +56,36 @@ h1 .hl{color:var(--accent)}
 .dot:hover,.dot53:hover{background:var(--border)}.dot.sel,.dot53.sel{background:var(--accent)}.dot.has-log,.dot53.has-log{background:rgba(240,165,0,.35)}
 .dot53{width:11px;height:11px;border-radius:2px;background:none;border:1px dashed var(--muted);cursor:pointer;padding:0}
 
+/* Anos à vista: uma só linha, que desliza quando são muitos */
+.year-tabs{position:relative;display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.year-tabs::-webkit-scrollbar{display:none}
+.year-tab{flex:0 0 auto;min-width:72px;min-height:44px;background:var(--surface);border:1px solid var(--border);border-radius:9px;color:var(--muted);font-size:15px;font-weight:800;padding:8px 16px;cursor:pointer}
+.year-tab:hover{color:var(--text);border-color:var(--muted)}
+.year-tab.sel{background:rgba(240,165,0,.15);border-color:var(--accent);color:var(--accent)}
+.year-strip{position:sticky;top:0;z-index:45;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#3a2a05;border:1px solid var(--accent);border-radius:10px;color:#ffd98a;font-size:15px;font-weight:800;padding:6px 8px 6px 14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.year-strip[hidden]{display:none}
+.year-strip button{flex:0 0 auto;min-height:44px;background:var(--accent);border:none;border-radius:8px;color:#000;font-size:14px;font-weight:800;padding:8px 14px;cursor:pointer}
+#planoArea:has(#reportView[style*="block"]) :is(.year-tabs,.year-strip){display:none}
+.no-plan :is(.calendar,.selector,.weekhead,.ring,.wtext,.tasks,#empty){display:none!important}
+.year-title{font-size:34px;font-weight:800;color:var(--accent);line-height:1.1}
+.year-noplan{font-size:16px;font-weight:700;margin-top:4px}
+.year-sum{color:var(--muted);font-size:13px;line-height:1.5;margin:6px 0 16px}
+/* Grupos por ano (históricos) e por mês ou ficha (ano sem plano) */
+.year-group{margin-bottom:10px}
+.year-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;min-height:48px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:8px 14px;cursor:pointer;list-style:none;-webkit-user-select:none;user-select:none}
+.year-head::-webkit-details-marker{display:none}
+.year-head::after{content:'';flex:0 0 auto;width:9px;height:9px;margin:0 4px 0 auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.year-group[open]>.year-head::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.year-group[open]>.year-head{margin-bottom:10px;border-color:rgba(240,165,0,.45)}
+.year-name{font-size:16px;font-weight:800;overflow-wrap:anywhere}
+.year-count{color:var(--muted);font-size:13px;font-weight:600}
+.year-note{color:var(--bad);font-size:12px;font-weight:800}
+.year-line{border-left:3px solid var(--accent);background:var(--card);border-radius:6px;padding:9px 12px;margin-bottom:8px}
+.year-day{font-size:13px;font-weight:700}
+.year-ficha{color:var(--accent);font-size:12px;font-weight:700;margin-left:10px}
+.year-text{font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:3px}
+.year-open{min-height:44px;margin-bottom:10px}
+
 .search{position:relative;margin-bottom:18px}
 .search input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;
   color:var(--text);font-size:15px;padding:13px 84px 13px 44px;outline:none;transition:border-color .15s;box-shadow:var(--shadow-sm)}
@@ -450,13 +480,44 @@ h1 .hl{color:var(--accent)}
 .de-editnote:empty{display:none}
 
 #reportView{display:none}
+.report-year{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.report-year select{flex:1 1 130px;min-height:44px;background:#0A0E13;border:1px solid var(--border);border-radius:8px;color:var(--text);font:inherit;font-size:15px;font-weight:700;padding:8px 10px}
+.report-year button{flex:1 1 200px;min-height:44px}
+/* Relatório completo do ano: no ecrã e em A4 */
+.yr{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.yr-title{font-size:22px!important;font-weight:800}
+.yr-note{color:var(--muted);font-size:13px;margin-top:4px}
+.yr-ficha{border-top:1px solid var(--border);margin-top:14px;padding-top:12px}
+.yr-ficha h3{font-size:16px;color:var(--accent)}
+.yr-sub{font-weight:700;margin-top:6px}
+.yr-empty{color:var(--warn)}
+.yr-table{width:100%;border-collapse:collapse;margin-top:4px}
+.yr-table :is(td,th){border-top:1px solid var(--border);padding:5px 8px 5px 0;text-align:left;vertical-align:top;white-space:pre-line}
+.yr-lines td:first-child{width:96px;white-space:nowrap;font-weight:700}
+.yr-sums td:last-child,.yr-count :is(td,th):not(:first-child){text-align:right;font-weight:700;padding-right:0}
+.yr-count th{font-size:12px;color:var(--muted)}
+.yr-count :is(td,th):not(:first-child){padding-left:6px}
+.yr-count tr:last-child td{font-weight:800}
+@media(max-width:560px){.yr{padding:12px}.yr-count th{font-size:10.5px}}
 footer{margin-top:34px;text-align:center;color:var(--muted);font-size:12px}
 
+@page{size:A4;margin:12mm}
 @media print{
   body{background:#fff;color:#000;padding:0}
-  .calendar,.search,.selector,.navrow,.wbtns,footer,.overlay,
+  .year-tabs,.year-strip,.ai-helper,.year-open,.calendar,.search,.selector,.navrow,.wbtns,footer,.overlay,
   .logchip,#searchView,.mhead .close,.logentry .le-actions,.sheet-today,.ghbar,.rsearch,.maintabs,.diary-form{display:none!important}
-  .task,.workload,.rficha,.logentry,.sres,.diary-entry{border-color:#bbb;background:#fff;color:#000;break-inside:avoid}
+  .task,.workload,.rficha,.logentry,.sres,.diary-entry,.year-line{border-color:#bbb;background:#fff;color:#000;break-inside:avoid}
+  .year-head{background:#fff;color:#000;border-color:#bbb;min-height:0;padding:4px 8px;break-after:avoid}.year-head::after{display:none}
+  .year-title,.year-ficha,.year-count{color:#000}
+  .year-report :is(header,.maintabs,.syncbar,.report-box,#updateBar,#toast){display:none!important}
+  .year-report .wrap{max-width:none}
+  .yr{background:#fff;color:#000;border:none;padding:0;font-size:10pt;line-height:1.35}
+  .yr :is(h3,.yr-note,.yr-empty,th){color:#000}
+  .yr h3{font-size:11.5pt;break-after:avoid}.yr-title{font-size:16pt!important}
+  .yr-ficha{border-color:#777;margin-top:10px;padding-top:8px}
+  .yr :is(.yr-weeks,.yr-sub){break-after:avoid}.yr .yr-empty{break-after:auto;break-before:avoid}
+  .yr :is(td,th){border-color:#bbb}.yr tr{break-inside:avoid}
+  .yr :is(.yr-totals,.yr-visits){break-inside:avoid}
 }
 
 .wbtns{display:flex;gap:8px;width:100%;flex-basis:100%;margin-top:4px}
@@ -580,10 +641,10 @@ body:has(.ai-helper.is-open){overflow:hidden}
 /* Com uma ficha aberta, o ✨ ficava por cima do ✕ no telemóvel e não a deixava fechar. */
 body:has(#overlay.open) .ai-helper:not(.is-open){display:none}
 /* O ✨ fica na faixa livre do cimo, ao lado do botão de sair, que se afasta para a esquerda. Num ecrã largo fica fora da coluna. */
-@media(max-width:899px){#logoutBtn{right:52px!important}}
+@media(max-width:899px){#logoutBtn{right:52px!important}.year-strip{padding-right:62px}}
 @media(min-width:900px){.ai-helper:not(.is-open){right:calc((100vw - 760px)/2 - 58px)}}
 /* No iPhone, com a app instalada, a barra do sistema tapa o cimo: o ✨ e o título descem. */
-@supports(-webkit-touch-callout:none){@media(display-mode:standalone){header{padding-top:86px}.ai-helper:not(.is-open){top:62px}}}
+@supports(-webkit-touch-callout:none){@media(display-mode:standalone){header{padding-top:86px}.ai-helper:not(.is-open){top:62px}.year-strip{top:54px}}}
 body:has(#updateBar.show) .ai-helper:not(.is-open){top:56px}
 #outboxPanel{scroll-margin-top:76px}
 @media(max-width:560px){.ai-helper.is-open{padding:12px}.ai-helper.is-open>.ai-helper-head{top:-12px;margin-top:8px;padding:10px;align-items:flex-start}.ai-helper.is-open>.ai-helper-actions{justify-content:flex-start;padding:0}.ai-helper.is-open>div[id$="HelperContent"]{padding:12px}.ai-helper.is-open .ai-helper-toggle{max-width:160px;white-space:normal;text-align:left;line-height:1.2}}
@@ -863,6 +924,8 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
 
   <!-- PLANO -->
   <div id="planoArea">
+    <div class="year-tabs" id="yearTabs" role="group" aria-label="Ano"></div>
+    <div class="year-strip" id="yearStrip" role="status" hidden><span id="yearStripText"></span><button type="button" id="yearBackBtn"></button></div>
     <nav class="calendar" id="calendar"></nav>
 
     <div class="search" style="display:none">
@@ -970,12 +1033,13 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
         </div>
       </section>
 
+      <section id="yearView"></section>
       <section class="tasks" id="tasks"></section>
       <div class="empty" id="empty" style="display:none"></div>
     </main>
 
     <section id="reportView">
-      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:18px;box-shadow:var(--shadow)">
+      <div class="report-box" style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:18px;box-shadow:var(--shadow)">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap">
           <div>
             <div style="color:var(--muted);font-size:11px;font-weight:800;letter-spacing:2px;margin-bottom:4px">RELATÓRIO DE</div>
@@ -997,6 +1061,10 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
             <button class="dsp-quickbtn" data-rsort="date-asc" style="font-size:11px;padding:7px 10px">↑ Antigo</button>
             <button class="dsp-quickbtn" data-rsort="anomalia" style="font-size:11px;padding:7px 10px"><span style="color:var(--bad)">▲</span> Anomalia</button>
           </div>
+        </div>
+        <div class="report-year">
+          <select id="rYear" aria-label="Ano do relatório"></select>
+          <button type="button" class="dsp-quickbtn" id="rYearFull" aria-pressed="false">Relatório completo do ano</button>
         </div>
         <div class="report-dates" style="display:flex;gap:8px;align-items:center">
           <div class="report-date-field" style="flex:1;background:#0A0E13;border:1px solid var(--border);border-radius:9px;padding:10px 12px">
@@ -1175,7 +1243,6 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
     </div>
 
     <div id="diaryList"><div class="diary-loading">A ligar à base de dados…</div></div>
-    <button class="diary-more" id="diaryMoreBtn" style="display:none">Ver mais registos</button>
     </div><!-- /diaryHistorySection -->
   </div>
 
@@ -1208,6 +1275,7 @@ mark.hl-match{background:rgba(240,165,0,.3);color:var(--text);border-radius:3px;
             <option>Anomalia</option>
           </select>
         </div>
+        <div class="draft-note" id="fichaYearNote" role="status" hidden></div>
         <div class="frow"><input type="text" id="fTecnico" placeholder="Técnico (opcional)" maxlength="60"></div>
         <div class="frow"><textarea id="fObs" placeholder="Observações: trabalho efectuado, peças, leituras…" maxlength="2000"></textarea></div>
         <button class="savebtn" type="submit">GUARDAR REGISTO</button>
@@ -1330,12 +1398,12 @@ function clearAuthenticatedSessionState(){
   aiSuggestionText='';
   securityViolationCount=0;isAiSecurityBlocked=false;
   currentSeverity='info';document.querySelectorAll('.sev-btn').forEach(button=>button.classList.toggle('active',button.dataset.level==='info'));
-  diaryQ='';diaryFrom='';diaryTo='';diaryVisibleCount=DIARY_PAGE_SIZE;
-  reportFilter=new Set();reportDateFrom='';reportDateTo='';
+  diaryQ='';diaryFrom='';diaryTo='';resetDiaryYears();
+  reportFilter=new Set();reportDateFrom='';reportDateTo='';reportFullYear=0;document.body.classList.remove('year-report');logYears.clear();yearViewOpen.clear();
   document.getElementById('folhaImportar')?.closeImport?.();document.getElementById('linkPicker')?.remove();
   document.getElementById('assistedRoutineModal')?.closeAssisted?.();
   clearPhotoAiSession();pendingPhotos=[];renderPhotoThumbs();
-  ['diaryList','logList','reportBody','searchView'].forEach(id=>$(id)?.replaceChildren());
+  ['diaryList','logList','reportBody','searchView','yearView'].forEach(id=>$(id)?.replaceChildren());
   $('overlay')?.classList.remove('open');$('lightbox')?.classList.remove('open');if($('lbImg'))$('lbImg').src='';
   if($('confirmOverlay')?.classList.contains('open'))$('confirmCancel')?.click();
   $('confirmOverlay')?.classList.remove('open');
@@ -1436,6 +1504,13 @@ const MONTHS_2026=[['JAN',1,4],['FEV',5,8],['MAR',9,13],['ABR',14,17],['MAI',18,
 /* Plano Manutenção Preventivo 2027. */
 const SCHEDULE_2027={"1":[1,3,8,13,22,43],"2":[19,27,40,43],"3":[5,13,20,30,36,37,38],"4":[4,9,14,25,45],"5":[2,10,11,12,15,21,28,41,48],"6":[3,6,8,13,18,22,24,31],"7":[19,20,27,32,40],"8":[5,9,13,14,25,29,30,36,37,38,45],"9":[2,10,11,12,21,23,47,48],"10":[3,8,13,16,17,22],"11":[19,20,26,27,33,40,46],"12":[4,5,9,13,14,25,30,36,37,38,45],"13":[2,10,11,12,21,48],"14":[1,3,8,13,22],"15":[19,27,40,46],"16":[5,13,20,30],"17":[9,14,25,36,37,38,39,45],"18":[2,10,11,12,21,23,28,41,48],"19":[3,8,13,18,22,31],"20":[19,20,27,32,40,46],"21":[4,5,9,13,14,25,29,30,36,37,38,45],"22":[2,10,11,12,21,47,48],"23":[3,8,13,22],"24":[19,20,26,27,33,40,46],"25":[5,9,13,14,25,30,36,37,38,45],"26":[2,10,11,12,21,23,48],"27":[1,3,8,13,22],"28":[19,27,40,46],"29":[5,13,20,30],"30":[4,9,14,25,36,37,38,45],"31":[2,10,11,12,15,21,28,41,48],"32":[3,8,13,18,22,31],"33":[19,20,27,32,40,46],"34":[5,9,13,14,25,29,30,36,37,38,45],"35":[2,10,11,12,21,23,47,48],"36":[3,8,13,16,17,22],"37":[19,20,26,27,33,40,46],"38":[4,5,9,13,14,25,30,36,37,38,45],"39":[2,10,11,12,21,48],"40":[1,3,6,8,13,22],"41":[19,20,27,40],"42":[5,9,13,14,25,30,36,37,38,39,45],"43":[2,10,11,12,21,23,28,41,48],"44":[3,8,13,18,22,31],"45":[19,27,32,40],"46":[5,13,20,30],"47":[4,9,14,25,29,36,37,38,45],"48":[2,10,11,12,21,47,48],"49":[3,8,13,22],"50":[19,20,26,27,33,40],"51":[5,9,13,14,25,30,36,37,38,45],"52":[2,10,11,12,21,23,48]};
 const MONTHS_2027=[["JAN",1,5],["FEV",6,9],["MAR",10,13],["ABR",14,18],["MAI",19,22],["JUN",23,26],["JUL",27,31],["AGO",32,35],["SET",36,39],["OUT",40,44],["NOV",45,48],["DEZ",49,52]];
+/* Os planos, um por ano. Para acrescentar um ano basta juntar aqui uma linha com as fichas de cada semana e os meses:
+   o Plano Semanal, o relatório e o Assistente leem todos desta lista. Um ano que não esteja aqui não tem plano. */
+const PLANS={
+  2026:{schedule:SCHEDULE_2026,months:MONTHS_2026},
+  2027:{schedule:SCHEDULE_2027,months:MONTHS_2027}
+};
+const AI_PLANS=Object.fromEntries(Object.entries(PLANS).map(([year,plan])=>[year,plan.schedule])),aiPlanYears=()=>Object.keys(PLANS).map(Number);
 /* Semanas ISO: um só cálculo para o Plano, os registos e o Assistente. */
 const aiDay=(year,month,day)=>new Date(year,month-1,day,12);
 const addAiDays=(date,days)=>new Date(date.getFullYear(),date.getMonth(),date.getDate()+days,12);
@@ -1448,9 +1523,10 @@ function aiIsoWeek(date){
 const aiWeekStart=(year,weekNumber)=>addAiDays(aiMonday(aiDay(year,1,4)),(weekNumber-1)*7);
 const isoWeekOf=day=>{const [y,m,d]=String(day||'').slice(0,10).split('-').map(Number);return y&&m&&d?aiIsoWeek(aiDay(y,m,d)):null;};
 const weeksInIsoYear=year=>aiIsoWeek(aiDay(year,12,28)).week;
-/* Plano em vigor pelo ano ISO da semana atual: 2027 começa na semana 1 (segunda, 04/01/2027). syncPlanClock muda-o com a app aberta. */
+/* planNow: a semana de hoje e o ano a que ela pertence (2027 começa na semana 1, segunda, 04/01/2027). syncPlanClock acerta-o com a app aberta.
+   PLAN_YEAR: o ano que está à vista no Plano Semanal. É só uma forma de ver: os registos ficam sempre todos juntos. */
 let planNow=aiIsoWeek(new Date()),PLAN_YEAR,SCHEDULE,MONTHS;
-function usePlanOf(year){PLAN_YEAR=year;SCHEDULE=year>=2027?SCHEDULE_2027:SCHEDULE_2026;MONTHS=year>=2027?MONTHS_2027:MONTHS_2026;}
+function usePlanOf(year){PLAN_YEAR=year;SCHEDULE=PLANS[year]?.schedule||{};MONTHS=PLANS[year]?.months||[];}
 usePlanOf(planNow.year);
 
 // A Rotina Diária tem associação ao Diário, embora não pertença à escala semanal.
@@ -1627,7 +1703,7 @@ function hasAllWholeWords(text,terms){
 function wordBoundaryRegExp(term){
   return new RegExp(`(^|[^\\p{L}\\p{N}])(${String(term).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})(?=$|[^\\p{L}\\p{N}])`,'giu');
 }
-const monthFor=w=>(MONTHS.find(([,a,b])=>w>=a&&w<=b)||MONTHS.at(-1))[0];
+const monthFor=w=>(MONTHS.find(([,a,b])=>w>=a&&w<=b)||MONTHS.at(-1)||[''])[0];
 // Número que se grava no registo: fica no máximo em 52, como sempre, para as cópias já gravadas não serem reescritas.
 // Para mostrar ou comparar semanas usa-se a data (isoWeekOf), nunca este número.
 const isoWeek=(d=new Date())=>Math.min(52,aiIsoWeek(d).week);
@@ -2150,7 +2226,7 @@ async function restoreFichaDraft(ficha){
   let draft;
   try{await flushDrafts();draft=(await readLocalItems(DRAFTS,session.uid)).find(item=>item.name===fichaDraftName(ficha));}catch(error){console.error(error);return;}
   if(!draft||!isActiveAuthSession(session)||String(modalFicha)!==String(ficha)||$('fObs').value||$('fTecnico').value)return;
-  $('fData').value=draft.value.date;$('fEstado').value=draft.value.status;$('fTecnico').value=draft.value.tech;$('fObs').value=draft.value.note;
+  $('fData').value=draft.value.date;$('fEstado').value=draft.value.status;$('fTecnico').value=draft.value.tech;$('fObs').value=draft.value.note;showFichaYearNote();
   draftSeen.set(draft.name,JSON.stringify(draft.value));
   showDraftNote(note,`Rascunho recuperado (${fmtTs(draft.savedAt)}).`,()=>{$('fObs').value='';$('fTecnico').value='';touchFichaDraft();});
 }
@@ -2339,10 +2415,11 @@ function buildCalendar(){
     cell.append(lbl,dots);cal.appendChild(cell);
   });
   // A semana 53 existe no calendário mas não no plano: fica à parte das 52.
-  if(weeksInIsoYear(PLAN_YEAR)>52){const extra=document.createElement('button');extra.className='dot53';extra.dataset.w=53;extra.title='Semana 53 (sem fichas previstas)';extra.setAttribute('aria-label',extra.title);extra.onclick=()=>selectWeek(53);cal.lastElementChild.lastElementChild.appendChild(extra);}
+  if(MONTHS.length&&weeksInIsoYear(PLAN_YEAR)>52){const extra=document.createElement('button');extra.className='dot53';extra.dataset.w=53;extra.title='Semana 53 (sem fichas previstas)';extra.setAttribute('aria-label',extra.title);extra.onclick=()=>selectWeek(53);cal.lastElementChild.lastElementChild.appendChild(extra);}
   $('weekInput').max=weeksInIsoYear(PLAN_YEAR);
 }
 function paintCalendar(){
+  renderYears();
   // Só contam os registos do ano ISO do plano: os de 2026 não marcam semanas de 2027.
   const logged=new Set(Object.keys(CATALOG).flatMap(f=>historyFor(f).map(e=>isoWeekOf(e.date))).filter(iso=>iso?.year===PLAN_YEAR).map(iso=>iso.week));
   document.querySelectorAll('.dot,.dot53').forEach(d=>{
@@ -2360,24 +2437,55 @@ function setConsulted(on){const wrap=$('weekWrap');wrap.classList.toggle('consul
 function setWeek(w){week=Math.min(weeksInIsoYear(PLAN_YEAR),Math.max(1,Math.round(w)||1));$('weekInput').value=week;renderSeg($('weekSeg'),pad(week));paintCalendar();}
 function selectWeek(w,consulted=true){setWeek(w);showPlan();render();setConsulted(consulted);}
 /* Com a app aberta na passagem de semana ou de ano: muda o plano, os meses, o ano e a semana atual.
-   Não troca de vista nem toca em formulários, rascunhos ou registos abertos. Quem consultava outra semana do mesmo ano fica nela. */
+   Não troca de vista nem toca em formulários, rascunhos ou registos abertos. Quem consultava outra semana ou outro ano fica onde estava. */
 function syncPlanClock(){
   const now=aiIsoWeek(new Date()),before=planNow;
   if(now.year===before.year&&now.week===before.week)return;
   planNow=now;
+  if(PLAN_YEAR!==before.year||week!==before.week){renderYears();showFichaYearNote();return;}
   if(now.year!==before.year){usePlanOf(now.year);buildCalendar();}
-  else if(week!==before.week)return;
-  setWeek(now.week);render();
+  setWeek(now.week);render();showFichaYearNote();
   if($('searchView').style.display!=='none'&&$('q').value)doSearch();
 }
+/* ── O ano que está à vista ── */
+const yearOf=day=>/^(?:19|20)\d{2}-\d{2}-\d{2}/.test(String(day||''))?Number(String(day).slice(0,4)):0; // 0: sem data
+// Os que têm plano, os que têm registos (pela data de cada um), o atual e o que se está a ver, do mais antigo para o mais recente.
+function yearsInView(){
+  const years=new Set([...aiPlanYears(),planNow.year,PLAN_YEAR]);
+  diaryCache.forEach(record=>years.add(yearOf(diaryDateOf(record))));
+  Object.values(LOGS).forEach(list=>(list||[]).forEach(entry=>{if(!(diaryLoaded&&isDiaryMirrorEntry(entry)))years.add(yearOf(entry.date));}));
+  years.delete(0);return [...years].sort((a,b)=>a-b);
+}
+function renderYears(){
+  const row=$('yearTabs'),years=yearsInView(),key=years.join(),moved=row.dataset.years!==key||row.dataset.year!==String(PLAN_YEAR);
+  if(row.dataset.years!==key){
+    const focused=row.contains(document.activeElement)?document.activeElement.dataset.year:'';
+    row.dataset.years=key;row.replaceChildren(...years.map(year=>{const button=linkNode('button','year-tab',String(year),{'data-year':year});button.onclick=()=>consultYear(year);return button;}));
+    if(focused)row.querySelector(`[data-year="${focused}"]`)?.focus({preventScroll:true});
+  }
+  row.dataset.year=PLAN_YEAR;
+  row.querySelectorAll('.year-tab').forEach(button=>{const year=+button.dataset.year;button.classList.toggle('sel',year===PLAN_YEAR);button.setAttribute('aria-pressed',String(year===PLAN_YEAR));button.setAttribute('aria-label',`Ver ${year}${year===planNow.year?', o ano atual':''}`);});
+  if(moved)centreYear();
+  const away=PLAN_YEAR!==planNow.year;
+  $('yearStrip').hidden=!away;$('yearStripText').textContent=away?`Estás a ver ${PLAN_YEAR}`:'';$('yearBackBtn').textContent=`Voltar a ${planNow.year}`;
+}
+// Desliza só a linha dos anos, nunca a página.
+function centreYear(){const row=$('yearTabs'),button=row.querySelector('.sel');if(button)row.scrollLeft=button.offsetLeft-(row.clientWidth-button.offsetWidth)/2;}
+$('yearTabs').addEventListener('wheel',event=>{const row=$('yearTabs');if(row.scrollWidth>row.clientWidth&&event.deltaY){event.preventDefault();row.scrollLeft+=event.deltaY;}},{passive:false});
+function consultYear(year){if(year===PLAN_YEAR)return;usePlanOf(year);buildCalendar();selectWeek(year===planNow.year?planNow.week:week);}
+function consultNow(){syncPlanClock();if(PLAN_YEAR!==planNow.year){usePlanOf(planNow.year);buildCalendar();}selectWeek(planNow.week);}
+$('yearBackBtn').onclick=consultNow;
 setInterval(syncPlanClock,60000);
 ['focus','pageshow'].forEach(type=>addEventListener(type,syncPlanClock));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPlanClock();});
 function noPlanWeekText(){
   const start=aiWeekStart(PLAN_YEAR,week),show=date=>fmtDate(toISODate(date));
-  return `A semana ${week} de ${PLAN_YEAR} (${show(start)} a ${show(addAiDays(start,6))}) não tem fichas previstas: o plano só tem 52 semanas.${AI_PLANS[PLAN_YEAR+1]?` O plano de ${PLAN_YEAR+1} começa na semana 1, em ${show(addAiDays(start,7))}.`:''}`;
+  return `A semana ${week} de ${PLAN_YEAR} (${show(start)} a ${show(addAiDays(start,6))}) não tem fichas previstas: o plano só tem 52 semanas.${PLANS[PLAN_YEAR+1]?` O plano de ${PLAN_YEAR+1} começa na semana 1, em ${show(addAiDays(start,7))}.`:''}`;
 }
 function render(){
+  $('planoArea').classList.toggle('no-plan',!PLANS[PLAN_YEAR]);
+  if(!PLANS[PLAN_YEAR]){renderYearWithoutPlan();return;}
+  $('yearView').replaceChildren();
   const fichas=(SCHEDULE[week]||[]).slice().sort((a,b)=>CATALOG[a].localeCompare(CATALOG[b],'pt'));
   renderSeg($('bignum'),pad(week));$('wlabel').textContent=`SEMANA DO ANO · ${monthFor(week)} ${PLAN_YEAR}`;
   $('ringNum').textContent=fichas.length;$('wdesc').textContent=fichas.length===0?'Nenhuma intervenção agendada esta semana.':fichas.length===1?'1 ficha agendada para intervenção esta semana.':fichas.length+' fichas agendadas para intervenção esta semana.';
@@ -2395,6 +2503,73 @@ function render(){
     list.appendChild(el);
   });
 }
+
+/* ── Grupos por ano ou por mês ── Abrem e fecham com um toque. O que está lá dentro só se desenha quando o grupo abre.
+   state lembra o que a pessoa abriu ou fechou, para um registo novo ou uma edição não mexerem nisso. */
+function buildGroup({key,title,count,note='',state,open,fill}){
+  const group=linkNode('details','year-group','',{'data-key':key}),head=linkNode('summary','year-head'),body=linkNode('div','year-body');let filled=false;
+  head.append(linkNode('span','year-name',title),linkNode('span','year-count',aiPlural(count,'registo','registos')));
+  if(note)head.appendChild(linkNode('span','year-note',note));
+  if(!state.has(key))state.set(key,open);
+  group.fill=()=>{if(!filled){filled=true;fill(body);}};
+  const show=value=>{if(value)group.fill();group.open=value;};
+  head.onclick=event=>{event.preventDefault();state.set(key,!group.open);show(!group.open);};
+  group.append(head,body);show(state.get(key));
+  return group;
+}
+// Do ano mais recente para o mais antigo; o que não tem data fica no fim.
+function groupByYear(entries,dateOf){
+  const years=new Map();entries.forEach(entry=>{const year=yearOf(dateOf(entry));if(!years.has(year))years.set(year,[]);years.get(year).push(entry);});
+  return [...years].sort((a,b)=>b[0]-a[0]);
+}
+/* Redesenhar uma lista não fecha nem apaga uma edição em curso: fica como está, no seu grupo, mesmo que a lista mude por baixo dela. */
+function redrawKeepingEdits(list,selector,idOf,draw){
+  const edits=[...list.querySelectorAll('.de-editbox')].map(box=>({box,card:box.closest(selector),focused:box.contains(document.activeElement)?document.activeElement:null}));
+  draw();
+  edits.reverse().forEach(({box,card,focused})=>{
+    const group=[...list.querySelectorAll('.year-group')].find(node=>node.dataset.key===card.dataset.year);group?.fill();
+    let target=[...list.querySelectorAll(selector)].find(node=>idOf(node)===idOf(card));
+    if(!target){(group?.lastElementChild||list).prepend(card);target=card;}
+    showEditBox(target,box);focused?.focus({preventScroll:true});
+  });
+}
+/* ── Um ano sem plano ── Mostra o que há: os registos por mês e por ficha. */
+// Cada registo uma vez: os do Diário (com a folha 44) e os que só existem no histórico de uma ficha.
+function recordsOfYear(year){
+  const links=getLinkIndex().records,diary=diaryCache.filter(record=>yearOf(diaryDateOf(record))===year).map(record=>({date:diaryDateOf(record),text:shownBody(record),fichas:[...new Set([String(record.fichaId||''),...(links.get(String(record.id))?.fichas.keys()||[])].filter(Boolean))]}));
+  const own=Object.keys(LOGS).flatMap(ficha=>logsFor(ficha).filter(entry=>!entry.diaryId&&yearOf(entry.date)===year).map(entry=>({date:entry.date,text:shownBody(entry),fichas:[ficha]})));
+  return [...diary,...own].sort((a,b)=>b.date.localeCompare(a.date));
+}
+const yearViewOpen=new Map();
+function buildYearLine({date,text,fichas=[]}){
+  const line=linkNode('div','year-line');line.appendChild(linkNode('span','year-day',fmtDate(date)));
+  if(fichas.length)line.appendChild(linkNode('span','year-ficha',fichas.filter(id=>CATALOG[id]).map(linkName).join(' · ')));
+  line.appendChild(linkNode('div','year-text',text||'(sem texto)'));return line;
+}
+function renderYearWithoutPlan(){
+  const year=PLAN_YEAR,root=$('yearView'),records=recordsOfYear(year),loaded=diaryLoaded&&fichasLoaded,months=new Map(),nodes=[linkNode('h2','year-title',String(year)),linkNode('p','year-noplan','Não há plano deste ano na app.')];
+  records.forEach(record=>{const month=record.date.slice(5,7);if(!months.has(month))months.set(month,[]);months.get(month).push(record);});
+  if(!records.length)nodes.push(linkNode('p','year-sum',loaded?`Também ainda não há registos de ${year}.`:notLoadedText()));
+  else{
+    nodes.push(linkNode('p','year-sum',`${aiPlural(records.length,'registo','registos')} de ${year}.`),linkNode('div','mlabel','REGISTOS POR MÊS'));
+    [...months].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([month,items])=>nodes.push(buildGroup({key:`${year}-${month}`,title:AI_MONTHS[Number(month)-1],count:items.length,state:yearViewOpen,open:false,fill:body=>body.append(...items.map(buildYearLine))})));
+    nodes.push(linkNode('div','mlabel','REGISTOS POR FICHA'));
+    Object.keys(CATALOG).map(Number).sort((a,b)=>CATALOG[a].localeCompare(CATALOG[b],'pt')).forEach(ficha=>{
+      const items=historyFor(ficha).filter(entry=>yearOf(entry.date)===year);if(!items.length)return;
+      nodes.push(buildGroup({key:`${year}-f${ficha}`,title:linkName(ficha),count:items.length,state:yearViewOpen,open:false,fill:body=>{
+        const open=linkNode('button','ghostbtn year-open','Abrir a ficha');open.onclick=()=>openModal(ficha);
+        body.append(open,...items.map(entry=>buildYearLine({date:entry.date,text:shownBody(entry)})));
+      }}));
+    });
+    const loose=records.filter(record=>!record.fichas.length);
+    if(loose.length)nodes.push(buildGroup({key:`${year}-sem`,title:'Sem ficha',count:loose.length,state:yearViewOpen,open:false,fill:body=>body.append(...loose.map(buildYearLine))}));
+    nodes.push(linkNode('p','year-sum','Um registo que fale de dois equipamentos conta nas duas fichas.'));
+  }
+  root.replaceChildren(...nodes);
+}
+// Para imprimir, um ano sem plano mostra tudo; depois volta ao que estava aberto.
+addEventListener('beforeprint',()=>{document.querySelectorAll('#yearView .year-group').forEach(group=>{group.fill();group.dataset.was=String(group.open);group.open=true;});});
+addEventListener('afterprint',()=>{document.querySelectorAll('#yearView .year-group[data-was]').forEach(group=>{group.open=group.dataset.was==='true';delete group.dataset.was;});});
 
 // Nomes de empresas não se escrevem aqui. O fornecedor dos elevadores reconhece-se por um código da palavra, para os registos antigos continuarem na Ficha 19.
 const wordCode=word=>[...word].reduce((code,letter)=>(code*31+letter.charCodeAt(0))>>>0,7);
@@ -2475,7 +2650,7 @@ function doSearch(){
   hits.forEach(([f,nome])=>{
     const weeks=Object.entries(SCHEDULE).filter(([,fs])=>fs.includes(+f)).map(([w])=>+w).sort((a,b)=>a-b);
     const n=logCount(f),hasAnomalia=hasPendingAnomalyForFicha(f,pendingAnomalies);const card=document.createElement('div');card.className='sres';
-    card.innerHTML=`<div class="top"><div class="badge">${f}</div><div style="flex:1"><div class="ficha" style="color:var(--accent);font-size:10px;font-weight:800;letter-spacing:1px">FICHA Nº ${f}</div><div class="nome"></div></div><div>${hasAnomalia?'<span class="anomalia-badge">⚠ ANOMALIA</span>':''}</div></div><div class="hint">${weeks.length} intervenções/ano · toca numa semana:</div><div class="wlist"></div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="ghostbtn openlog" style="font-size:11px;padding:7px 10px">📝 ${n?n+' registo'+(n>1?'s':''):'Registos'}</button><button class="ghostbtn goRep" style="font-size:11px;padding:7px 10px">📋 Relatório desta ficha</button></div>`;
+    card.innerHTML=`<div class="top"><div class="badge">${f}</div><div style="flex:1"><div class="ficha" style="color:var(--accent);font-size:10px;font-weight:800;letter-spacing:1px">FICHA Nº ${f}</div><div class="nome"></div></div><div>${hasAnomalia?'<span class="anomalia-badge">⚠ ANOMALIA</span>':''}</div></div><div class="hint">${PLANS[PLAN_YEAR]?`${weeks.length} intervenções/ano · toca numa semana:`:'Não há plano deste ano na app.'}</div><div class="wlist"></div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="ghostbtn openlog" style="font-size:11px;padding:7px 10px">📝 ${n?n+' registo'+(n>1?'s':''):'Registos'}</button><button class="ghostbtn goRep" style="font-size:11px;padding:7px 10px">📋 Relatório desta ficha</button></div>`;
     card.querySelector('.nome').textContent=nome;
     const wl=card.querySelector('.wlist');
     weeks.forEach(w=>{const b=document.createElement('button');b.textContent=pad(w);b.onclick=()=>{$('q').value='';doSearch();selectWeek(w);};wl.appendChild(b);});
@@ -2654,13 +2829,22 @@ async function confirmPhotoAiRecord(){
   finally{session.saving=false;if(photoAiSession===session)button.disabled=false;}
 }
 
+// O que cada pessoa abriu ou fechou no histórico da ficha aberta.
+const logYears=new Map();
+// Quem está a ver outro ano pode não reparar que o registo novo fica com a data de hoje.
+function showFichaYearNote(){
+  const note=$('fichaYearNote'),date=$('fData').value,year=yearOf(date);
+  const warn=!!modalFicha&&PLAN_YEAR!==planNow.year&&!!year&&year!==PLAN_YEAR&&isoWeekOf(date).year!==PLAN_YEAR;
+  note.hidden=!warn;note.textContent=warn?`⚠️ Estás a ver ${PLAN_YEAR}, mas este registo fica com a data ${date===toISODate(new Date())?'de hoje, ':''}${fmtDate(date)}. Se for de ${PLAN_YEAR}, muda a data.`:'';
+}
 function openModal(f){
+  if(String(modalFicha)!==String(f))logYears.clear();
   $('photoAiOpenBtn').hidden=String(f)!=='44';
   $('folhaEntrada').hidden=String(f)!=='44';$('photoAiSection').classList.toggle('vazia',String(f)!=='44');
   modalFicha=f;$('mBadge').textContent=f;$('mFicha').textContent='FICHA Nº '+f;$('mNome').textContent=CATALOG[f];
   clearPhotoAiSession();
   $('fData').value=toISODate(new Date());$('fEstado').value='Concluído';$('fTecnico').value='';$('fObs').value='';
-  renderLogList();$('overlay').classList.add('open');$('fObs').focus({preventScroll:true});
+  showFichaYearNote();renderLogList();$('overlay').classList.add('open');$('fObs').focus({preventScroll:true});
   restoreFichaDraft(f);
 }
 // Uma alteração a meio não se perde sem perguntar.
@@ -2668,16 +2852,10 @@ async function askCloseModal(){
   if([...$('logList').querySelectorAll('.de-editbox')].some(box=>box.isDirty())&&!await askConfirm('Tens uma alteração por guardar. Fechar sem a guardar?',{title:'Fechar a ficha',okText:'Fechar sem guardar'}))return false;
   closeModal();return true;
 }
-function closeModal(){clearPhotoAiSession();$('logList').replaceChildren();$('overlay').classList.remove('open');modalFicha=null;if($('searchView').style.display!=='none'&&$('q').value)doSearch();else render();}
+function closeModal(){clearPhotoAiSession();$('logList').replaceChildren();$('overlay').classList.remove('open');modalFicha=null;logYears.clear();if($('searchView').style.display!=='none'&&$('q').value)doSearch();else render();}
 function renderLogList(){
-  const list=$('logList'),open=[...list.querySelectorAll('.de-editbox')].map(box=>({box,card:box.closest('.logentry'),focused:box.contains(document.activeElement)?document.activeElement:null}));
-  renderLogEntries(list);
-  // Uma edição aberta fica como está, mesmo que a lista mude por baixo dela.
-  open.reverse().forEach(({box,card,focused})=>{
-    let target=[...list.querySelectorAll('.logentry')].find(node=>node.dataset.entry===card.dataset.entry);
-    if(!target){list.prepend(card);target=card;}
-    showEditBox(target,box);focused?.focus({preventScroll:true});
-  });
+  const list=$('logList');
+  redrawKeepingEdits(list,'.logentry',card=>card.dataset.entry,()=>renderLogEntries(list));
 }
 function renderLogEntries(list){
   list.replaceChildren();
@@ -2690,8 +2868,9 @@ function renderLogEntries(list){
     if(!unsent.length||!fichasLoaded)list.appendChild(empty);
     return;
   }
-  entries.forEach(e=>{
-    const pending=pendingAnomalies.find(a=>String(a.id||'')===String(e.id||''));const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');el.dataset.entry=String(e.id||'');
+  const pendingById=new Map(pendingAnomalies.map(item=>[String(item.id||''),item]));
+  const card=e=>{
+    const pending=pendingById.get(String(e.id||''));const el=document.createElement('div');el.className='logentry'+(pending?' anomaly-pending':'');el.dataset.entry=String(e.id||'');el.dataset.year=yearOf(e.date);
     const badge=logStatusBadge(e,resolvedAnomalies),body=shownBody(e);
     el.innerHTML=`<div class="lh"><span class="ld"></span><span class="lw"></span><span class="status ${badge.className}"></span>${pending?'<button class="resolve-anomaly" type="button">Corrigir</button>':isDiaryMirrorEntry(e)?'<span class="lw">Registo Diário</span>':''}</div>${e.tech||e.__inferred?'<div class="lt"></div>':''}${body?'<div class="ln"></div>':''}<div class="le-actions"></div>`;
     el.querySelector('.ld').textContent=e.date?fmtDate(e.date):'Sem data';el.querySelector('.lw').textContent=e.date?weekLabel(e):'';el.querySelector('.status').textContent=badge.label;
@@ -2700,7 +2879,11 @@ function renderLogEntries(list){
     const resolveBtn=el.querySelector('.resolve-anomaly');
     if(resolveBtn)resolveBtn.onclick=()=>markAnomalyAsResolved(modalFicha,pending);
     addLogActions(el.querySelector('.le-actions'),e,ficha);
-    list.appendChild(el);
+    return el;
+  };
+  groupByYear(entries,entry=>entry.date).forEach(([year,items],index)=>{
+    const faults=items.filter(entry=>pendingById.has(String(entry.id||''))).length;
+    list.appendChild(buildGroup({key:String(year),title:year?String(year):'Sem data',count:items.length,note:faults?`⚠ ${faults} por corrigir`:'',state:logYears,open:index===0,fill:body=>body.append(...items.map(card))}));
   });
 }
 /* «Editar» e «Eliminar» em cada registo da ficha. O que vem do Diário ou da folha 44 é o próprio registo, não uma cópia. */
@@ -2723,12 +2906,13 @@ $('logForm').addEventListener('submit',async e=>{
     const ficha=modalFicha;
     announceSave(await addLog(ficha,entry,{draftNames:[fichaDraftName(ficha)],onSafe:()=>{
       if(modalFicha!==ficha)return;
+      logYears.set(String(yearOf(date)),true);
       $('fObs').value='';$('fTecnico').value='';$('fichaDraftNote').hidden=true;touchFichaDraft();
     }}));
   }catch(err){console.error(err);alert(err?.code==='PMP_LOCAL'?err.message:'Erro ao guardar. Verifique a ligação.');}
   btn.disabled=false;btn.textContent=orig;
 });
-['input','change'].forEach(type=>$('logForm').addEventListener(type,touchFichaDraft));
+['input','change'].forEach(type=>$('logForm').addEventListener(type,()=>{touchFichaDraft();showFichaYearNote();}));
 $('mClose').onclick=askCloseModal;
 $('mGoReport').onclick=async()=>{const ficha=Number(modalFicha);if(await askCloseModal())showReport(ficha);};
 $('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))askCloseModal();});
@@ -2746,14 +2930,15 @@ window.addEventListener('pagehide',()=>clearPhotoAiSession());
 
 let reportFilter=new Set();
 let reportDateFrom='',reportDateTo='';
-function showPlan(){$('planView').style.display='block';$('reportView').style.display='none';$('goHomeBtn').style.display='none';$('calendar').style.display='';document.querySelector('.search').style.display='none';$('q').value='';}
+let reportFullYear=0; // o ano do relatório completo; 0 quando se está na lista normal
+function showPlan(){document.body.classList.remove('year-report');$('planView').style.display='block';$('reportView').style.display='none';$('goHomeBtn').style.display='none';$('calendar').style.display='';document.querySelector('.search').style.display='none';$('q').value='';}
 function showReport(preFilterFicha){
   $('planView').style.display='none';$('searchView').style.display='none';$('q').value='';$('clearBtn').style.display='none';
   $('calendar').style.display='none';
   document.querySelector('.search').style.display='';
   document.getElementById('q').placeholder='Pesquisar equipamento ou nº ficha…';
   reportFilter=preFilterFicha?new Set([preFilterFicha]):new Set();
-  reportDateFrom='';reportDateTo='';
+  reportDateFrom='';reportDateTo='';reportFullYear=0;$('rYear').value='';
   if($('rDateFrom'))$('rDateFrom').value='';
   if($('rDateTo'))$('rDateTo').value='';
   if($('rDateClear'))$('rDateClear').style.display='none';
@@ -2762,7 +2947,15 @@ function showReport(preFilterFicha){
 }
 // Fichas com alguma coisa para mostrar: registos próprios ou assuntos do Diário.
 const reportFichas=()=>[...new Set([...Object.keys(LOGS),...getLinkIndex().fichas.keys()])].map(Number);
+// Anos que se podem escolher, do mais recente para o mais antigo.
+function renderReportYears(){
+  const select=$('rYear'),years=yearsInView().reverse(),key=years.join(),chosen=select.value;
+  if(select.dataset.years!==key){select.dataset.years=key;select.replaceChildren(...['',...years].map(year=>{const option=linkNode('option','',year?String(year):'Escolher o ano…');option.value=year;return option;}));select.value=chosen;}
+  const full=!!reportFullYear;$('rYearFull').classList.toggle('active',full);$('rYearFull').setAttribute('aria-pressed',String(full));document.body.classList.toggle('year-report',full);
+}
 function buildReportBody(){
+  renderReportYears();
+  if(reportFullYear){buildYearReport(reportFullYear);return;}
   const body=$('reportBody');body.innerHTML='';
   const allFichas=reportFichas().sort((a,b)=>CATALOG[a].localeCompare(CATALOG[b],'pt'));
   const chipsEl=$('rFilterChips');chipsEl.innerHTML='';
@@ -2827,6 +3020,76 @@ function buildReportBody(){
   });
 }
 
+/* ── Relatório completo do ano ── As semanas são as do plano (a primeira pode começar em dezembro do ano anterior);
+   os totais, os registos fora das semanas e as visitas contam pelo ano da data. Uma semana sem registo diz «ainda sem registo»:
+   a app só sabe o que foi registado. */
+function readYearReport(year){
+  const loaded=diaryLoaded&&fichasLoaded,fichas=Object.keys(CATALOG).map(id=>{
+    const view=readAiFicha(id,year),inWeeks=new Set(view.weeks.flatMap(item=>item.records));
+    return {id,weeks:view.weeks,outside:view.all.filter(record=>yearOf(record.day)===year&&!inWeeks.has(record))};
+  }).sort((a,b)=>CATALOG[a.id].localeCompare(CATALOG[b.id],'pt'));
+  // O que não ficou ligado a nenhuma ficha também é trabalho feito nesse ano.
+  const loose=diaryCache.filter(record=>yearOf(diaryDateOf(record))===year).flatMap(record=>getRecordLinks(record).filter(subject=>!subject.fichas.length).map(subject=>({day:diaryDateOf(record),text:subject.text}))).sort((a,b)=>a.day.localeCompare(b.day));
+  aiQuestionMemo={};
+  try{return {year,loaded,fichas,loose,records:recordsOfYear(year).length,visits:readAiAllVisits({period:{from:`${year}-01-01`,to:`${year}-12-31`}})};}
+  finally{aiQuestionMemo=null;}
+}
+function buildYearReport(year){
+  const report=readYearReport(year),{fichas}=report,hasYearPlan=!!PLANS[year],unsent=outboxItems.filter(item=>item.kind!=='memory').length,root=linkNode('div','yr'),sum=(list,count)=>list.reduce((total,item)=>total+count(item),0);
+  const add=(tag,className,text,host=root)=>{const node=linkNode(tag,className,text);host.appendChild(node);return node;};
+  const weekNames=items=>items.map(item=>item.week).join(', '),lineOf=record=>[record.status,aiDates(record.text).split('\n').map(part=>part.trim()).filter(Boolean).join(' · ')].filter(Boolean).join(' — ');
+  const table=(heads,rows,host,className='')=>{const box=add('table',`yr-table ${className}`,'',host),line=(cells,tag,group)=>{const row=linkNode('tr','');cells.forEach(text=>add(tag,'',String(text),row));group.appendChild(row);};if(heads.length)line(heads,'th',box.createTHead());rows.forEach(cells=>line(cells,'td',box.tBodies[0]||box.createTBody()));return box;};
+  add('h2','yr-title',`Relatório completo de ${year}`);
+  add('p','yr-note','Só inclui o que está registado na app.');
+  if(!report.loaded)add('p','yr-note',`Os registos ainda não estão todos carregados: o relatório pode estar incompleto. ${serverConnected?'':'Sem rede.'}`.trim());
+  if(unsent)add('p','yr-note',`${aiPlural(unsent,'registo por enviar ainda não entra','registos por enviar ainda não entram')} neste relatório.`);
+  if(!hasYearPlan)add('p','yr-note','Não há plano deste ano na app: mostra só os registos.');
+  const early=fichas.flatMap(item=>item.weeks.flatMap(part=>part.records)).filter(record=>yearOf(record.day)!==year).length;
+  if(early)add('p','yr-note',`A semana 1 começa em ${fmtDate(toISODate(aiWeekStart(year,1)))}: ${early===1?'um registo dessa semana é':`${early} registos dessa semana são`} de ${year-1}, e por isso não ${early===1?'conta':'contam'} nos registos de ${year}.`);
+  fichas.filter(item=>item.weeks.length||item.outside.length).forEach(({id,weeks,outside})=>{
+    const box=add('section','yr-ficha',''),done=weeks.filter(item=>item.records.length),empty=weeks.filter(item=>!item.records.length);box.dataset.ficha=id;
+    add('h3','',linkName(id),box);
+    if(weeks.length)add('p','yr-weeks',`Semanas previstas (${weeks.length}): ${weekNames(weeks)}.`,box);
+    else if(hasYearPlan)add('p','yr-weeks','Sem semanas previstas no plano.',box);
+    if(done.length){add('p','yr-sub',`Com registo (${done.length}):`,box);table([],done.map(item=>[`Semana ${item.week}`,item.records.map(record=>`${fmtDate(record.day)} — ${lineOf(record)}`).join('\n')]),box,'yr-lines');}
+    if(empty.length)add('p','yr-sub yr-empty',done.length?`${empty.length===1?'Semana':'Semanas'} ${weekNames(empty)}: ainda sem registo.`:weeks.length>1?'Todas ainda sem registo.':'Ainda sem registo.',box);
+    if(!outside.length)return;
+    // A folha 44 é diária: conta-se por mês. O que diz o relatório de cada folha já está nas fichas de que fala.
+    if(id==='44'){const months=new Map();outside.forEach(record=>{const month=record.day.slice(5,7);months.set(month,(months.get(month)||0)+1);});add('p','yr-sub',`Registos diários (${outside.length}): ${[...months].sort().map(([month,count])=>`${AI_MONTHS[Number(month)-1]} ${count}`).join(', ')}.`,box);return;}
+    add('p','yr-sub',`${weeks.length||hasYearPlan?'Fora das semanas previstas':'Registos'} (${outside.length}):`,box);
+    table([],outside.map(record=>[fmtDate(record.day),lineOf(record)]),box,'yr-lines');
+  });
+  if(report.loose.length){const box=add('section','yr-ficha','');box.dataset.ficha='sem';add('h3','','Sem ficha',box);add('p','yr-sub',`O que não está ligado a nenhuma ficha (${report.loose.length}):`,box);table([],report.loose.map(item=>[fmtDate(item.day),aiDates(item.text)]),box,'yr-lines');}
+  const none=fichas.filter(item=>!item.weeks.length&&!item.outside.length);
+  if(none.length)add('p','yr-note',`Sem semanas previstas nem registos em ${year}: ${none.length===1?'ficha':'fichas'} ${none.map(item=>item.id).sort((a,b)=>a-b).join(', ')}.`);
+  const totals=add('section','yr-ficha yr-totals','');add('h3','',`Totais de ${year}`,totals);
+  const planned=sum(fichas,item=>item.weeks.length),done=sum(fichas,item=>item.weeks.filter(part=>part.records.length).length);
+  table([],[...(hasYearPlan?[['Fichas com semanas previstas',fichas.filter(item=>item.weeks.length).length],['Semanas previstas, somando todas as fichas',planned],['Semanas com registo',done],['Semanas ainda sem registo',planned-done],['Registos fora das semanas previstas, sem contar as folhas diárias',sum(fichas,item=>item.id==='44'?0:item.outside.length)]]:[]),[`Registos de ${year}, cada um contado uma vez`,report.records]],totals,'yr-sums');
+  const {sure,unsure}=report.visits,every=sure.flatMap(entry=>entry.visits),visits=add('section','yr-ficha yr-visits','');
+  add('h3','',`Visitas de empresas em ${year}`,visits);
+  if(sure.length){
+    const cells=list=>[list.length,...AI_V_TYPES.map(type=>countAiVisits(list,type))];
+    table(['Empresa','Visitas','Preventivas','Corretivas','Só visita'],[...sure.map(entry=>[entry.item.name,...cells(entry.visits)]),['Total',...cells(every)]],visits,'yr-count');
+    add('p','yr-note','Várias linhas do mesmo dia contam como uma visita. Uma visita que foi preventiva e corretiva conta nas duas colunas.',visits);
+  }else add('p','yr-sub','Nenhuma visita confirmada de uma empresa nos registos.',visits);
+  if(unsure.length)add('p','yr-note',`Por confirmar, sem contar nos totais: ${aiPlural(unsure.length,'registo que não diz','registos que não dizem')} ao certo se foi uma visita. Para os ver, pergunta ao Assistente «visitas de empresas em ${year}».`,visits);
+  $('rFilterChips').replaceChildren();$('reportSummary').replaceChildren();$('reportBody').replaceChildren(root);
+}
+// Sai do relatório completo e volta à lista normal.
+function leaveYearReport(){reportFullYear=0;}
+function showReportYear(year){
+  leaveYearReport();reportDateFrom=year?`${year}-01-01`:'';reportDateTo=year?`${year}-12-31`:'';
+  $('rDateFrom').value=reportDateFrom;$('rDateTo').value=reportDateTo;$('rDateClear').style.display=year?'inline':'none';$('rYear').value=year||'';
+  const now=new Date().getFullYear();document.querySelectorAll('[data-rrange]').forEach(button=>button.classList.toggle('active',button.dataset.rrange===(year===now?'year':year===now-1?'lastyear':'')));
+  buildReportBody();
+}
+function showYearReport(year){showReportYear(year);reportFullYear=year;document.querySelectorAll('[data-rrange]').forEach(button=>button.classList.remove('active'));buildReportBody();}
+$('rYear').onchange=()=>{const year=Number($('rYear').value);if(year&&reportFullYear)showYearReport(year);else showReportYear(year);};
+$('rYearFull').onclick=()=>{
+  const year=Number($('rYear').value)||PLAN_YEAR;
+  if(reportFullYear){showReportYear(year);return;}
+  $('q').value='';$('clearBtn').style.display='none';reportFilter=new Set();showYearReport(year);
+};
 
 $('exportBtn').onclick=()=>{
   const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),logs:LOGS},null,2)],{type:'application/json'});
@@ -2863,12 +3126,12 @@ $('weekInput').addEventListener('keydown',e=>{if(e.key==='Enter'){selectWeek(+$(
 $('weekWrap').addEventListener('click',()=>{$('weekWrap').classList.remove('consulted');$('weekWrap').classList.add('editing');$('weekInput').focus();$('weekInput').select();});
 $('weekInput').addEventListener('focus',()=>{$('weekWrap').classList.remove('consulted');$('weekWrap').classList.add('editing');});
 $('weekInput').addEventListener('blur',()=>{$('weekWrap').classList.remove('editing');selectWeek(+$('weekInput').value);});
-$('m4').onclick=()=>selectWeek(week-4);$('m1').onclick=()=>selectWeek(week-1);$('p1').onclick=()=>selectWeek(week+1);$('p4').onclick=()=>selectWeek(week+4);$('hoje').onclick=()=>{syncPlanClock();selectWeek(planNow.week);};
+$('m4').onclick=()=>selectWeek(week-4);$('m1').onclick=()=>selectWeek(week-1);$('p1').onclick=()=>selectWeek(week+1);$('p4').onclick=()=>selectWeek(week+4);$('hoje').onclick=consultNow;
 $('q').addEventListener('input',()=>{
   if($('reportView')&&$('reportView').style.display!=='none'){
     // Em modo relatório: filtra por equipamento
     const raw=$('q').value,query=norm(raw);
-    $('clearBtn').style.display=raw?'block':'none';
+    $('clearBtn').style.display=raw?'block':'none';leaveYearReport();
     if(!query){reportFilter=new Set();buildReportBody();return;}
     const allFichas=reportFichas();const asNum=/^\d+$/.test(query)?+query:null;
     reportFilter=new Set(allFichas.filter(f=>(asNum!==null&&f===asNum)||norm(CATALOG[f]||'').includes(query)));
@@ -3759,6 +4022,7 @@ function formatPendingAnomaliesAnswer(question,ficha,data){
   const possible=pending.filter(item=>item.possible).length,unmarked=pending.filter(item=>!item.canResolve).length;
   const doubts=data.doubts||[];
   const lines=[!pending.length&&doubts.length?`Não há avarias certas por corrigir, mas há ${aiPlural(doubts.length,...AI_DOUBT)}.`:`Foram encontradas ${pending.length} anomalia(s) pendente(s)${pending.length?', sem correção confirmada':''}.${doubts.length?` Mais ${aiPlural(doubts.length,...AI_DOUBT)}.`:''}`,possible?`${possible} com correção posterior possível mas não confirmada; ${data.resolved.length} resolvida(s).`:`${data.resolved.length} resolvida(s).`];
+  lines.push(...formatAiYears(pending,{dayOf:item=>item.date}));
   if(unmarked||doubts.some(item=>!item.canResolve))lines.push(`${unmarked?`${unmarked} sem`:'Sem'} botão «Corrigir»: para o teres, edita o registo no Diário, escolhe a ficha e marca «Importante».`);
   if(data.works.length)lines.push(`Não contei ${aiPlural(data.works.length,'registo marcado como anomalia que só descreve um trabalho','registos marcados como anomalia que só descrevem trabalhos')}: ${data.works.slice(0,4).map(item=>item.date||'sem data').join(', ')}${data.works.length>4?'…':''}.`);
   const line=x=>`- ${x.fichaId?`Ficha ${x.fichaId} — ${x.name}`:'Sem ficha'} — ${x.date||'Sem data'} — ${x.description}`;
@@ -4413,7 +4677,7 @@ function parseAiPeriod(key,{now=new Date(),future=false}={}){
     [/ ha (\d{1,3}) (dias?|semanas?|mes(?:es)?) (?=$|[?]|atras)(?:atras )?/,x=>x[2][0]==='d'?{kind:'day',unit:'day',from:addAiDays(today,-x[1]),to:addAiDays(today,-x[1])}:x[2][0]==='s'?week(addAiDays(monday,-7*x[1]),`há ${x[1]} semanas`):month(-x[1],'month')],
     [new RegExp(`${lead} (?:ultima )?semana (?:passada|anterior|que passou) `),()=>week(addAiDays(monday,-7),'na semana passada')],
     [new RegExp(`${lead} (?:proxima semana|semana que vem|semana proxima|semana seguinte) `),()=>week(addAiDays(monday,7),'na próxima semana','next-week')],
-    [new RegExp(`${lead} semana (\\d{1,2})(?: (?:de |do ano )?(?:de )?(20\\d{2}))? `),x=>{const wanted=+x[2]||PLAN_YEAR;return +x[1]>=1&&+x[1]<=53?{...week(aiWeekStart(wanted,+x[1]),`na semana ${x[1]} de ${wanted}`),explicit:true}:null;}],
+    [new RegExp(`${lead} semana (\\d{1,2})(?: (?:de |do ano )?(?:de )?(20\\d{2}))? `),x=>{const wanted=+x[2]||planNow.year;return +x[1]>=1&&+x[1]<=53?{...week(aiWeekStart(wanted,+x[1]),`na semana ${x[1]} de ${wanted}`),explicit:true}:null;}],
     [new RegExp(`${lead} (?:(?:esta|nesta|desta) semana|semana (?:corrente|atual)) `),()=>week(monday,'esta semana','this-week')],
     [new RegExp(`${lead} ultima semana `),()=>({kind:'range',from:addAiDays(today,-6),to:today,label:`na última semana (desde ${toISODate(addAiDays(today,-6))})`})],
     [new RegExp(`${lead} (?:ultimo )?mes (?:passado|anterior|que passou) `),()=>month(-1,'month')],
@@ -4577,7 +4841,8 @@ function mergeAiQuery(previous,current){
   // «plano desta semana» … «e na próxima?»
   const turn=!current.period&&!current.hasSubject&&{week:'semana',month:'mes',year:'ano'}[previous.period?.unit],step=turn&&current.q.match(/\b(?:(proxim|seguinte)|(?:passad|anterior))/);
   if(step){merged.period=parseAiPeriod(step[1]?`proximo ${turn}`.replace('proximo semana','proxima semana'):`${turn} passado`.replace('semana passado','semana passada'),{future:true}).period||previous.period;merged.kind=step[1]&&!/^plan/.test(previous.kind)?current.kind:previous.kind;}
-  else if(!current.period&&!/^plan-next|^pending|^state/.test(merged.kind))merged.period=previous.period;
+  // «E a última vez?» procura em todos os anos, mesmo que a pergunta anterior fosse de um só.
+  else if(!current.period&&!(current.kind==='last'&&current.explicitKind)&&!/^plan-next|^pending|^state/.test(merged.kind))merged.period=previous.period;
   if(/^plan/.test(previous.kind)&&!current.explicitKind)merged.action=null;
   // Depois de uma ficha completa, «e as avarias?» ou «e na semana 20?» já pede outra coisa.
   if(merged.kind==='ficha'&&!isAiWholeFicha(merged))Object.assign(merged,{kind:'list',explicitKind:false});
@@ -4914,6 +5179,11 @@ function formatAiRow(row,query={}){
 }
 const AI_CONFIRM='Confirmação humana necessária.';
 const aiPlural=(count,one,many)=>`${count} ${count===1?one:many}`;
+/* Uma resposta que junta anos diz o número de cada um: «Por ano: 2025: 3 · 2026: 12.» Com um só ano não diz nada. */
+function formatAiYears(items,{dayOf=item=>item.day,show=list=>list.length,label='Por ano'}={}){
+  const years=new Map();items.forEach(item=>{const year=yearOf(dayOf(item));if(year)years.set(year,[...(years.get(year)||[]),item]);});
+  return years.size>1?[`${label}: ${[...years].sort((a,b)=>a[0]-b[0]).map(([year,list])=>`${year}: ${show(list)}`).join(' · ')}.`]:[];
+}
 function aiRowsBasis(rows){
   const days=[...new Set(rows.map(row=>row.day).filter(Boolean))].sort(),sources=[...new Set(rows.map(row=>row.source))].join(' e ');
   const fichas=[...new Set(rows.map(row=>row.fichaId))],ficha=fichas.length===1&&fichas[0]?` · ${aiFichaName(fichas[0])}`:'';
@@ -5007,11 +5277,12 @@ function answerAiSum(rows,query,{unit='',noun=''}){
   const near=about?' (aproximado)':'',one=sums.length===1&&sums[0],warnings=sums.map(sum=>warn(sum)).filter(Boolean);
   const text=one?`${one.total} ${named(one.total)}${!id&&one.action?' '+aiPastWord(one.action,unit?2:one.total,feminine):''}${near}.${warnings.join('')}`
     :`${unit?'':show.charAt(0).toUpperCase()+show.slice(1)+': '}${sums.map(({action,total})=>`${total}${unit?' '+unit:''} ${action?aiPastWord(action,unit?2:total,feminine):'sem dizer o que se fez'}`).join(', ')}${near}.${sums.map(sum=>{const text=warn(sum);return text?text.replace(/\.$/,` ${sum.action?aiPastWord(sum.action,2,feminine):''}.`).replace(/ \.$/,'.'):'';}).join('')}`;
+  const perYear=sums.flatMap(({action,list})=>formatAiYears(list,{dayOf:item=>item.row.day,show:part=>`${round(part.reduce((sum,item)=>sum+item.value,0))}${unit?' '+unit:''}`,label:one?'Por ano':`Por ano (${action?aiPastWord(action,2,feminine):'sem dizer o que se fez'})`}));
   const without=found.length-counted.length,others=new Map();if(id)found.forEach(entry=>entry.all.filter(item=>!aiItemHasAction(item,id)).forEach(item=>{const action=item.actions[0]||'';others.set(action,round((others.get(action)||0)+item.value));}));
   const unsure=counted.filter(entry=>entry.items.some(item=>[...item.nouns].some(word=>AI_DOUBLE_ABBREVIATIONS[word])));
   const notes=[without?`${aiPlural(without,'registo não diz','registos não dizem')} ${unit?'a quantidade':feminine?'quantas':'quantos'}`:'',others.size?`não contei ${[...others].map(([action,total])=>`${total}${unit?' '+unit:''} ${action?aiPastWord(action,unit?2:total,feminine):'sem dizer o que se fez'}`).join(', ')}`:'',unsure.length?`li «bot» como ${aiSingular(show)} em ${unsure.map(entry=>entry.row.day).join(', ')}`:''].filter(Boolean);
   const basis=`Origem: ${[...counted].reverse().map(entry=>`${entry.row.day} (${entry.items.map(item=>`${item.value}${unit?' '+unit:''}`).join(' + ')})`).join(', ')} · ${[...new Set(counted.map(entry=>entry.row.source))].join(' e ')}${notes.map(note=>' · '+note).join('')}`;
-  return {text,basis,quality:without?aiPartial(unit?'Há registos sem quantidade escrita.':'Há registos sem o número escrito.'):warnings.length?aiPartial('Pode haver um trabalho escrito duas vezes.'):AI_QUALITY_OK,facts:{withQuantity:counted.map(entry=>entry.row)}};
+  return {text:[text,...perYear].join('\n'),basis,quality:without?aiPartial(unit?'Há registos sem quantidade escrita.':'Há registos sem o número escrito.'):warnings.length?aiPartial('Pode haver um trabalho escrito duas vezes.'):AI_QUALITY_OK,facts:{withQuantity:counted.map(entry=>entry.row)}};
 }
 // Tipos de trabalho que se podem pedir pelo nome: mostram-se primeiro (e contam-se) só os registos desse tipo.
 const AI_WORK_TYPES={manter:'manutenção',reparar:'reparação',testar:'teste',trocar:'substituição',entregar:'entrega'};
@@ -5028,7 +5299,7 @@ function formatAiDoubtList(doubts,query,max=8){
 const AI_QUALITY_DOUBT='Há registos que não dizem ao certo se é uma avaria.';
 function answerAiDoubts(query,doubts){
   const label=[describeAiSubject(query),query.period?.label].filter(Boolean).join(' · ');
-  return {intent:'history-query',rows:doubts,quality:aiPartial(AI_QUALITY_DOUBT),text:[`${aiPlural(doubts.length,...AI_DOUBT)}${label?` — ${label}`:''}.`,'',`${doubts.length===1?'O registo diz':'Os registos dizem'} que algo falhou, mas não é certo que tenha ficado por corrigir.`,'','Detalhe:',...formatAiDoubtList(doubts,query).slice(1),...formatAiWorksNote(query).flatMap(line=>['',line]),'',AI_CONFIRM].join('\n')};
+  return {intent:'history-query',rows:doubts,quality:aiPartial(AI_QUALITY_DOUBT),text:[`${aiPlural(doubts.length,...AI_DOUBT)}${label?` — ${label}`:''}.`,...formatAiYears(doubts),'',`${doubts.length===1?'O registo diz':'Os registos dizem'} que algo falhou, mas não é certo que tenha ficado por corrigir.`,'','Detalhe:',...formatAiDoubtList(doubts,query).slice(1),...formatAiWorksNote(query).flatMap(line=>['',line]),'',AI_CONFIRM].join('\n')};
 }
 function answerAiRecords(query){
   let rows=findAiRows(query),lead='';const doubts=getAiDoubtRows(query);
@@ -5049,33 +5320,33 @@ function answerAiRecords(query){
   const type=!query.issue&&AI_WORK_TYPES[query.action?.id],others=type&&!lead&&query.hasSubject&&/^(when|list)$/.test(query.kind)?findAiRows(query,{ignoreAction:true}).filter(row=>!rows.includes(row)):[];
   const more=others.length?['',`Há mais ${aiPlural(others.length,'registo','registos')} de «${describeAiSubject({...query,action:null})}» de outro tipo${query.period?` ${query.period.label}`:''}.`]:[];
   const noun=query.status==='resolved'?['avaria corrigida','avarias corrigidas']:query.status==='pending'?['avaria por corrigir, sem correção confirmada','avarias por corrigir, sem correção confirmada']:query.issue?['avaria','avarias']:type?[`registo de ${type}`,`registos de ${type}`]:['registo','registos'];
-  if(lead)return result([lead,'',`O que há (${aiPlural(total,'registo','registos')}):`,...list(rows),'',AI_CONFIRM]);
-  const repeats=formatAiRowRepeats(rows,query),twice=repeats?{quality:aiPartial('Pode haver um trabalho escrito duas vezes.')}:{};
-  if(query.kind==='count')return result([`${total}x${repeats?'.'+repeats:''}${doubts.length?'. '+formatAiDoubtCount(doubts):''}`,...extraDoubts],{intent:'quantitative',basis,...twice});
+  if(lead)return result([lead,'',`O que há (${aiPlural(total,'registo','registos')}):`,...formatAiYears(rows),...list(rows),'',AI_CONFIRM]);
+  const perYear=formatAiYears(query.status==='resolved'?rows.map(row=>({day:aiFaultState(row).date||''})):rows),repeats=formatAiRowRepeats(rows,query),twice=repeats?{quality:aiPartial('Pode haver um trabalho escrito duas vezes.')}:{};
+  if(query.kind==='count')return result([`${total}x${repeats?'.'+repeats:''}${doubts.length?'. '+formatAiDoubtCount(doubts):''}`,...perYear,...extraDoubts],{intent:'quantitative',basis,...twice});
   if(query.kind==='quantity'){
     const names={k:'kg',q:'kg',l:'litros',e:'euros',h:'horas'},unit=names[query.unit]||'kg',named=!query.unit&&aiWordInfo(query.noun||'')?.role==='assunto'?query.noun:'';
     const sum=answerAiSum(rows,query,{unit})||named&&answerAiSum(rows,query,{noun:named});
     if(sum)return result([sum.text,...(wantsAiTaskRecordCheck(query.key)?['',formatAiTaskRecordCheck(sum.facts)]:[])],{intent:'quantitative',basis:sum.basis,quality:sum.quality});
-    return result([`Os registos não dizem a quantidade.`,'',`Há ${aiPlural(total,...noun)}${label?` — ${label}`:''}:`,...list(rows),'',AI_CONFIRM],{intent:'quantitative',quality:aiPartial('Os registos não têm a quantidade escrita.')});
+    return result([`Os registos não dizem a quantidade.`,'',`Há ${aiPlural(total,...noun)}${label?` — ${label}`:''}:`,...perYear,...list(rows),'',AI_CONFIRM],{intent:'quantitative',quality:aiPartial('Os registos não têm a quantidade escrita.')});
   }
   if(query.kind==='count-noun'){
     const role=aiWordInfo(query.noun)?.role;
     if(role==='assunto'){
       const sum=answerAiSum(rows,query,{noun:query.noun});
       if(sum)return result([sum.text],{intent:'quantitative',basis:sum.basis,quality:sum.quality});
-      if(!query.issue)return result([`Os registos não dizem quantos «${aiWordInfo(query.noun).show}».`,'',`Há ${aiPlural(total,...noun)}${label?` — ${label}`:''}:`,...list(rows),'',AI_CONFIRM],{intent:'quantitative',quality:aiPartial('Os registos não têm esse número escrito.')});
+      if(!query.issue)return result([`Os registos não dizem quantos «${aiWordInfo(query.noun).show}».`,'',`Há ${aiPlural(total,...noun)}${label?` — ${label}`:''}:`,...perYear,...list(rows),'',AI_CONFIRM],{intent:'quantitative',quality:aiPartial('Os registos não têm esse número escrito.')});
     }
     const named=query.issue?noun:/^interven/.test(query.noun)?['intervenção','intervenções']:/^manuten/.test(query.noun)?['manutenção','manutenções']:noun;
-    return result([`${aiPlural(total,...named)}${label?` — ${label}`:''}.${repeats}${doubts.length?' '+formatAiDoubtCount(doubts):''}`,...extraDoubts],{intent:'quantitative',basis,...twice});
+    return result([`${aiPlural(total,...named)}${label?` — ${label}`:''}.${repeats}${doubts.length?' '+formatAiDoubtCount(doubts):''}`,...perYear,...extraDoubts],{intent:'quantitative',basis,...twice});
   }
   if(query.kind==='dates')return result([...[...new Set(rows.map(row=>row.day||'Sem data'))].sort(),...extraDoubts],{intent:'quantitative',basis:`Origem: ${[...new Set(rows.map(row=>row.source))].join(' e ')}`});
   const days=query.elapsed&&query.status!=='resolved'?Math.round((Date.parse(toISODate(new Date()))-Date.parse(rows[0].day))/864e5):-1;
   if(query.kind==='last')return result([...(days>=0?[days?`Há ${aiPlural(days,'dia','dias')}.`:'Foi hoje.']:[]),...rows.filter(row=>row.day===rows[0].day).slice(0,3).map(row=>formatAiRow(row,query)),...extraDoubts,'',AI_CONFIRM]);
   if(query.kind==='first')return result([formatAiRow(rows.at(-1),query),...extraDoubts,'',AI_CONFIRM]);
-  if(query.kind==='when')return result([formatAiRow(rows[0],query),...(total>1?['','Outras vezes:',...list(rows.slice(1),7)]:[]),...extraDoubts,...more,'',AI_CONFIRM]);
+  if(query.kind==='when')return result([formatAiRow(rows[0],query),...(total>1?['',...perYear,'Outras vezes:',...list(rows.slice(1),7)]:[]),...extraDoubts,...more,'',AI_CONFIRM]);
   if(total===1&&!query.issue)return result([formatAiRow(rows[0],query),...more,'',AI_CONFIRM]);
   const pending=query.issue?rows.filter(row=>aiFaultState(row).state==='pending').length:0,works=formatAiWorksNote(query);
-  return result([`${aiPlural(total,...noun)}${label?` — ${label}`:''}.${query.issue&&!query.status?` ${formatAiFaultCount(pending,total,doubts.length)}`:''}${doubts.length?' '+formatAiDoubtCount(doubts):''}`,'','Detalhe:',...list(rows),...extraDoubts,...(works.length?['',...works]:[]),...more,'',AI_CONFIRM]);
+  return result([`${aiPlural(total,...noun)}${label?` — ${label}`:''}.${query.issue&&!query.status?` ${formatAiFaultCount(pending,total,doubts.length)}`:''}${doubts.length?' '+formatAiDoubtCount(doubts):''}`,...perYear,'','Detalhe:',...list(rows),...extraDoubts,...(works.length?['',...works]:[]),...more,'',AI_CONFIRM]);
 }
 // «Nada por corrigir» só quando todas têm correção confirmada e não há dúvidas.
 const formatAiFaultCount=(pending,total,doubts=0)=>pending?`${pending} sem correção confirmada.`:doubts?`${total===1?'Tem':'Todas têm'} correção confirmada.`:`Nenhuma por corrigir: ${total===1?'tem':'todas têm'} correção confirmada.`;
@@ -5091,16 +5362,15 @@ function answerAiPending(query){
 }
 // Estado de um equipamento: o que está por corrigir e o último registo. Só o que está escrito.
 function answerAiState(query){
-  const faults=findAiRows({...query,kind:'list',issue:true,action:null,period:null}),pending=faults.filter(row=>aiFaultState(row).state==='pending'),rows=findAiRows({...query,kind:'list',action:null,period:query.period}),doubts=getAiDoubtRows({...query,kind:'list',issue:true,action:null,period:null}).filter(row=>aiFaultState(row).state==='pending');
+  const year=query.period?.unit==='year'?query.period:null; // «estado do elevador em 2025»: só o que é desse ano
+  const faults=findAiRows({...query,kind:'list',issue:true,action:null,period:year}),pending=faults.filter(row=>aiFaultState(row).state==='pending'),rows=findAiRows({...query,kind:'list',action:null,period:query.period}),doubts=getAiDoubtRows({...query,kind:'list',issue:true,action:null,period:year}).filter(row=>aiFaultState(row).state==='pending');
   if(!rows.length)return formatAiNotFound({...query,action:null});
-  const subject=describeAiSubject(query),name=subject.charAt(0).toUpperCase()+subject.slice(1),head=pending.length?`${name}: ${aiPlural(pending.length,'avaria','avarias')} sem correção confirmada.${doubts.length?' '+formatAiDoubtCount(doubts):''}`:doubts.length?`${name}: ${formatAiDoubtCount(doubts,false)}${faults.length?` ${faults.length===1?'A outra avaria registada tem':`As outras ${faults.length} avarias registadas têm`} correção confirmada.`:''}`:faults.length?`${name}: nenhuma por corrigir. ${faults.length===1?'A avaria registada tem':`As ${faults.length} avarias registadas têm`} correção confirmada.`:`${name}: não há avarias registadas.`;
+  const subject=describeAiSubject(query),name=subject.charAt(0).toUpperCase()+subject.slice(1)+(year?`, ${year.label}`:''),head=pending.length?`${name}: ${aiPlural(pending.length,'avaria','avarias')} sem correção confirmada.${doubts.length?' '+formatAiDoubtCount(doubts):''}`:doubts.length?`${name}: ${formatAiDoubtCount(doubts,false)}${faults.length?` ${faults.length===1?'A outra avaria registada tem':`As outras ${faults.length} avarias registadas têm`} correção confirmada.`:''}`:faults.length?`${name}: nenhuma por corrigir. ${faults.length===1?'A avaria registada tem':`As ${faults.length} avarias registadas têm`} correção confirmada.`:`${name}: não há avarias registadas.`;
   return {intent:'operational',rows,quality:aiPartial('Isto é o que está registado, não uma verificação no local.'),text:[head,'',...(pending.length?['Sem correção confirmada:',...pending.slice(0,5).map(row=>`- ${formatAiRow(row,{issue:true})}`),'']:[]),...(doubts.length?[...formatAiDoubtList(doubts,query,5),'']:[]),'Últimos registos:',...rows.slice(0,3).map(row=>`- ${formatAiRow(row)}`),'',AI_CONFIRM].join('\n')};
 }
 /* Plano semanal: usa sempre a escala do ano da semana pedida. */
 // Nomes que servem a mais de uma ficha do plano: mostram-se todas.
 const AI_PLAN_HINTS={[aiStem('iluminacao')]:['27','28'],[aiStem('bomba')]:['1','2'],[aiStem('porta')]:['36','37','47'],[aiStem('portao')]:['7','38','39'],[aiStem('central')]:['10','11','12','13']};
-const AI_PLANS={2026:SCHEDULE_2026,2027:SCHEDULE_2027};
-const aiPlanYears=()=>Object.keys(AI_PLANS).map(Number);
 const aiFichaName=id=>`Ficha ${id}${CATALOG[id]?` — ${CATALOG[id]}`:''}`;
 const aiWeekSpan=(year,weekNumber)=>{const start=aiWeekStart(year,weekNumber);return `${toISODate(start)} a ${toISODate(addAiDays(start,6))}`;};
 const aiWeeksOf=(fichaId,year)=>Object.entries(AI_PLANS[year]||{}).filter(([,ids])=>ids.some(id=>String(id)===String(fichaId))).map(([weekNumber])=>Number(weekNumber)).sort((a,b)=>a-b);
@@ -5131,10 +5401,10 @@ function readAiFicha(fichaId,year,now=new Date()){
   all.filter(record=>record.iso&&record.iso.year!==year).forEach(record=>others.set(record.iso.year,(others.get(record.iso.year)||0)+1));
   return {fichaId:String(fichaId),year,current,next,hasPlan:!!AI_PLANS[year],loaded:diaryLoaded&&fichasLoaded,unsent:outboxItemsOf(fichaId).length,
     weeks:planned.map(number=>({week:number,span:aiWeekSpan(year,number),now:year===current.year&&number===current.week,next:year===next?.year&&number===next.week,past:year<current.year||year===current.year&&number<current.week,records:inYear.filter(record=>record.iso.week===number)})),
-    outside:inYear.filter(record=>!planned.includes(record.iso.week)),undated:all.filter(record=>!record.iso),others:[...others].sort((a,b)=>a[0]-b[0])};
+    outside:inYear.filter(record=>!planned.includes(record.iso.week)),undated:all.filter(record=>!record.iso),others:[...others].sort((a,b)=>a[0]-b[0]),all};
 }
 function answerAiFicha(query,now=new Date()){
-  const year=query.period?.unit==='year'?Number(query.period.from.slice(0,4)):PLAN_YEAR,view=readAiFicha(query.fichaId,year,now),{weeks,current,next}=view,done=weeks.filter(item=>item.records.length).length;
+  const year=query.period?.unit==='year'?Number(query.period.from.slice(0,4)):planNow.year,view=readAiFicha(query.fichaId,year,now),{weeks,current,next}=view,done=weeks.filter(item=>item.records.length).length;
   view.title=aiFichaName(view.fichaId);
   view.summary=!view.hasPlan?`Não tenho o plano de ${year}. Só tenho os planos de ${aiPlanYears().join(' e ')}.`:weeks.length?`Plano de ${year}: ${aiPlural(weeks.length,'semana prevista','semanas previstas')}, ${done||'nenhuma'} com registo.`:`Esta ficha não tem semanas previstas no plano de ${year}.`;
   view.notes=[
@@ -5675,6 +5945,8 @@ function readAiVisitQuestion(input,understood,previous){
   if(!asks&&!work&&!follow&&!typeAsked)return null;
   const {periods}=parseAiPeriods(key),period=periods[0]||null;
   const kind=typeAsked&&/\bquant[oa]s\b/.test(key)||/\bquant[oa]s vezes\b|\bnumero de (?:vezes|visitas)\b|\bquantas visitas\b/.test(key)?'count':work?'what':/\bprimeira (?:vez|visita)\b/.test(key)?'first':/\bultim[oa]s?\b|\bquando\b|\bha quanto tempo\b|\bdesde quando\b/.test(key)?'last':/\bnao\b|\bnunca\b/.test(key)&&!/\bou nao\b/.test(key)?'missing':/\bja\b|\besteve\b|\bveio\b|\bestiveram\b|\bvieram\b/.test(key)?'ever':'list';
+  // «E a última vez?» procura em todos os anos, mesmo que a pergunta anterior fosse de um só.
+  const before=kind==='last'?null:previous?.period||null;
   const companies=getAiCompanies();
   const common=word=>/^n[ºª°]s?$/.test(word)||AI_V_LOOSE.test(word)||AI_V_ARTICLE.test(word)||AI_MONTHS.some(month=>aiKey(month)===word)||Object.hasOwn(AI_SHORT_MONTHS,word)||/^\d/.test(word)||/^(?:vazia|geral|verbo)$/.test(getAiLexicon().get(word)?.role||'');
   const done=(company,used)=>{
@@ -5712,17 +5984,36 @@ function readAiVisitQuestion(input,understood,previous){
   // 3) «Que empresas estiveram cá», «quem esteve cá».
   const content=keys.filter((word,index)=>!common(word)&&!asked.words.has(index)),who=named||/\bquem\b/.test(key);
   // «E preventivas?», «quantas foram corretivas?»: continua com a mesma empresa.
-  if(asked.any&&previous?.company&&!content.length&&!who&&(follow||!period&&!/\b(?:houve|ha|registad\w+)\b/.test(key)))return {...previous,kind,type,period:period||previous.period,inherited:true};
+  if(asked.any&&previous?.company&&!content.length&&!who&&(follow||!period&&!/\b(?:houve|ha|registad\w+)\b/.test(key)))return {...previous,kind,type,period:period||before,inherited:true};
   // «Quantas corretivas houve em outubro», «que empresas fizeram preventivas»: só visitas de empresas.
-  if(typeAsked&&!content.length&&(who||/\bquant[oa]s\b|\bquais\b|\bque\b|\blista\w*\b|\bmostra\w*\b/.test(key)||follow&&previous.kind==='companies'))return {kind:'companies',company:null,period:period||(follow?previous.period:null),extra:[],type,ask:who?'who':'count',typed:''};
+  if(typeAsked&&!content.length&&(who||/\bquant[oa]s\b|\bquais\b|\bque\b|\blista\w*\b|\bmostra\w*\b/.test(key)||follow&&previous.kind==='companies'))return {kind:'companies',company:null,period:period||(follow?before:null),extra:[],type,ask:who?'who':'count',typed:''};
   if(asks&&!content.length&&(named||/\bquem\b/.test(key)&&/\b(?:ca|esteve|estiveram)\b/.test(key))||follow&&previous.kind==='companies'&&!content.length&&period)return {kind:'companies',company:null,period,extra:[],type:type||(follow&&previous.type)||'',ask:follow&&previous.ask||'',typed:''};
-  if(follow&&!content.length&&previous.company&&(period||asks||work||kind!=='list'))return {...previous,kind:asks||work||kind==='last'?kind:previous.kind,period:period||previous.period,inherited:true};
+  if(follow&&!content.length&&previous.company&&(period||asks||work||kind!=='list'))return {...previous,kind:asks||work||kind==='last'?kind:previous.kind,period:period||before,inherited:true};
   // 4) Um nome que os registos não têm, ou que só aparece escrito de outra forma.
   const group=groups.find(items=>items.length)||null;if(!group||!(asks||work||typeAsked&&/\b(?:fez|fizeram|d[ao]s?|pel[ao]|teve)\b/.test(key)))return null;
   const name=group.map(item=>typed[item.index].show).join(' '),company={name,ids:[group.map(item=>item.word).join('')],sure:true,literal:true};
   if(!named&&!typeAsked&&!/\bca\b|\bvisitas? d[aeo]\b|\bvez(?:es)?\b|\bveio\b|\besteve\b/.test(key))return null;
   if(content.length>group.length&&!named&&!getAiVisitLines().some(line=>findAiMentions(line.tokens,company,companies).length))return null;
   return done(company,span(group[0].index,group.at(-1).index+1));
+}
+/* As visitas de todas as empresas num período: confirmadas, por confirmar e ausências. */
+function readAiAllVisits({period=null,type=''}={}){
+  const sure=[],unsure=[],absent=[];
+  getAiCompanies().filter(item=>!item.place).forEach(item=>{
+    const seen=readAiCompanyVisits(item,{period,type});if(type)seen.absences=[];
+    if(item.sure&&seen.visits.length)sure.push({item,...seen});
+    if((item.sure||item.expected)&&seen.absences.length)absent.push({item,...seen});
+    if(!item.sure||!seen.visits.length)[...(item.sure?[]:seen.visits),...seen.doubts].forEach(entry=>unsure.push({day:entry.day,texts:[`${item.name}: ${entry.texts.join(' / ')}`]}));
+    else if(seen.doubts.length)seen.doubts.forEach(entry=>unsure.push({day:entry.day,texts:[`${item.name}: ${entry.texts.join(' / ')}`]}));
+  });
+  // Um técnico sem empresa escrita também esteve cá: não se inventa de quem era.
+  getAiVisitLines().filter(line=>!period||line.row.day&&(!period.from||line.row.day>=period.from)&&(!period.to||line.row.day<=period.to)).forEach(line=>{
+    if(line.tech||line.names?.size)return;if(type&&!readAiVisitTypes(line.tokens,0,0,()=>false).includes(type))return;const {tokens}=line,at=tokens.findIndex(token=>/^tecnic[oa]s?$/.test(token.key||'')&&tokens.some(other=>/^(?:presencas?|vindas?|visitas?)$/.test(other.key||'')||AI_V_CAME.test(other.key||'')));
+    if(at<0||/^(?:visitas?|vistoria|inspecao|assistencia|area|zona|sala)$/.test(tokens[at-1]?.key||'')||readAiNameEnd(tokens,at+1))return;
+    if(judgeAiVisit(tokens,at,at+1,i=>i===at)==='sim')unsure.push({day:line.row.day,texts:[`Técnico sem empresa escrita: ${aiProofLine(line)||aiSentenceOf(line,at)}`]});
+  });
+  sure.sort((a,b)=>b.visits.length-a.visits.length||b.visits[0].day.localeCompare(a.visits[0].day));unsure.sort((a,b)=>b.day.localeCompare(a.day));
+  return {sure,unsure,absent};
 }
 function answerAiVisits(input,understood,previous){
   const query=readAiVisitQuestion(input,understood,previous);if(!query)return null;
@@ -5740,29 +6031,16 @@ function answerAiVisits(input,understood,previous){
   const read=query.inherited?[type?type+'s':'visitas',company?.name||'empresas',period?.label].filter(Boolean).join(' · '):company&&query.typed&&!company.ids.includes(readAiVisitLine(query.typed).map(token=>token.raw||'').join(''))?company.name:'';
   const finish=(lines,{visits,doubts})=>({intent:'history-query',visits:true,visitQuery:query,read,text:[...lines,...(notes.length?['',...notes]:[])].join('\n'),basis:'Origem: Registos Diários, relatório da folha 44 e Histórico de Fichas. Várias linhas do mesmo dia contam como uma visita. É preventiva quando o registo o diz; auditorias, inspeções e amostras são só visita; as outras são corretivas.',
     quality:notes.length?aiPartial('Há registos que ainda não entram na conta.'):doubts?aiPartial('Há linhas que não dizem ao certo se a empresa esteve cá.'):visits?AI_QUALITY_OK:AI_QUALITY_NONE});
+  const yearsOf=visits=>formatAiYears(visits,{show:part=>times(part.length)});
   if(query.kind==='companies'){
-    const sure=[],unsure=[],absent=[];
-    getAiCompanies().filter(item=>!item.place).forEach(item=>{
-      const seen=readAiCompanyVisits(item,{period,type});if(type)seen.absences=[];
-      if(item.sure&&seen.visits.length)sure.push({item,...seen});
-      if((item.sure||item.expected)&&seen.absences.length)absent.push({item,...seen});
-      if(!item.sure||!seen.visits.length)[...(item.sure?[]:seen.visits),...seen.doubts].forEach(entry=>unsure.push({day:entry.day,texts:[`${item.name}: ${entry.texts.join(' / ')}`]}));
-      else if(seen.doubts.length)seen.doubts.forEach(entry=>unsure.push({day:entry.day,texts:[`${item.name}: ${entry.texts.join(' / ')}`]}));
-    });
-    // Um técnico sem empresa escrita também esteve cá: não se inventa de quem era.
-    getAiVisitLines().filter(line=>!period||line.row.day&&(!period.from||line.row.day>=period.from)&&(!period.to||line.row.day<=period.to)).forEach(line=>{
-      if(line.tech||line.names?.size)return;if(type&&!readAiVisitTypes(line.tokens,0,0,()=>false).includes(type))return;const {tokens}=line,at=tokens.findIndex(token=>/^tecnic[oa]s?$/.test(token.key||'')&&tokens.some(other=>/^(?:presencas?|vindas?|visitas?)$/.test(other.key||'')||AI_V_CAME.test(other.key||'')));
-      if(at<0||/^(?:visitas?|vistoria|inspecao|assistencia|area|zona|sala)$/.test(tokens[at-1]?.key||'')||readAiNameEnd(tokens,at+1))return;
-      if(judgeAiVisit(tokens,at,at+1,i=>i===at)==='sim')unsure.push({day:line.row.day,texts:[`Técnico sem empresa escrita: ${aiProofLine(line)||aiSentenceOf(line,at)}`]});
-    });
-    sure.sort((a,b)=>b.visits.length-a.visits.length||b.visits[0].day.localeCompare(a.visits[0].day));unsure.sort((a,b)=>b.day.localeCompare(a.day));
+    const {sure,unsure,absent}=readAiAllVisits({period,type});
     const total=sure.reduce((sum,entry)=>sum+entry.visits.length,0);
     const every=sure.flatMap(entry=>entry.visits),head=type?query.ask==='who'?`${aiPlural(sure.length,'empresa','empresas')} com ${times(total)}, ${when}.`:`${times(total)} de ${aiPlural(sure.length,'empresa','empresas')}, ${when}.`:`${aiPlural(sure.length,'empresa','empresas')} e ${times(total)}, ${when}.`;
-    const lines=[sure.length?head:type?`Não encontrei nenhuma visita ${type} confirmada de uma empresa ${when}.`:`Não encontrei nenhuma visita confirmada de uma empresa ${when}.`,...(sure.length&&!type?[aiVisitSplit(every),...aiVisitBoth(every)]:[]),...(type?['Só contam os dias em que esteve cá uma empresa.']:[]),...sure.flatMap(entry=>['',`${entry.item.name} — ${times(entry.visits.length)}${type?'':`: ${aiVisitShort(entry.visits)}`}`,...list(entry.visits)]),
+    const lines=[sure.length?head:type?`Não encontrei nenhuma visita ${type} confirmada de uma empresa ${when}.`:`Não encontrei nenhuma visita confirmada de uma empresa ${when}.`,...(sure.length&&!type?[aiVisitSplit(every),...aiVisitBoth(every)]:[]),...yearsOf(every),...(type?['Só contam os dias em que esteve cá uma empresa.']:[]),...sure.flatMap(entry=>['',`${entry.item.name} — ${times(entry.visits.length)}${type?'':`: ${aiVisitShort(entry.visits)}`}`,...yearsOf(entry.visits),...list(entry.visits)]),
       ...(unsure.length?['','Por confirmar:',...list(unsure)]:[]),...(absent.length?['','Sem visita:',...list(absent.flatMap(entry=>entry.absences.map(item=>({day:item.day,texts:[`${entry.item.name}: ${item.texts.join(' / ')}`]}))).sort((a,b)=>b.day.localeCompare(a.day)))]:[])];
     return finish(lines,{visits:sure.length,doubts:unsure.length});
   }
-  const everything=type?readAiCompanyVisits(company,{period,extra:query.extra}):null,{visits,doubts,absences:away}=readAiCompanyVisits(company,{period,extra:query.extra,type}),absences=type&&query.kind!=='missing'&&(everything.visits.length||everything.doubts.length)?[]:away,name=company.name+(query.extra.length?` (${query.extra.map(aiShow).join(', ')})`:''),total=[`${name}: ${times(visits.length)}, ${when}.`,...(visits.length&&!type?[aiVisitSplit(visits),...aiVisitBoth(visits)]:[])].join('\n');
+  const everything=type?readAiCompanyVisits(company,{period,extra:query.extra}):null,{visits,doubts,absences:away}=readAiCompanyVisits(company,{period,extra:query.extra,type}),absences=type&&query.kind!=='missing'&&(everything.visits.length||everything.doubts.length)?[]:away,name=company.name+(query.extra.length?` (${query.extra.map(aiShow).join(', ')})`:''),total=[`${name}: ${times(visits.length)}, ${when}.`,...(visits.length&&!type?[aiVisitSplit(visits),...aiVisitBoth(visits)]:[]),...yearsOf(visits)].join('\n');
   if(!visits.length&&!doubts.length&&!absences.length&&!everything?.visits.length&&!everything?.doubts.length)return {intent:'not-found',visits:true,visitQuery:query,quality:AI_QUALITY_NONE,text:[`Não encontrei «${name}» ${period?`nos registos ${period.label}`:`em nenhum registo${dates.length?` (de ${dates[0]} a ${dates.at(-1)})`:''}`}.`,'Não quer dizer que não tenha estado cá: a app só sabe o que foi registado.',...notes].join('\n')};
   const shown=query.kind==='first'?[...visits].reverse():visits;
   const other=type&&everything.visits.length?`\nNo total: ${aiPlural(everything.visits.length,'visita','visitas')} (${aiVisitShort(everything.visits)}).`:'';
@@ -5807,7 +6085,7 @@ function answerAiRanking(query){
   const rows=findAiRows(query).flatMap(parts),doubts=getAiDoubtRows(query),groups=new Map();if(!rows.length)return doubts.length?answerAiDoubts(query,doubts):formatAiNotFound(query);
   rows.forEach(row=>groups.set(row.fichaId,[...(groups.get(row.fichaId)||[]),row]));
   const names=query.issue?['avaria','avarias']:['registo','registos'],top=[...groups].sort((a,b)=>b[1].length-a[1].length||b[1][0].day.localeCompare(a[1][0].day)).slice(0,5);
-  return {intent:'history-query',rows,quality:AI_QUALITY_OK,text:[`Mais ${names[1]}${query.period?` ${query.period.label}`:''}:`,'',...top.map(([id,items])=>`- ${aiFichaName(id)}: ${aiPlural(items.length,...names)}, ${query.issue?'a última':'o último'} em ${items[0].day}`),'',`Origem: Registos Diários e Histórico de Fichas · ${aiPlural(rows.length,...names)} com ficha.`,...(doubts.length?[`Não contei ${aiPlural(doubts.length,...AI_DOUBT)}: ${doubts.slice(0,4).map(row=>row.day||'sem data').join(', ')}${doubts.length>4?'…':''}.`]:[]),'',AI_CONFIRM].join('\n')};
+  return {intent:'history-query',rows,quality:AI_QUALITY_OK,text:[`Mais ${names[1]}${query.period?` ${query.period.label}`:''}:`,'',...top.map(([id,items])=>`- ${aiFichaName(id)}: ${aiPlural(items.length,...names)}, ${query.issue?'a última':'o último'} em ${items[0].day}`),'',...formatAiYears(rows),`Origem: Registos Diários e Histórico de Fichas · ${aiPlural(rows.length,...names)} com ficha.`,...(doubts.length?[`Não contei ${aiPlural(doubts.length,...AI_DOUBT)}: ${doubts.slice(0,4).map(row=>row.day||'sem data').join(', ')}${doubts.length>4?'…':''}.`]:[]),'',AI_CONFIRM].join('\n')};
 }
 function answerAiQuery(query){
   // Com número, palavra ou data, os pendentes filtram-se registo a registo: o elevador 2 não aparece como elevador 1.
@@ -5820,7 +6098,7 @@ function answerAiQuery(query){
   if(query.period?.from&&query.period.from>toISODate(new Date()))return {intent:'not-found',quality:AI_QUALITY_NONE,text:[`Ainda não há registos ${query.period.label}: essa data ainda não chegou.`,'','Para o futuro só tenho o Plano Semanal.','',AI_CONFIRM].join('\n')};
   if(query.kind==='ranking')return answerAiRanking(query);
   const fichaId=query.fichaId||query.equipment[0]?.fichaId;
-  if(query.kind==='guide'||query.kind==='recurrence'&&fichaId&&hasAiRows(query))return fichaId?{intent:'operational',text:formatAiOperationalAnswer(query.q,fichaId,text=>{const row=readAiRowWords(text);return query.units.every(unit=>aiRowHasUnit(row,unit))&&query.terms.every(term=>aiRowHasTerm(row,term,query));})}:{intent:'insufficient',text:AI_ASK_CONTEXT};
+  if(query.kind==='guide'||query.kind==='recurrence'&&fichaId&&hasAiRows(query))return fichaId?{intent:'operational',text:formatAiOperationalAnswer(query.q,fichaId,text=>{const row=readAiRowWords(text);return query.units.every(unit=>aiRowHasUnit(row,unit))&&query.terms.every(term=>aiRowHasTerm(row,term,query));},query.period?.unit==='year'?query.period:null)}:{intent:'insufficient',text:AI_ASK_CONTEXT};
   if(query.kind==='recurrence'&&!query.hasSubject)return {intent:'insufficient',text:AI_ASK_RECURRENCE,waiting:{kind:'ficha',query}};
   return query.kind==='state'?answerAiState(query):answerAiRecords(query);
 }
@@ -6390,7 +6668,7 @@ function collectAiLocalFacts(question){
   const requestedYear=temporal.year;
   const currentYear=new Date().getFullYear();
   const yearFilter=requestedYear||null;
-  const weeklyFichaIds=new Set((SCHEDULE[String(week)]||[]).map(id=>String(id)));
+  const weeklyFichaIds=new Set((AI_PLANS[planNow.year]?.[PLAN_YEAR===planNow.year?week:planNow.week]||[]).map(id=>String(id)));
   const actionContext=getAiCountActionContext(question);
 
   const relatedRows=[];
@@ -6703,8 +6981,8 @@ function renderAiResponseQuality(kind,quality,host){
   if(!mount)target.after(indicator);
 }
 function renderMemoryReview(kind,question,text){const id=kind==='plan'?'planMemoryReview':'diaryMemoryReview';const old=$(id);if(old)old.remove();const source=String(text||'').replace(/<[^>]*>/g,' ');if(!/Memória\s+técnica\s+sugerida/i.test(source))return;const rule=((source.match(/Regra\s+sugerida:\s*([\s\S]*?)(?=\s*Base\s*:)/i)||[])[1]||'').replace(/\s+/g,' ').trim(),base=((source.match(/Base\s*:\s*([\s\S]*?)(?=\s*Estado\s*:)/i)||[])[1]||'').replace(/\s+/g,' ').trim(),ficha=(source.match(/Ficha\s+(\d+)\s+—\s+([^\.\r\n]+)/i)||[]);if(!rule||!base)return;const fichaId=ficha[1]||null,fichaNome=ficha[2]?ficha[2].trim():null,host=$(kind==='plan'?'planAiResponse':'aiGeneralResponse'),wrap=document.createElement('div');wrap.id=id;wrap.className='ai-memory-review';wrap.style.cssText='display:block;margin-top:8px';wrap.innerHTML=`<button type="button" class="ai-copy" data-ai-action="review-memory">Rever sugestão</button><div class="ai-helper-text" style="display:none"></div>`;const btn=wrap.querySelector('[data-ai-action="review-memory"]'),panel=wrap.querySelector('div');btn.onclick=()=>{panel.style.display='block';panel.innerHTML=`<strong>Revisão da memória técnica sugerida</strong><br>Regra: ${escapeHtml(rule)}<br>Base: ${escapeHtml(aiDates(base))}<br>Ficha: ${fichaId?`Ficha ${fichaId} — ${escapeHtml(fichaNome)}`:'Não identificada'}<br>Estado: Sugestão não guardada<br>Confirmação humana necessária<br>Uma memória aprovada pode ser considerada em respostas futuras quando for tecnicamente relevante.<br><div data-ai-action="memory-feedback" style="margin-top:6px"></div><button type="button" class="ai-copy" data-ai-action="cancel-memory-review">Cancelar</button> <button type="button" class="ai-copy" data-ai-action="reject-memory-review">Rejeitar</button> <button type="button" class="ai-copy" data-ai-action="approve-memory-review">Aprovar memória</button>`;const feedback=panel.querySelector('[data-ai-action="memory-feedback"]'),approve=panel.querySelector('[data-ai-action="approve-memory-review"]');panel.querySelector('[data-ai-action="cancel-memory-review"]').onclick=()=>panel.style.display='none';panel.querySelector('[data-ai-action="reject-memory-review"]').onclick=()=>{wrap.remove();showToast('Sugestão rejeitada nesta sessão. Nada foi guardado.');};approve.onclick=async()=>{if(!await askConfirm('Confirmar aprovação desta memória técnica? Esta ação vai gravar uma memória aprovada no Firebase.',{title:'Aprovar memória',okText:'Confirmar',danger:false}))return;approve.disabled=true;try{const result=await saveApprovedTechnicalMemory({ruleText:rule,basisText:base,fichaId,fichaNome,sourceQuestion:question});feedback.textContent=result.duplicate?'Esta memória técnica já tinha sido aprovada. Nada foi duplicado.':'Memória técnica aprovada manualmente. Poderá ser considerada em respostas futuras quando for tecnicamente relevante.';}catch(error){console.error(error);feedback.textContent='Não foi possível guardar a memória técnica. Nada foi confirmado.';}finally{approve.disabled=false;}};};host.parentElement.after(wrap);}
-function formatAiOperationalAnswer(question,fichaId=getAiRecurrenceFicha(question),accepts=null){
-  const isAsked=entry=>!accepts||accepts(entry.note||entry.text||entry.description||'');
+function formatAiOperationalAnswer(question,fichaId=getAiRecurrenceFicha(question),accepts=null,year=null){
+  const isAsked=entry=>(!year||entry.date>=year.from&&entry.date<=year.to)&&(!accepts||accepts(entry.note||entry.text||entry.description||''));
   if(!fichaId)return 'Informação insuficiente.';
   const q=norm(question);
   const profile=buildAiSearchProfile(question);
@@ -6742,7 +7020,7 @@ function formatAiOperationalAnswer(question,fichaId=getAiRecurrenceFicha(questio
     : issueEntries.length
     ? `Foram encontradas ${issueEntries.length} ocorrência(s)/anomalia(s) relacionada(s) com esta ficha.`
     : `Foram encontrados ${entries.length} registo(s) relacionados com esta ficha.`;
-  const lines=[`Ficha ${fichaId} — ${CATALOG[fichaId]||'Sem ficha'}.`, '', 'O que foi identificado:', identified];
+  const lines=[`Ficha ${fichaId} — ${CATALOG[fichaId]||'Sem ficha'}${year?`, ${year.label}`:''}.`, '', 'O que foi identificado:', identified, ...formatAiYears(issueEntries.length?issueEntries:entries,{dayOf:entry=>entry.date})];
   if(relevant.length)lines.push('', 'Histórico relacionado:', ...relevant.slice(0,5).map(entry=>`- ${entry.date||'Sem data'} — ${buildAiRelevantSummary(getFichaRecordText(entry,fichaId),profile)} (${isDiaryMirrorEntry(entry)?'Registos Diários':'Histórico de Fichas'})`));
   if(isExtinguisher&&issueEntries.length)lines.push('', 'Anomalia / situação técnica:', `${issueEntries[0].date||'Sem data'} — ${buildAiSummary(issueEntries[0].note||issueEntries[0].text||'')}`,'Pode não estar classificado como “Anomalia”; é uma situação a confirmar tecnicamente.');
   if(asksRecurrence||hasRepeatedIssue)lines.push('', 'Recorrência / padrão:', recurrence);
@@ -6856,6 +7134,7 @@ function switchView(view){
   $('planoArea').style.display=isPlano?'block':'none';
   $('diaryView').style.display=isPlano?'none':'block';
   $('syncbar').classList.toggle('in-diary',!isPlano);
+  if(isPlano)centreYear();
   if(!isPlano){if(!readDiaryForm())$('diaryDate').value=toISODate(new Date());resizeDiaryTextarea($('diaryText'));renderDiary();}
 }
 $('tabPlano').onclick=async()=>{
@@ -7247,6 +7526,7 @@ $('diarySave').onclick=async()=>{
   try{
     // O formulário só fica vazio depois de o registo estar guardado no telemóvel ou no servidor.
     announceSave(await saveNewRecord({kind:'diary',entry,draftNames:[DIARY_DRAFT,DIARY_DRAFT_PHOTOS],onSafe:()=>{
+      diaryYears.set(String(yearOf(diaryDateOf(entry))),true);
       draftRestoredAt=0;fillDiaryForm(null);resetDiaryAssistant({clearInput:true});
       queueDraft(DIARY_DRAFT,null);queueDraft(DIARY_DRAFT_PHOTOS,null);
     }}));
@@ -7292,7 +7572,7 @@ function buildEditBox({text,date,kinds,kind,tech,ficha,fichas='',maxDate='',minD
   box.run=async work=>{
     if(!serverConnected){note.textContent=note.dataset.text='Sem rede: as alterações ainda não foram guardadas. O texto fica aqui; toca em GUARDAR quando houver ligação.';alert(editNoConnection);return;}
     note.textContent=note.dataset.text='';note.dataset.saving='1';save.disabled=true;save.textContent='A GUARDAR…';
-    try{await work();box.remove();renderDiary();refreshFichaViews();showToast('Alterações guardadas');}
+    try{await work();const year=String(yearOf(box.fields.date.value));diaryYears.set(year,true);logYears.set(year,true);box.remove();renderDiary();refreshFichaViews();showToast('Alterações guardadas');}
     catch(error){console.error(error);alert(error?.code==='DIARY_PHOTO_LIMIT'||error?.code==='PMP_LOCAL'?error.message:'Erro ao guardar as alterações. Verifique a ligação.');}
     finally{delete note.dataset.saving;note.textContent=note.dataset.text||'';save.disabled=false;save.textContent='GUARDAR';}
   };
@@ -7551,25 +7831,19 @@ function highlight(escapedText,query){
 }
 
 let diaryQ='',diaryFrom='',diaryTo='';
-let diaryVisibleCount=10; // quantos registos mostrar; expande com "Ver mais"
-const DIARY_PAGE_SIZE=10;
+const DIARY_PAGE_SIZE=10; // quantos registos mostra cada ano; cresce com «Ver mais»
+/* O que está aberto em cada ano e quantos registos mostra. Uma pesquisa ou um filtro novo começa de novo: abre todos os anos onde encontrou. */
+const diaryYears=new Map(),diaryShown=new Map();
+function resetDiaryYears(){diaryYears.clear();diaryShown.clear();}
 
-// Redesenhar a lista (por exemplo, quando chega um registo) não fecha nem apaga uma edição em curso.
 function renderDiary(){
   const list=$('diaryList');if(!list)return;
-  const edits=[...list.querySelectorAll('.de-editbox')].map(box=>({box,card:box.closest('.diary-entry'),focused:box.contains(document.activeElement)?document.activeElement:null}));
-  renderDiaryEntries(list);
-  edits.reverse().forEach(({box,card,focused})=>{
-    let target=[...list.querySelectorAll('.diary-entry')].find(node=>node.dataset.id===card.dataset.id);
-    if(!target){list.prepend(card);target=card;}
-    showEditBox(target,box);focused?.focus({preventScroll:true});
-  });
+  redrawKeepingEdits(list,'.diary-entry',card=>card.dataset.id,()=>renderDiaryEntries(list));
 }
 function renderDiaryEntries(list){
-  const moreBtn=$('diaryMoreBtn');
   const filterType=$('diaryFilter').value;
-  if(!window.firebaseReady){list.innerHTML='<div class="diary-loading">A ligar à base de dados…</div>';moreBtn.style.display='none';return;}
-  if(diaryCache.length===0){list.innerHTML=`<div class="empty">${diaryLoaded?'Ainda não há registos diários.':escapeHtml(notLoadedText())}</div>`;if($('diaryCount'))$('diaryCount').textContent='';moreBtn.style.display='none';return;}
+  if(!window.firebaseReady){list.innerHTML='<div class="diary-loading">A ligar à base de dados…</div>';return;}
+  if(diaryCache.length===0){list.innerHTML=`<div class="empty">${diaryLoaded?'Ainda não há registos diários.':escapeHtml(notLoadedText())}</div>`;if($('diaryCount'))$('diaryCount').textContent='';return;}
 
   const qn=norm(diaryQ);
   let filtered=diaryCache.filter(e=>{
@@ -7595,45 +7869,39 @@ function renderDiaryEntries(list){
   const hasFilter=qn||diaryFrom||diaryTo||filterType;
   if($('diaryCount'))$('diaryCount').textContent=hasFilter?`${filtered.length} de ${diaryCache.length} registo(s)`:'';
 
-  if(filtered.length===0){list.innerHTML='<div class="empty">Nenhum registo corresponde à pesquisa.</div>';moreBtn.style.display='none';return;}
+  if(filtered.length===0){list.innerHTML='<div class="empty">Nenhum registo corresponde à pesquisa.</div>';return;}
 
-  const visible=filtered.slice(0,diaryVisibleCount);
-
-  list.replaceChildren();
-  const fragment=document.createDocumentFragment();
-  visible.forEach((e,i)=>{
-    const severity=safeDiarySeverity(e.severity),id=String(e.id||''),editavel=canEditRecord(e);
-    const card=document.createElement('div'),top=document.createElement('div'),meta=document.createElement('div'),date=document.createElement('span'),badge=document.createElement('span'),text=document.createElement('div'),actions=document.createElement('div');
-    card.className='diary-entry '+severity;card.dataset.id=id;card.style.animationDelay=(i*22)+'ms';top.className='de-top';meta.className='de-meta';date.className='date';date.textContent=e.date?fmtDate(e.date):fmtDiaryDate(e.timestamp);badge.className='de-badge '+severity;badge.textContent=SEV_LABELS[severity];meta.appendChild(date);
-    if(e.date&&e.timestamp&&e.date!==e.timestamp.slice(0,10)){const registered=document.createElement('span');registered.className='reg-ts';registered.textContent=' · registado em '+fmtDiaryDate(e.timestamp);meta.appendChild(registered);}
-    top.append(meta,badge);card.appendChild(top);
-    if(e.fichaNome){const ficha=document.createElement('div');ficha.style.cssText='color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.5px;margin-bottom:4px';ficha.textContent=`📋 Ficha ${e.fichaId??''} — ${e.fichaNome}`;card.appendChild(ficha);}
-    text.className='de-text';text.id='detext-'+id;const links=buildRecordLinks(e),shown=links&&e.structuredData?shownText(e):shownBody(e);
-    if(shown||!links){text.innerHTML=highlight(escapeHtml(shown),diaryQ);card.appendChild(text);}
-    if(links)card.appendChild(links);
-    const safePhotos=(Array.isArray(e.photos)?e.photos:[]).filter(isSafePhotoSrc);
-    if(safePhotos.length){const photos=document.createElement('div');photos.className='de-photos';safePhotos.forEach(src=>{const photo=document.createElement('div'),img=document.createElement('img');photo.className='de-photo';img.src=src;img.alt='Foto do registo';photo.appendChild(img);photo.addEventListener('click',()=>openLightbox(src));photos.appendChild(photo);});card.appendChild(photos);}
-    if(e.editedAt){const edited=document.createElement('div');edited.className='de-edited';edited.textContent='editado em '+fmtDiaryDate(e.editedAt);card.appendChild(edited);}
-    actions.className='de-actions';
-    if(editavel){const edit=document.createElement('button');edit.className='de-edit';edit.textContent='✏️ Editar';edit.addEventListener('click',()=>startEditDiary(id));actions.appendChild(edit);}
-    if(isSheetRecord(e)&&editavel){const assisted=document.createElement('button');assisted.className='de-edit';assisted.textContent='📝 Dados da folha';assisted.addEventListener('click',()=>openAssistedRoutineForm(String(e.fichaId),e));actions.appendChild(assisted);}
-    // Depois do prazo, a ficha escolhida à mão ainda se pode trocar. As ligações do texto trocam-se nos próprios assuntos.
-    if(!editavel&&e.fichaId&&!isSheetRecord(e)){const change=document.createElement('button');change.className='de-edit';change.textContent='📋 Trocar ficha';change.addEventListener('click',()=>openFichaPicker({title:'Trocar a ficha deste registo',label:'Trocar a ficha deste registo',quote:shownBody(e),current:String(e.fichaId),save:'Passar para esta ficha',none:'Sem ficha escolhida',onPick:chosen=>changeRecordFicha(e,{},String(e.fichaId),chosen)}));actions.appendChild(change);}
-    const remove=document.createElement('button');remove.className='de-del';remove.textContent='🗑 Eliminar';remove.addEventListener('click',()=>deleteDiary(id));actions.appendChild(remove);
-    if(!editavel){const locked=document.createElement('span');locked.className='de-locked';locked.textContent=`🔒 Bloqueado (mais de ${EDIT_LIMIT})`;actions.appendChild(locked);}
-    card.appendChild(actions);fragment.appendChild(card);
-  });
-  list.appendChild(fragment);
-
-  if(filtered.length>diaryVisibleCount){
-    moreBtn.style.display='block';
-    moreBtn.textContent=`Ver mais registos (${filtered.length-diaryVisibleCount} restantes)`;
-  }else{
-    moreBtn.style.display='none';
-  }
+  list.replaceChildren(...groupByYear(filtered,diaryDateOf).map(([year,items],index)=>{
+    const key=String(year);
+    return buildGroup({key,title:year?key:'Sem data',count:items.length,state:diaryYears,open:!!hasFilter||index===0,fill:body=>{
+      const shown=diaryShown.get(key)||DIARY_PAGE_SIZE,left=items.length-shown;body.append(...items.slice(0,shown).map(buildDiaryCard));
+      if(left>0){const more=linkNode('button','diary-more',`Ver mais registos de ${year||'sem data'} (${left} restantes)`);more.onclick=()=>{diaryShown.set(key,shown+DIARY_PAGE_SIZE);renderDiary();};body.appendChild(more);}
+    }});
+  }));
 }
-$('diaryFilter').onchange=()=>{diaryVisibleCount=DIARY_PAGE_SIZE;renderDiary();};
-$('diaryMoreBtn').onclick=()=>{diaryVisibleCount+=DIARY_PAGE_SIZE;renderDiary();};
+function buildDiaryCard(e,i){
+  const severity=safeDiarySeverity(e.severity),id=String(e.id||''),editavel=canEditRecord(e);
+  const card=document.createElement('div'),top=document.createElement('div'),meta=document.createElement('div'),date=document.createElement('span'),badge=document.createElement('span'),text=document.createElement('div'),actions=document.createElement('div');
+  card.className='diary-entry '+severity;card.dataset.id=id;card.dataset.year=yearOf(diaryDateOf(e));card.style.animationDelay=(i*22)+'ms';top.className='de-top';meta.className='de-meta';date.className='date';date.textContent=e.date?fmtDate(e.date):fmtDiaryDate(e.timestamp);badge.className='de-badge '+severity;badge.textContent=SEV_LABELS[severity];meta.appendChild(date);
+  if(e.date&&e.timestamp&&e.date!==e.timestamp.slice(0,10)){const registered=document.createElement('span');registered.className='reg-ts';registered.textContent=' · registado em '+fmtDiaryDate(e.timestamp);meta.appendChild(registered);}
+  top.append(meta,badge);card.appendChild(top);
+  if(e.fichaNome){const ficha=document.createElement('div');ficha.style.cssText='color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.5px;margin-bottom:4px';ficha.textContent=`📋 Ficha ${e.fichaId??''} — ${e.fichaNome}`;card.appendChild(ficha);}
+  text.className='de-text';text.id='detext-'+id;const links=buildRecordLinks(e),shown=links&&e.structuredData?shownText(e):shownBody(e);
+  if(shown||!links){text.innerHTML=highlight(escapeHtml(shown),diaryQ);card.appendChild(text);}
+  if(links)card.appendChild(links);
+  const safePhotos=(Array.isArray(e.photos)?e.photos:[]).filter(isSafePhotoSrc);
+  if(safePhotos.length){const photos=document.createElement('div');photos.className='de-photos';safePhotos.forEach(src=>{const photo=document.createElement('div'),img=document.createElement('img');photo.className='de-photo';img.src=src;img.alt='Foto do registo';photo.appendChild(img);photo.addEventListener('click',()=>openLightbox(src));photos.appendChild(photo);});card.appendChild(photos);}
+  if(e.editedAt){const edited=document.createElement('div');edited.className='de-edited';edited.textContent='editado em '+fmtDiaryDate(e.editedAt);card.appendChild(edited);}
+  actions.className='de-actions';
+  if(editavel){const edit=document.createElement('button');edit.className='de-edit';edit.textContent='✏️ Editar';edit.addEventListener('click',()=>startEditDiary(id));actions.appendChild(edit);}
+  if(isSheetRecord(e)&&editavel){const assisted=document.createElement('button');assisted.className='de-edit';assisted.textContent='📝 Dados da folha';assisted.addEventListener('click',()=>openAssistedRoutineForm(String(e.fichaId),e));actions.appendChild(assisted);}
+  // Depois do prazo, a ficha escolhida à mão ainda se pode trocar. As ligações do texto trocam-se nos próprios assuntos.
+  if(!editavel&&e.fichaId&&!isSheetRecord(e)){const change=document.createElement('button');change.className='de-edit';change.textContent='📋 Trocar ficha';change.addEventListener('click',()=>openFichaPicker({title:'Trocar a ficha deste registo',label:'Trocar a ficha deste registo',quote:shownBody(e),current:String(e.fichaId),save:'Passar para esta ficha',none:'Sem ficha escolhida',onPick:chosen=>changeRecordFicha(e,{},String(e.fichaId),chosen)}));actions.appendChild(change);}
+  const remove=document.createElement('button');remove.className='de-del';remove.textContent='🗑 Eliminar';remove.addEventListener('click',()=>deleteDiary(id));actions.appendChild(remove);
+  if(!editavel){const locked=document.createElement('span');locked.className='de-locked';locked.textContent=`🔒 Bloqueado (mais de ${EDIT_LIMIT})`;actions.appendChild(locked);}
+  card.appendChild(actions);return card;
+}
+$('diaryFilter').onchange=()=>{resetDiaryYears();renderDiary();};
 
 $('diarySearchToggle').onclick=()=>{
   const panel=$('diarySearchPanel');
@@ -7643,20 +7911,20 @@ $('diarySearchToggle').onclick=()=>{
 };
 $('diaryQuery').addEventListener('input',()=>{
   diaryQ=$('diaryQuery').value;
-  diaryVisibleCount=DIARY_PAGE_SIZE;
+  resetDiaryYears();
   $('diaryQueryClear').style.display=diaryQ?'block':'none';
   renderDiary();
 });
-$('diaryQueryClear').onclick=()=>{$('diaryQuery').value='';diaryQ='';diaryVisibleCount=DIARY_PAGE_SIZE;$('diaryQueryClear').style.display='none';renderDiary();$('diaryQuery').focus();};
-$('diaryFrom').addEventListener('change',()=>{diaryFrom=$('diaryFrom').value;diaryVisibleCount=DIARY_PAGE_SIZE;renderDiary();});
-$('diaryTo').addEventListener('change',()=>{diaryTo=$('diaryTo').value;diaryVisibleCount=DIARY_PAGE_SIZE;renderDiary();});
+$('diaryQueryClear').onclick=()=>{$('diaryQuery').value='';diaryQ='';resetDiaryYears();$('diaryQueryClear').style.display='none';renderDiary();$('diaryQuery').focus();};
+$('diaryFrom').addEventListener('change',()=>{diaryFrom=$('diaryFrom').value;resetDiaryYears();renderDiary();});
+$('diaryTo').addEventListener('change',()=>{diaryTo=$('diaryTo').value;resetDiaryYears();renderDiary();});
 $('diaryResetFilters').onclick=()=>{
   $('diaryQuery').value='';diaryQ='';$('diaryQueryClear').style.display='none';
   $('diaryFrom').value='';diaryFrom='';
   $('diaryTo').value='';diaryTo='';
   $('diaryFilter').value='';
   document.querySelectorAll('.dsp-quickbtn[data-range]').forEach(x=>x.classList.remove('active'));
-  diaryVisibleCount=DIARY_PAGE_SIZE;
+  resetDiaryYears();
   renderDiary();
 };
 
@@ -7684,7 +7952,7 @@ function applyQuickRange(range,btn){
   $('diaryTo').value=diaryTo;
   // estado visual: só um atalho activo de cada vez
   document.querySelectorAll('.dsp-quickbtn[data-range]').forEach(x=>x.classList.toggle('active',x===btn));
-  diaryVisibleCount=DIARY_PAGE_SIZE;
+  resetDiaryYears();
   renderDiary();
 }
 document.querySelectorAll('.dsp-quickbtn[data-range]').forEach(btn=>{
@@ -7698,7 +7966,7 @@ $('diaryTo').addEventListener('input',()=>document.querySelectorAll('.dsp-quickb
 document.addEventListener('click',e=>{
   if(e.target.dataset&&e.target.dataset.rsort){
     document.querySelectorAll('[data-rsort]').forEach(x=>x.classList.remove('active'));
-    e.target.classList.add('active');
+    e.target.classList.add('active');leaveYearReport();
     buildReportBody();
   }
 });
@@ -7707,7 +7975,7 @@ document.addEventListener('click',e=>{
 function applyReportDateFilter(){
   reportDateFrom=($('rDateFrom')&&$('rDateFrom').value)||'';
   reportDateTo=($('rDateTo')&&$('rDateTo').value)||'';
-  const hasDates=reportDateFrom||reportDateTo;
+  const hasDates=reportDateFrom||reportDateTo;leaveYearReport();$('rYear').value='';
   if($('rDateClear'))$('rDateClear').style.display=hasDates?'inline':'none';
   buildReportBody();
 }
@@ -7718,7 +7986,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='rDateClear'){
     if($('rDateFrom'))$('rDateFrom').value='';
     if($('rDateTo'))$('rDateTo').value='';
-    reportDateFrom='';reportDateTo='';
+    reportDateFrom='';reportDateTo='';leaveYearReport();$('rYear').value='';
     $('rDateClear').style.display='none';
     document.querySelectorAll('[data-rrange]').forEach(x=>x.classList.remove('active'));
     buildReportBody();
@@ -7729,15 +7997,9 @@ document.addEventListener('click',e=>{
     if(r==='month'){
       from=new Date(now.getFullYear(),now.getMonth(),1);
       to=new Date(now.getFullYear(),now.getMonth()+1,0);
-    }else if(r==='year'){
-      from=new Date(now.getFullYear(),0,1);
-      to=new Date(now.getFullYear(),11,31);
-    }else if(r==='lastyear'){
-      from=new Date(now.getFullYear()-1,0,1);
-      to=new Date(now.getFullYear()-1,11,31);
-    }
+    }else if(r==='year'||r==='lastyear'){showReportYear(now.getFullYear()-(r==='year'?0:1));return;}
     if(from&&to){
-      reportDateFrom=toISODate(from);reportDateTo=toISODate(to);
+      leaveYearReport();$('rYear').value='';reportDateFrom=toISODate(from);reportDateTo=toISODate(to);
       if($('rDateFrom'))$('rDateFrom').value=reportDateFrom;
       if($('rDateTo'))$('rDateTo').value=reportDateTo;
       if($('rDateClear'))$('rDateClear').style.display='inline';

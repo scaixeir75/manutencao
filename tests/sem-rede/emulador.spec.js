@@ -224,7 +224,7 @@ const valorDe=(r,s,i)=>r.structuredData.measurements.find(m=>m.section===s&&m.it
 
 test('modo de avião depois de abrir uma vez: abrir, ler a folha, corrigir e gravar; segue uma vez quando há rede',async({context})=>{
   let page=await abrirApp(context);await entrar(page);const imagem=await novaFolha(page);
-  await expect.poll(()=>page.evaluate(async()=>(await (await caches.open('pmp-public-shell-v21')).keys()).filter(r=>/leitor-folha44|folha44-tabela|\/sdk/.test(r.url)).length)).toBe(11);
+  await expect.poll(()=>page.evaluate(async()=>(await (await caches.open('pmp-public-shell-v22')).keys()).filter(r=>/leitor-folha44|folha44-tabela|\/sdk/.test(r.url)).length)).toBe(11);
   await page.close();await rede.desligar();page=await abrirApp(context);await expect(page.locator('#syncText')).toHaveText('Sem rede');
   await page.evaluate(()=>openModal('44'));await page.locator('#folhaFotoBtn').click();await page.locator('[data-assisted-photo]').setInputFiles(ficheiro(imagem));
   await expect(page.locator('[data-assisted-reading]')).toContainText('Folha lida',{timeout:40000});await expect(naFolha(page,'aqs1')).toHaveValue('60');await expect(naFolha(page,'ph')).toHaveValue('7,49');
